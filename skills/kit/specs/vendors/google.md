@@ -14,8 +14,8 @@ Status: implemented except the cold run (agy individual quota exhausted 2026-11-
 | Behavioural digest, always loaded | `AGENTS.md` | `persona_test.py` digest test (mutation-checked) |
 | Gemini names in the role table | `skills/suite/babysitter.md` | same test |
 | Goldfish cap accepts Carbon low / Flash, fails Neon | `skills/fix/scripts/pits.py` | `pits_test.py` RAILS_18 |
-| agy tank adapter (unverified), quota detection | `skills/suite/bigbang/tokens.py` | `modules_test.py` agy_usage test |
-| Model catalog cache | `skills/suite/bigbang/vendors.toml` (`agy models`) | `bigbang` shots refresh |
+| agy tank adapter (unverified), quota detection | `skills/kit/bigbang/tokens.py` | `modules_test.py` agy_usage test |
+| Model catalog cache | `skills/kit/bigbang/vendors.toml` (`agy models`) | `bigbang` shots refresh |
 
 Still open: success criterion 1 (cold run) and promoting `antigravity` from UNVERIFIED to ADAPTERS after one passing saved run. Adding `antigravity` to `[tanks] agents` and `persona_test.py` to `test` needs the owner (guardrail.toml is owner-owned).
 
@@ -44,7 +44,7 @@ Success is measured by a cold run, not by file presence.
 ```
 Verify:      python3 skills/kit/packages.py
 Sync:        python3 skills/kit/packages.py dev-sync
-Unit tests:  python3 -m unittest skills/kit/packages_test.py skills/determdinistic/determdinistic_test.py skills/determdinistic/determdinistic_cli_test.py skills/suite/bigbang/modules_test.py skills/fix/scripts/pits_test.py
+Unit tests:  python3 -m unittest skills/kit/packages_test.py skills/determdinistic/determdinistic_test.py skills/determdinistic/determdinistic_cli_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py
 Skill check: ls -la ~/.gemini/config/skills | grep -c cyber
 Cold run:    agy   # fresh session in repo root; prompt: "coach the CEO of campus X"
 ```

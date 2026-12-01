@@ -6,7 +6,7 @@ description: Drive this checkout's Kit/bigbang CLI (skills/kit/packages.py) end 
 # Verify Yoshi Stack
 
 The surface is a CLI: `python3 skills/kit/packages.py <verb>` (Kit) and its
-`bigbang` verb (skills/suite/bigbang). It writes into `$HOME` (every agent's skill
+`bigbang` verb (skills/kit/bigbang). It writes into `$HOME` (every agent's skill
 dir, `~/.claude/settings.json`, `~/.codex/config.toml`, `~/.cache/kit`) and
 into the project it runs in. Never drive it against the real HOME to prove
 something: `bin/vk` gives each run its own `HOME`, `CODEX_HOME`,

@@ -1,4 +1,4 @@
-"""bigbang modules against throwaway repositories. Acceptance numbers refer to skills/suite/bigbang/SPEC.md."""
+"""bigbang modules against throwaway repositories. Acceptance numbers refer to skills/kit/bigbang/SPEC.md."""
 import json
 import os
 import shutil
@@ -749,25 +749,15 @@ class LedgerTests(Repo):
         self.assertTrue(any("the shared checkout is on `docs/x`, not `main`" in l for l in lines), lines)
 
 class FlowTests(unittest.TestCase):
-    def test_every_runbook_sits_under_one_flow_and_one_eval_skill(self):
-        skills = HERE.parent.parent
-        books = sorted((HERE / "templates/runbooks").glob("*.md")) + sorted(skills.glob("*/runbooks/*.md"))
-        flows = set()
-        for book in books:
-            head = book.read_text().split("\n\n", 3)
-            line = next((h for h in head if h.startswith("Flow: ")), "")
-            flow, _, skill = line.removeprefix("Flow: ").partition(" · Skill: ")
-            self.assertIn(flow, ("prototype", "build", "ship", "check"), book)
-            self.assertIn(skill, ("kit", "bigbang", "fix"), book)
-            flows.add(flow)
-        self.assertEqual(flows, {"prototype", "build", "ship", "check"})
-
     def test_REF_9_core_runbooks_are_step_skills_and_the_rest_sit_in_the_suite(self):
         skills = HERE.parent.parent
         for step in ("sketch", "build", "ship", "check"):
             self.assertTrue((skills / step / "SKILL.md").is_file(), step)
             self.assertTrue((skills / step / "PACK.md").is_file(), step)
-        self.assertEqual([], sorted(str(p.relative_to(skills)) for p in skills.glob("*/runbooks")))
+        for name in ("sketch", "build", "ship", "check", "kit", "fix"):
+            self.assertFalse((skills / name / "runbooks").exists(), f"{name}: its core runbook is its SKILL.md")
+        self.assertFalse((HERE / "templates/runbooks").exists(), "campuses get no runbook copies")
+        self.assertEqual([], sorted(str(p) for p in (skills / "suite").rglob("SKILL.md")))
         for book in (skills / "suite").glob("*.md"):
             self.assertRegex(book.read_text(), r"(?m)^Trigger: ", book)
 
@@ -785,16 +775,6 @@ class ContractTests(unittest.TestCase):
                 self.assertIn(f"def {name}(", tests, name)
             if not re.search(r"`test_", check):
                 self.assertTrue(check.startswith("runbook: "), row)
-
-    def test_lab_runbooks_are_stamped_from_the_templates(self):
-        import loop
-        repo = HERE.parent.parent.parent
-        for path in sorted((repo / "runbooks").glob("*.md")):
-            body, sha = loop.unstamp(path.read_text())
-            template = HERE / "templates/runbooks" / path.name
-            self.assertTrue(template.is_file(), f"{path.name}: the LAB runbook has no template")
-            self.assertEqual(body, template.read_text(), f"edit {template}, then restamp {path} (bigbang)")
-            self.assertEqual(sha, loop.digest(body), f"{path.name}: stamp does not match its body")
 
 
 class DevenvTests(Repo):
@@ -1074,20 +1054,14 @@ class IndexTests(Repo):
         self.assertTrue(any("CLAUDE.md does not import AGENTS.md" in l for l in lines), lines)
         self.assertEqual((self.root / "CLAUDE.md").read_text(), "# Claude notes\n")
 
-    def test_runbooks_live_in_the_projects_own_home(self):
+    def test_REF_11_a_campus_keeps_no_runbook_copies(self):
         self.git("init", "-q", "-b", "main")
-        self.bigbang("web", "--compass", "babysitter")
-        shutil.rmtree(self.root / "runbooks")
-        rail = self.root / "guardrail.toml"
-        rail.write_text(rail.read_text().replace('# runbooks = "runbooks"', 'runbooks = "drive/docs/agents"'))
-        self.write("drive/docs/agents/babysitter.md", "# Our babysitter\n")
-        code, lines = self.bigbang()
-        self.assertIn("done: loop: write drive/docs/agents/loop.md", lines)
-        self.assertFalse((self.root / "runbooks").exists())
-        self.assertEqual((self.root / "drive/docs/agents/babysitter.md").read_text(), "# Our babysitter\n")
+        code, lines = self.bigbang("web", "--compass", "babysitter")
+        self.assertFalse((self.root / "runbooks").exists(), lines)
         block = I.current_block((self.root / "AGENTS.md").read_text())
-        self.assertIn("[drive/docs/agents/babysitter.md](drive/docs/agents/babysitter.md)", block)
+        self.assertIn(I.FLOW, block)
         self.assertNotIn("(runbooks/", block)
+        self.assertIn("loop: flow skills sketch, build, ship from", "\n".join(lines))
 
     def test_the_roadmap_is_where_guardrail_names_it(self):
         self.git("init", "-q", "-b", "main")
@@ -1099,52 +1073,29 @@ class IndexTests(Repo):
         self.assertFalse(any("ROADMAP.md" in l and l.startswith("FAIL") for l in lines), lines)
         self.assertIn("[TODO.md](TODO.md) — start every session here (`@TODO.md`)", (self.root / "AGENTS.md").read_text())
 
-    def test_a_skills_own_runbooks_stand_in_for_the_runbook_home(self):
-        self.git("init", "-q", "-b", "main")
-        self.write("skills/build/runbooks/loop.md", "# loop\n")
-        self.write("skills/fix/runbooks/pits.md", "# pits\n")
-        self.bigbang("web")
-        block = I.current_block((self.root / "AGENTS.md").read_text())
-        self.assertIn("[skills/build/runbooks/loop.md](skills/build/runbooks/loop.md)", block)
-        self.assertIn("[skills/fix/runbooks/pits.md](skills/fix/runbooks/pits.md)", block)
-        code, lines = self.bigbang()
-        self.assertFalse((self.root / "runbooks/loop.md").exists())
-        self.assertFalse((self.root / "runbooks/pits.md").exists())
-        self.assertFalse([l for l in lines if "differs from the template" in l], lines)
-
-    def test_unedited_runbooks_follow_the_template_and_edited_ones_stay(self):
+    def test_REF_12_unedited_retired_copies_go_and_edited_ones_wait_for_notes(self):
         self.git("init", "-q", "-b", "main")
         self.bigbang("web", "--compass", "babysitter")
         loop, sitter = self.root / "runbooks/loop.md", self.root / "runbooks/babysitter.md"
-        old = "# Old loop\n"
-        loop.write_text(L.stamped(old))
-        sitter.write_text("# Our babysitter\n")
+        self.write("runbooks/loop.md", L.stamped("# Old loop\n"))
+        self.write("runbooks/babysitter.md", "# Our babysitter\n")
         code, lines = self.bigbang()
-        self.assertIn("done: loop: update runbooks/loop.md to the bigbang template", lines)
-        self.assertEqual(L.unstamp(loop.read_text())[0], (L.TEMPLATES / "runbooks/loop.md").read_text())
+        self.assertIn("done: loop: remove runbooks/loop.md, replaced by the build skill", lines)
+        self.assertFalse(loop.exists())
         self.assertEqual(sitter.read_text(), "# Our babysitter\n")
-        self.assertTrue(any(l.startswith("babysitter: runbooks/babysitter.md differs from the template") for l in lines),
-                        lines)
-        sitter.write_text((L.TEMPLATES / "runbooks/babysitter.md").read_text())
-        code, lines = self.bigbang()
-        self.assertIn("done: babysitter: update runbooks/babysitter.md to the bigbang template", lines)
-        self.assertEqual(L.unstamp(sitter.read_text())[1], L.digest(L.unstamp(sitter.read_text())[0]))
+        self.assertTrue(any("runbooks/babysitter.md is a retired runbook copy" in l
+                            and "move its campus facts to [loop] notes" in l for l in lines), lines)
 
-    def test_cold_shot_installs_and_refreshes_books_without_changing_compass(self):
+    def test_REF_12_retired_copies_are_found_in_the_projects_own_home(self):
         self.git("init", "-q", "-b", "main")
-        self.bigbang("web")
-        rail = (self.root / "guardrail.toml").read_text()
-        sitter = self.root / "runbooks/babysitter.md"
-        self.assertFalse(sitter.exists())
+        self.bigbang("web", "--compass", "babysitter")
+        rail = self.root / "guardrail.toml"
+        rail.write_text(rail.read_text().replace('# runbooks = "runbooks"', 'runbooks = "drive/docs/agents"'))
+        self.write("drive/docs/agents/pits.md", L.stamped("# Old pits\n"))
         code, lines = self.bigbang("--only", "babysitter")
         self.assertEqual(code, 0, lines)
-        self.assertEqual(L.unstamp(sitter.read_text())[0], L.template("runbooks/babysitter.md"))
-        sitter.write_text(L.stamped("# Previous cold-shot protocol\n"))
-        code, lines = self.bigbang("--only", "babysitter")
-        self.assertEqual(code, 0, lines)
-        self.assertIn("done: babysitter: update runbooks/babysitter.md to the bigbang template", lines)
-        self.assertEqual(L.unstamp(sitter.read_text())[0], L.template("runbooks/babysitter.md"))
-        self.assertEqual((self.root / "guardrail.toml").read_text(), rail)
+        self.assertIn("done: babysitter: remove drive/docs/agents/pits.md, replaced by the check skill", lines)
+        self.assertEqual((self.root / "guardrail.toml").read_text(), rail.read_text())
 
     def test_loop_notes_must_exist(self):
         self.git("init", "-q", "-b", "main")
@@ -1166,10 +1117,10 @@ class IndexTests(Repo):
         rail = (self.root / "guardrail.toml").read_text()
         self.assertIn('spec = "drive/docs/specs"', rail)
         self.assertIn('runbooks = "drive/docs/agents"', rail)
-        self.assertIn("done: loop: write drive/docs/agents/loop.md", lines)
         self.assertFalse((self.root / "runbooks").exists())
         self.assertFalse((self.root / "docs/specs").exists())
         self.assertEqual((self.root / "drive/docs/agents/babysitter.md").read_text(), "# Our babysitter\n")
+        self.assertTrue(any("drive/docs/agents/babysitter.md is a retired runbook copy" in l for l in lines), lines)
 
 
 class PitsTests(unittest.TestCase):

@@ -50,6 +50,11 @@ SCHEMA = {
     "budget": ("a table", False, None),
     "budget.per_live_ticket": (INT, False, ">=1"), "budget.flat_stop": (INT, False, ">=1"),
     "roadmap": (STR, False, None), "receipts": ("a table", False, None), "receipts.dir": (STR, False, None), "receipts.required": (BOOL, False, None),
+    "context": ("a table", False, None),  # determdinistic context: leading words and the index tree
+    "context.root": (STR, False, None), "context.depth": (INT, False, ">=1"), "context.files": (STRS, False, None),
+    "context.words": (STR, False, None), "context.glossary": (STR, False, None),
+    "context.max_lines": ("a table of integers", False, None),
+    "pack": ("a table of tables", False, None),  # [pack.<step>] skills = [...]: a campus extends a flow step's loads
 }
 DEFAULTS = {"loop": {"max_steps": 5, "stale_hours": 3},
             "tanks": {"agents": ["claude-code", "codex"], "reps": 3, "max_cost_usd": 5.0,

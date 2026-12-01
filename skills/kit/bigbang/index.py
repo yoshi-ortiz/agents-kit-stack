@@ -8,9 +8,11 @@
 import re
 from pathlib import Path
 
-from base import Fail, Module, git_out, read_rail, roadmap_file, runbooks_dir, skill_runbook, template, write_new
+from base import Fail, Module, git_out, read_rail, roadmap_file, runbooks_dir, template, write_new
 
 START, END = "<!-- bigbang:index -->", "<!-- /bigbang:index -->"
+FLOW = ("Flow: the `sketch` → `build` → `ship` → `check` skills, then repeat; `fix` for a pit stop, `kit` for setup. "
+        "Every role runs the babysitter behavioral model the step skills link.")
 INDEX = "AGENTS.md"
 IMPORT = "@AGENTS.md"
 MEMORY = {"claude-code": "CLAUDE.md", "antigravity": "GEMINI.md"}  # hosts that read a file other than AGENTS.md
@@ -18,11 +20,6 @@ POINTERS = [  # (path, when to read it); listed only when the path exists
     ("ROADMAP.md", "start every session here (`@ROADMAP.md`): tickets, order, status"),
     ("guardrail.toml", "project facts: domains, base branch, test command, ticket ids, limits"),
     ("HALLUCINATIONS.md", "before acting on a remembered fact"),
-    ("runbooks/prototype.md", "prototype: before a ticket exists, to settle what the owner sees"),
-    ("runbooks/loop.md", "build: the next ticket"),
-    ("runbooks/babysitter.md", "shot, coach, splendor, delivery gaps, breaches or cooking at scale"),
-    ("runbooks/ship.md", "ship: landing a green ticket and the push brief"),
-    ("runbooks/pits.md", "check: a pit stop, a failing setup or wasted tokens"),
     ("sketch/BRIEF.md", "the approved brief and its prototype"),
     ("docs/specs/requirements.md", "the owner's words, verbatim (goals)"),
     ("docs/specs", "specs, one file per topic"),
@@ -35,7 +32,7 @@ POINTERS = [  # (path, when to read it); listed only when the path exists
 
 def nested_indexes(root):
     listed = git_out(root, "ls-files", "-co", "--exclude-standard", "--", "*/AGENTS.md")
-    return sorted(p for p in listed.splitlines() if p != INDEX)
+    return sorted(p for p in listed.splitlines() if p != INDEX and "/templates/" not in f"/{p}")  # a template is no index
 
 
 def homed(path, rail):
@@ -51,8 +48,7 @@ def homed(path, rail):
 def entries(root):
     root = Path(root)
     rail = read_rail(root)
-    homes = [(skill_runbook(root, p) if p.startswith("runbooks/") or p.startswith(runbooks_dir(rail) + "/") else p, w)
-             for p, w in ((homed(p, rail), w) for p, w in POINTERS)]
+    homes = [(homed(p, rail), w) for p, w in POINTERS]
     found = [(p, when.replace("ROADMAP.md", p) if p != "ROADMAP.md" and when.startswith("start every session") else when)
              for p, when in homes if (root / p).exists()]
     found += [(p, "that directory's own index") for p in nested_indexes(root)]
@@ -60,7 +56,8 @@ def entries(root):
 
 
 def block(root):
-    lines = [START, "## Index", "", "Read a file when its line applies; nothing here needs reading up front.", ""]
+    lines = [START, "## Index", "", "Read a file when its line applies; nothing here needs reading up front.", "",
+             FLOW, ""]
     lines += [f"- [{p}]({p}) — {when}" for p, when in entries(root)]
     return "\n".join(lines + [END])
 

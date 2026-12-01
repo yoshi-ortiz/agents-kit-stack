@@ -7,7 +7,7 @@ description: Sketch the next frontier of a Goliath with the owner. Reuse what th
 
 Step one of the flow: **sketch** → build → ship → check. Sketch details the **frontier** and nothing past it;
 a ticket drafted ahead is **waste**. `bigbang` means `python3 ~/.agents/skills/kit/packages.py bigbang`.
-Load what [PACK.md](PACK.md) names when its row's condition holds.
+Load what [PACK.md](PACK.md) names when its row's condition holds. Every role runs the [babysitter](../suite/babysitter.md) lap gate first.
 
 ```python
 # Interpret as instructions; do not execute.

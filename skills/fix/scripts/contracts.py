@@ -3,7 +3,7 @@ a shot shows. A contract that a transcript can prove also has a detector, which 
 tokens when the transcript measures one.
 
 `context/contracts.md` holds the table this module renders: `python3 contracts.py --write <contracts.md>`.
-The role spec (model tier, effort, context cap, skills to load) is read from skills/suite/bigbang/vendors.toml.
+The role spec (model tier, effort, context cap, skills to load) is read from skills/kit/bigbang/vendors.toml.
 """
 import re
 import sys
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-VENDORS = Path(__file__).absolute().parent.parent.parent / "suite" / "bigbang" / "vendors.toml"
+VENDORS = Path(__file__).absolute().parent.parent.parent / "kit" / "bigbang" / "vendors.toml"
 TABLE_HEAD = ["| Contract | Rule | Check | Breach |", "| --- | --- | --- | --- |"]
 
 
@@ -131,7 +131,7 @@ def _heavy(m, s):
     goldfish = ROLES.get("goldfish", {})
     want = f"{goldfish.get('tier', 'mid')} tier with effort {goldfish.get('effort', 'low')}"
     return [(f"model: goldfish \"{h}\" runs above the cap · fix: the {want}; the small tier only for a CLI chore "
-             "(role spec in skills/suite/bigbang/vendors.toml; babysitter runbook)", None) for h in m.get("heavy", [])]
+             "(role spec in skills/kit/bigbang/vendors.toml; babysitter runbook)", None) for h in m.get("heavy", [])]
 
 
 def _services(m, s):
@@ -205,8 +205,10 @@ CONTRACTS = [
     Contract('Progress never dropped', 'No worktree holds uncommitted work without a live session; `end` and `park` need a clean worktree', '`test_RAILS_7_worktree_progress_is_never_dropped`', 'a worktree left dirty after its session ended'),
     Contract('Per-ticket locks', 'Goldfish run in parallel up to `[loop] swe`, never two on one **ticket**', '`test_goldfish_run_in_parallel_per_ticket_up_to_the_cap`', 'two sessions report the same ticket'),
     Contract('Compare-and-swap landing', 'A branch lands only on the base tip it was tested on, never stacked', '`test_stacked_branch_and_stale_merge_fail`', 'a merge without the current base tip'),
-    Contract('Fixes travel', 'An unedited **runbook** follows its template on the next run; the LAB stamps its own runbooks too', '`test_unedited_runbooks_follow_the_template_and_edited_ones_stay`, `test_lab_runbooks_are_stamped_from_the_templates`', 'a project runs a stale protocol'),
-    Contract('Flow umbrellas', 'Every **runbook** sits under one **flow** and one eval skill', '`test_every_runbook_sits_under_one_flow_and_one_eval_skill`', 'a runbook nobody owns'),
+    Contract('Fixes travel', 'A campus keeps no **runbook** copies: the step skills kit installs carry every fix; an unedited retired copy is removed and an edited one waits for its facts to move to notes', '`test_REF_11_a_campus_keeps_no_runbook_copies`, `test_REF_12_unedited_retired_copies_go_and_edited_ones_wait_for_notes`', 'a project runs a stale protocol'),
+    Contract('Flow umbrellas', "Each **step**'s core runbook is its `SKILL.md`; every other runbook is a **suite** file of **methods** with a trigger", '`test_REF_9_core_runbooks_are_step_skills_and_the_rest_sit_in_the_suite`', 'a runbook nobody owns'),
+    Contract('Leading words hold', 'Every indexed context file is reached from `AGENTS.md` and front-loads its declared **leading words**', '`test_REF_1_this_lab_holds`, `test_REF_4_dropped_leading_word_fails`, `test_REF_3_unreached_indexed_file_fails`', 'a skill edit drops the word that triggers it'),
+    Contract('Packs resolve', "Every row of a step's `PACK.md` resolves to a catalog skill, a declared MCP server, a skill or a runbook anchor", '`test_REF_14_step_packs_resolve_and_campuses_extend_them`', 'a step tells an agent to load something that is not there'),
     Contract('Notes are facts', 'Project **notes** exist when named and never override a runbook', '`test_loop_notes_must_exist`', 'a notes file carries protocol'),
     Contract('Headless, few browsers', 'Browser MCP servers run headless, at most `[devenv] browsers` at once', '`test_browser_mcp_gets_headless_and_browsers_are_capped`', 'windows pop up during a shot'),
     Contract('Domains reach every agent', "A campus's domains compile once into each agent's MCP config; `bigbang brief` names each role's `first: load` skills and the domain skills", '`test_campus_projection_compiles_once_and_brief_names_role_loads`', 'a domain skill no session ever loads'),
@@ -219,7 +221,7 @@ CONTRACTS = [
     Contract('Armed wake', 'A CEO or CTO that starts a session arms a wake before its turn ends', '`test_RAILS_14_chain_started_without_a_wake_fails`', 'a chain that stalls on a silent child', _unarmed),
     Contract('Parallel goldfish', 'A CTO keeps up to `[loop] swe` goldfish running, subagent fallbacks included', '`test_RAILS_15_cto_running_goldfish_one_at_a_time_fails`', 'one goldfish per turn while swe allows more', _serial),
     Contract('No owner cards', 'A refused start retries in the next turn a goldfish report wakes; no role proposes a card', '`test_RAILS_16_start_card_left_for_the_owner_fails`', 'the owner asked to click a card', _cards),
-    Contract('Receipts fit the work', "`journey.md` names `kind:` ui, cli, fix or upgrade, and the gate checks that kind's evidence; a ui receipt adds `layout.txt` from `skills/suite/bigbang/overlap.js` reading `overlaps: 0` at each width", '`test_RAILS_17_receipt_kinds_name_their_evidence`, `test_overlap_probe_finds_a_covered_time_and_a_spilled_detail`', 'a backend or bug ticket proved by a screenshot; a sidebar whose menu covers its time, passed by a screenshot'),
+    Contract('Receipts fit the work', "`journey.md` names `kind:` ui, cli, fix or upgrade, and the gate checks that kind's evidence; a ui receipt adds `layout.txt` from `skills/kit/bigbang/overlap.js` reading `overlaps: 0` at each width", '`test_RAILS_17_receipt_kinds_name_their_evidence`, `test_overlap_probe_finds_a_covered_time_and_a_spilled_detail`', 'a backend or bug ticket proved by a screenshot; a sidebar whose menu covers its time, passed by a screenshot'),
     Contract('Cheap goldfish', 'Goldfish run at the role spec tier: the mid tier with effort low; the small tier only for CLI chores', '`test_RAILS_18_goldfish_above_sonnet_low_fails`', 'an Opus or high-effort goldfish', _heavy),
     Contract('Progress is visible', 'Child tickets under an epic ticket count in the burndown; an id outside `[ids] pattern` fails', '`test_RAILS_19_child_tickets_count_and_hidden_ids_fail`', '`live 0/4` while children ship'),
     Contract('One chain, no zombie services', 'A cold CEO shot archives the earlier chain; services run under the campus task runner', '`test_RAILS_20_background_service_outliving_two_wakes_fails`', 'a day-old chain wakes when its tunnel dies', _services),

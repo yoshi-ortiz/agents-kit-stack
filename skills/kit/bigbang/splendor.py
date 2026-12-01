@@ -17,7 +17,7 @@ from base import Fail, Module, git, git_out
 CAPTURES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".txt")
 # A receipt kind = (what proves it, the files that must hold it). journey.md declares it as `kind: <name>`.
 KINDS = {
-    "ui": ("a screenshot, GIF or video of the visible result and layout.txt from skills/suite/bigbang/overlap.js",
+    "ui": ("a screenshot, GIF or video of the visible result and layout.txt from skills/kit/bigbang/overlap.js",
            lambda fs: any(f.endswith(CAPTURES[:-1]) for f in fs) and "layout.txt" in fs),
     "cli": ("a terminal transcript: the command, its output and exit code", lambda fs: any(f.endswith(".txt") for f in fs)),
     "fix": ("the repro test red before the fix and green after", lambda fs: {"red.txt", "green.txt"} <= set(fs)),
@@ -28,7 +28,7 @@ LAYOUT_OK = re.compile(r"\A(overlaps: 0\b[^\n]*\n?)+\Z")  # every width overlap.
 
 CHECKS = ("homes", "leftovers", "captures", "drift", "cold", "tidy")
 # What changes a method: a cold session must run it before it is done (specs/value-contracts.md).
-HARNESS = re.compile(r"^(skills/[^/]+/SKILL\.md|skills/[^/]+/[^/]+/SKILL\.md|skills/suite/bigbang/templates/.*|skills/[^/]+/runbooks/.*|runbooks/.*|GLOSSARY\.md)$")
+HARNESS = re.compile(r"^(AGENTS\.md|GLOSSARY\.md|skills/[^/]+/SKILL\.md|skills/[^/]+/PACK\.md|skills/[^/]+/[^/]+/SKILL\.md|skills/suite/.*\.md|skills/kit/bigbang/templates/.*|runbooks/.*)$")
 VERDICT = re.compile(r"^verdict:\s*(pass|fail)\b", re.M | re.I)
 
 

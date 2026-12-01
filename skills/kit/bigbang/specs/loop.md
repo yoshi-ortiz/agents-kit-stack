@@ -25,7 +25,7 @@ of physical success; the project supplies the actual acceptance commands.
 
 ## Chat: the session entry point
 
-A session starts with `@ROADMAP.md`. The template's header (`skills/suite/bigbang/templates/ROADMAP.md`) is the agent's whole brief, so the page works on every host that loads a file mention:
+A session starts with `@ROADMAP.md`. The template's header (`skills/kit/bigbang/templates/ROADMAP.md`) is the agent's whole brief, so the page works on every host that loads a file mention:
 
 | The owner says | The agent |
 | --- | --- |
@@ -69,7 +69,7 @@ Installed with `module:babysitter`. A prompt starting with `shot:` points the ag
 - **QA is the CTO's delivery**: per ticket, the CTO reruns the tagged test, walks the receipt from `entry:` to `visible:`, and sends the result to the CEO. A goldfish report never reaches the CEO unchecked.
 - **Reports go upstream**: a goldfish's last act is its report to the CTO, then `ledger end` (or `park`); the CTO's last act is its QA delivery to the CEO. A turn that ends without reporting up is not finished.
 - **Two CEOs**: the owner and the CEO session run it together. The owner owns product, money and the owner-owned files; the CEO session is the technical expert for the agents and pushes back with evidence when an ask would break the build or the guardrail.
-- **Executive voice and role decisions** follow the [behavioural model](../../babysitter.md#behavioural-model).
+- **Executive voice and role decisions** follow the [behavioral model](../../../suite/babysitter.md#rules).
 - **Human in the loop**: only the CEO asks the owner, for approvals and for evidence only a human can give. The CTO and the goldfish send the need up in their report, as one line with the exact step.
 - **CEO voice**: the CEO briefs the owner in the owner's language, plain as `pstack:bro` and short as `ponytail`: 2–5 one-fact bullets, result first, no preamble, jargon or process recap, then at most one question. Each bullet fits one rendered line (at most 10 words after the label, one clause) and opens with a status mark (✅ ⏳ 🔴 ❓) and a **bold** 1–3 word label; 🔴 and ❓ first, ✅ folded into one line; no prose around the bullets, no nesting, no code span longer than a sha or number; the question goes last, on its own 👉 line. Each delivered ticket attaches its receipt screenshots with the host's file tool (Claude: `SendUserFile`); a visible result claimed without its screenshot is unfinished. Work, thinking, briefs between roles, commits and files stay in English.
 - **Remote access**: a session started for the owner turns on its host's remote access right after start (Claude Code: `/remote-control`), so an owner on the web sees every session.

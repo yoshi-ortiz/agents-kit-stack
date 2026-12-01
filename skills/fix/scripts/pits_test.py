@@ -511,7 +511,7 @@ class PitsTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("fix_pits", CLI)
         pits = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(pits)
-        sys.path.insert(0, str(ROOT / "suite" / "bigbang"))
+        sys.path.insert(0, str(ROOT / "kit" / "bigbang"))
         import modules
         self.assertLessEqual({m.name for m in modules.MODULES}, pits.SUITE)
 

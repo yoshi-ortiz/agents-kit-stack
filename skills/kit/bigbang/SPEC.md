@@ -1,6 +1,6 @@
 # Bigbang spec
 
-Status: v4, 2026-11-27. Built: steps 1–7 and 9–14 (step 8, paid adapters beyond Claude, is open). Manual acceptance 7 and 24 are not run yet. Sources: [GOAL.md](../../../GOAL.md) "Planned skill goals", homelab-infra `drive/docs/agents/shot-lessons.md` (dev 749cead7), and the failures in its `cpu/platform/eval/agent-shot` ([failures.md](specs/failures.md)).
+Status: v4, 2026-11-27. Built: steps 1–7 and 9–14 (step 8, paid adapters beyond Claude, is open). Manual acceptance 7 and 24 are not run yet. Sources: [SPEC.md](../../../SPEC.md) "Planned skill goals", homelab-infra `drive/docs/agents/shot-lessons.md` (dev 749cead7), and the failures in its `cpu/platform/eval/agent-shot` ([failures.md](specs/failures.md)).
 
 This file holds what every build step needs: goals, taxonomy, flow, surface, the module contract, the build steps, acceptance. Each part's rules live in its own file under [bigbang/](specs/), reached from the build step that builds it.
 
@@ -57,7 +57,7 @@ The selection persists in `guardrail.toml` (`domains = [...]`, `compass = [...]`
 
 ## Vendor model specs and prompting docs
 
-`skills/suite/bigbang/vendors.toml` lists each vendor's consumable sources; `shots` caches them under `~/.cache/kit/vendors/<vendor>/` and refreshes them after `max_age_days` (7):
+`skills/kit/bigbang/vendors.toml` lists each vendor's consumable sources; `shots` caches them under `~/.cache/kit/vendors/<vendor>/` and refreshes them after `max_age_days` (7):
 
 | Vendor | Agents | Model spec ($0, local) | Prompting docs |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ bigbang ledger start <role> <name> <session-id> | end <name> <sha> | park <name>
 | `goals` | Appends the owner's words from a file to the requirements page verbatim, with today's date and the next `R` id ([goals.md](specs/goals.md)). |
 | `ledger` | The one writer of `.bigbang/sessions.jsonl` ([loop.md](specs/loop.md)). |
 
-Entry point: `python3 skills/kit/packages.py bigbang ...`. `packages.py`'s `bigbang()` builds `ctx` and hands control to `skills/suite/bigbang/modules.py`.
+Entry point: `python3 skills/kit/packages.py bigbang ...`. `packages.py`'s `bigbang()` builds `ctx` and hands control to `skills/kit/bigbang/modules.py`.
 
 **Output.** One line per finding, then exit.
 
@@ -186,21 +186,21 @@ It redirects stdout with `contextlib.redirect_stdout`, catches `SystemExit`, and
 
 | File | Holds |
 | --- | --- |
-| `skills/kit/packages.py` | `Item`, `Pack.items`, `BIGBANG_MODULES`; `bigbang()` loads `skills/suite/bigbang/modules.py` and calls `main()` |
-| `skills/suite/bigbang/base.py` | `Fail`, `Ctx`, `Module`, git and file helpers, ticket id forms, the determdinistic loader |
-| `skills/suite/bigbang/modules.py` | the runner, `contained()`, setup modules, `MODULES`, the CLI (`ledger`, `goals`, flags) |
-| `skills/suite/bigbang/guardrail.py` | `guardrail` (schema, templates, hooks, ask rules) and `gate` |
-| `skills/suite/bigbang/verbatim.py` | the `goals` layer and `bigbang goals` |
-| `skills/suite/bigbang/index.py` | `index`: the context indexing convention |
-| `skills/suite/bigbang/shots.py` | context-shot probes per vendor, leaks, the vendor cache |
-| `skills/suite/bigbang/vendors.toml` | each vendor's model-spec command and docs URL |
-| `skills/suite/bigbang/scaffold.py` | domain manifests, breach-safe resolver, `scaffold.lock`, goldfish plan |
+| `skills/kit/packages.py` | `Item`, `Pack.items`, `BIGBANG_MODULES`; `bigbang()` loads `skills/kit/bigbang/modules.py` and calls `main()` |
+| `skills/kit/bigbang/base.py` | `Fail`, `Ctx`, `Module`, git and file helpers, ticket id forms, the determdinistic loader |
+| `skills/kit/bigbang/modules.py` | the runner, `contained()`, setup modules, `MODULES`, the CLI (`ledger`, `goals`, flags) |
+| `skills/kit/bigbang/guardrail.py` | `guardrail` (schema, templates, hooks, ask rules) and `gate` |
+| `skills/kit/bigbang/verbatim.py` | the `goals` layer and `bigbang goals` |
+| `skills/kit/bigbang/index.py` | `index`: the context indexing convention |
+| `skills/kit/bigbang/shots.py` | context-shot probes per vendor, leaks, the vendor cache |
+| `skills/kit/bigbang/vendors.toml` | each vendor's model-spec command and docs URL |
+| `skills/kit/bigbang/scaffold.py` | domain manifests, breach-safe resolver, `scaffold.lock`, goldfish plan |
 | `skills/kit/domains/<name>.toml` | one manifest per domain (`sketch`, `astro`, `book` today) |
-| `skills/suite/bigbang/burndown.py` | the roadmap read through determdinistic, states, cache, report |
-| `skills/suite/bigbang/loop.py` | `loop`, `babysitter`, `bigbang ledger` |
-| `skills/suite/bigbang/tokens.py` | cases, oracle, adapters, card, `TANKS.md` verdicts |
-| `skills/suite/bigbang/templates/` | every file a module writes into a project |
-| `skills/suite/bigbang/modules_test.py` | the acceptance items as tests against throwaway repos |
+| `skills/kit/bigbang/burndown.py` | the roadmap read through determdinistic, states, cache, report |
+| `skills/kit/bigbang/loop.py` | `loop`, `babysitter`, `bigbang ledger` |
+| `skills/kit/bigbang/tokens.py` | cases, oracle, adapters, card, `TANKS.md` verdicts |
+| `skills/kit/bigbang/templates/` | every file a module writes into a project |
+| `skills/kit/bigbang/modules_test.py` | the acceptance items as tests against throwaway repos |
 | `skills/determdinistic/determdinistic.py` | `tickets`: the ticket index and many-to-many links (DuckDB with `--sql`) |
 
 **Empty projects.** A project with no manifest gets `test = ""`: `guardrail` reports `test unset` and the gate reports that rule 1 has nothing to run. An empty requirements page reports `no requirements yet`. Both are report lines, so acceptance 1 holds on a fresh directory, and each line names what to add.
@@ -225,15 +225,15 @@ class Item:
 
 Each step lands as its own commit on `dev`, with its tests, and leaves `python3 -m unittest …` (AGENTS.md command, extended in step 1) and `python3 skills/kit/packages.py` green. Each step reads only the reference files it names.
 
-1. **Items.** Add `Item`, `Pack.items`, `BIGBANG_MODULES`; move the three prefix sites to `kind`; add the `module:` lines to `PACK.md`. Add `skills/suite/bigbang/modules_test.py` to the AGENTS.md test command. *Done when* `packages.py core --dry-run` resolves the same skills as before the change, a `module:nope` line fails parsing with its line number, and the parser tests cover all three kinds.
-2. **Runner.** `skills/suite/bigbang/modules.py` with `Fail`, `Ctx`, `Module`, `contained()`, the runner, and the always-on modules (`git`, `catalog`, `domains`, `stage0`, `mcp`, `verify`) ported from today's `bigbang()`. `bigbang()` shrinks to building `Ctx` and calling `modules.run(ctx)`. *Done when* on a fresh empty dir and on this repo, the new `bigbang` prints the same ok/FAIL findings as the old one in the new format (diff the two outputs), a second run writes nothing (`git status --porcelain` unchanged), and `--dry-run` writes nothing.
+1. **Items.** Add `Item`, `Pack.items`, `BIGBANG_MODULES`; move the three prefix sites to `kind`; add the `module:` lines to `PACK.md`. Add `skills/kit/bigbang/modules_test.py` to the AGENTS.md test command. *Done when* `packages.py core --dry-run` resolves the same skills as before the change, a `module:nope` line fails parsing with its line number, and the parser tests cover all three kinds.
+2. **Runner.** `skills/kit/bigbang/modules.py` with `Fail`, `Ctx`, `Module`, `contained()`, the runner, and the always-on modules (`git`, `catalog`, `domains`, `stage0`, `mcp`, `verify`) ported from today's `bigbang()`. `bigbang()` shrinks to building `Ctx` and calling `modules.run(ctx)`. *Done when* on a fresh empty dir and on this repo, the new `bigbang` prints the same ok/FAIL findings as the old one in the new format (diff the two outputs), a second run writes nothing (`git status --porcelain` unchanged), and `--dry-run` writes nothing.
 3. **Guardrail and gate.** [guardrail.md](specs/guardrail.md): templates, schema probe, hooks, the five gate rules. *Done when* acceptance 2, 3 and 12 pass as tests against throwaway repos built in `tempfile` dirs.
 4. **Goals** (built as `intake`; renamed in step 10). [goals.md](specs/goals.md): requirements page, `bigbang goals`, the trace probes. *Done when* acceptance 13 and 14 pass.
 5. **Burndown.** [burndown.md](specs/burndown.md): ticket ids, step parser, state rules, sha cache, graph, `next:`, `--sync`. *Done when* acceptance 8, 9, 15, 16 and 17 pass.
 6. **Loop.** [loop.md](specs/loop.md): both runbooks as templates, `bigbang ledger`, the ledger probe. *Done when* acceptance 10 passes and each runbook step ends on a completion criterion a command can check.
 7. **Tanks.** [shots-tanks.md](specs/shots-tanks.md): runner, adapters, card, ledger, hillclimb verdict. The oracle and claude adapters first. *Done when* acceptance 4 and 5 pass with the oracle alone, at $0.
-8. **Adapters.** Before writing each remaining adapter, run one headless case on that CLI by hand and save its raw output as a test fixture under `skills/suite/bigbang/fixtures/<tank>.jsonl`. *Done when* every tank in [shots-tanks.md](specs/shots-tanks.md) "Adapters" parses its saved fixture into the adapter contract, or is listed `unmeasured` with its reason.
-9. **Skill and docs.** Rewrite `skills/suite/bigbang/SKILL.md` (still short: the command, the flags, "report the ok and FAIL lines", a pointer to `runbooks/loop.md` in the project), update the usage block at the top of `packages.py`, and GOAL.md's Bigbang paragraph. *Done when* all acceptance items pass, `verify --strict-context` passes, and `dev-sync` reaches all six agents.
+8. **Adapters.** Before writing each remaining adapter, run one headless case on that CLI by hand and save its raw output as a test fixture under `skills/kit/bigbang/fixtures/<tank>.jsonl`. *Done when* every tank in [shots-tanks.md](specs/shots-tanks.md) "Adapters" parses its saved fixture into the adapter contract, or is listed `unmeasured` with its reason.
+9. **Skill and docs.** Rewrite `skills/kit/bigbang/SKILL.md` (still short: the command, the flags, "report the ok and FAIL lines", a pointer to `runbooks/loop.md` in the project), update the usage block at the top of `packages.py`, and GOAL.md's Bigbang paragraph. *Done when* all acceptance items pass, `verify --strict-context` passes, and `dev-sync` reaches all six agents.
 
 v4 steps:
 

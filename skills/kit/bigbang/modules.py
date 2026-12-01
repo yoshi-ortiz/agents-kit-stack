@@ -1,6 +1,6 @@
 """bigbang: one command that makes a checkout ready, guarded, and audited.
 
-Each module probes real state, applies what is missing, and probes again. See skills/suite/bigbang/SPEC.md.
+Each module probes real state, applies what is missing, and probes again. See skills/kit/bigbang/SPEC.md.
 
   bigbang [domain...] [--dry-run] [--paid] [--sync] [--only <module>] [--cases <id,...>]
   bigbang ledger start <role> <name> <session-id> | end <name> <sha> | park <name>

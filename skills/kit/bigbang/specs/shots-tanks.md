@@ -147,7 +147,7 @@ tanks have no run; an oracle pass does not certify Codex. A measured CLI result
 also does not establish desktop overhead, native executive continuity or the
 three-repetition context comparison (RAILS-25/26).
 
-Build step 8 saves one real run per unverified tank as `skills/suite/bigbang/fixtures/<tank>.jsonl`; the adapter test parses that fixture. A tank whose output carries no token counts stays `unmeasured` with that reason. Cost: when the host reports no `cost_usd`, the row carries `null` and the cap counts tokens × the price in `guardrail.toml [tanks.price.<tank>]`, or the tank refuses `--paid` until one is set.
+Build step 8 saves one real run per unverified tank as `skills/kit/bigbang/fixtures/<tank>.jsonl`; the adapter test parses that fixture. A tank whose output carries no token counts stays `unmeasured` with that reason. Cost: when the host reports no `cost_usd`, the row carries `null` and the cap counts tokens × the price in `guardrail.toml [tanks.price.<tank>]`, or the tank refuses `--paid` until one is set.
 
 ## Card: `tanks/card.json`
 
@@ -162,7 +162,7 @@ Rewritten by each run:
                            "by_case": {"gate-red-test": {"pass": 3, "input": 0, "output": 0, "cache_read": 0, "cache_write": 0}}}}}
 ```
 
-- `covers`: sha256 over `git ls-files -s -- <covers…>` output (blob hashes, so only content changes count). `harness`: the same over `tanks/` and `skills/suite/bigbang/tanks.py`.
+- `covers`: sha256 over `git ls-files -s -- <covers…>` output (blob hashes, so only content changes count). `harness`: the same over `tanks/` and `skills/kit/bigbang/tanks.py`.
 - `complete` only when every case × rep ran for every tank in `agents`; any subset (`--cases`, a cap, a quota stop) sets `partial: true` (F1).
 - `cases` is `len(cases.json)` at run time (F5); tokens stay per case and per tank (F2).
 - `tokens` = `input + cache_write + cache_read + output` (open decision 4; v3 code still leaves out `cache_read`); `tokens_per_pass` = total tokens / passes. With zero passes it is `null`.

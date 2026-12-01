@@ -8,7 +8,7 @@ description: Check a lap of the flow. Measure waste and Goliath burn from the se
 Step four of the flow: sketch → build → ship → **check** → repeat. Check is the scorer: it measures, it does
 not repair. `bigbang` means `python3 ~/.agents/skills/kit/packages.py bigbang`; `P` means
 `python3 ~/.agents/skills/fix/scripts/pits.py`. Load what [PACK.md](PACK.md) names when its row's condition
-holds.
+holds. Every role runs the [babysitter](../suite/babysitter.md) lap gate first.
 
 ```python
 # Interpret as instructions; do not execute.

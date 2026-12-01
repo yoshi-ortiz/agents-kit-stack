@@ -7,7 +7,7 @@ base = "@BASE@"                    # branch every change must hold
 test = "@TEST@"                    # shell command; exit code is the verdict
 spec = "docs/specs"                # holds requirements.md: the owner's words, verbatim and dated
 # roadmap = "ROADMAP.md"          # str, the owner-owned ticket page bigbang reads
-# runbooks = "runbooks"            # where loop.md and babysitter.md live; point it at the project's own home
+# runbooks = "runbooks"            # where retired runbook copies live, so bigbang can find and retire them
 
 [limits]                           # name = path or glob; a change touching one fails the gate
 # hardware = "contracts/hardware.toml"
@@ -32,7 +32,7 @@ required = true
 max_steps = 5                      # per run; only the owner raises it
 stale_hours = 3                    # a ledger entry silent this long no longer blocks
 swe = 1                            # goldfish in parallel, each on its own ticket and branch; the owner raises it
-# notes = "runbooks/notes.md"      # project facts the runbooks read after themselves: commands, QA matrix, gates
+# notes = "runbooks/notes.md"      # project facts the step skills read after themselves: commands, QA matrix, gates
 
 [tools]                            # what sessions here use; bigbang reports each as installed or missing
 mcp = []                           # names from PACK.md # MCP servers; kit writes them into every agent's config
@@ -50,3 +50,11 @@ agents = @AGENTS@  # names from PACK.md # Agents
 reps = 3
 max_cost_usd = 5.0
 covers = ["AGENTS.md"]             # paths whose content hash a tank card must match
+
+# [pack.build]                     # a flow step's extra on-demand loads for this campus's stack (kit pack build)
+# skills = ["owner/repo:skill", "mcp:server"]
+
+# [context]                        # leading words and the index tree: determdinistic context.py
+# root = "AGENTS.md"
+# files = ["AGENTS.md", "docs/specs/*.md"]
+# words = "docs/specs/leading-words.csv"

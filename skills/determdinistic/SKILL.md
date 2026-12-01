@@ -5,7 +5,7 @@ description: Audit Markdown fields, normalize their structure, extract values an
 
 # deterMDinistic
 
-For reciPYs prompt design (Python gates, CSV rules, Mermaid flow), read `skills/suite/recipys.md` in the LAB and follow it.
+For reciPYs prompt design (Python gates, CSV rules, Mermaid flow), read [recipys](../suite/recipys.md) and follow it.
 
 For Markdown operations, run `determdinistic.py` beside this skill using its absolute path.
 
@@ -23,7 +23,9 @@ For Markdown operations, run `determdinistic.py` beside this skill using its abs
   convention (Linear `ENG-123`, `BUG-7`, `R1`). Add `--sql QUERY` to join tables
   `tickets`, `fields` and `links(src, field, dst)` in DuckDB: one ticket to many
   requirements, one requirement to many tickets. Bigbang's burndown reads
-  `ROADMAP.md` through this mode.
+  the backlog through this mode.
+- Context: `python3 context.py` beside this skill tests a project's leading words
+  and its index tree from `AGENTS.md` (`[context]` in `guardrail.toml`).
 
 Only `query` and `tickets --sql` require DuckDB; `tickets --sql` also runs on the
 `duckdb` binary when the Python module is absent. Replace `SCRIPT` with the

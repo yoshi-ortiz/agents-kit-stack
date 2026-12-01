@@ -16,7 +16,7 @@ Reading: "instinct" = the owner's intent, kept verbatim and refined in dated lin
 Source: R1 does not settle it; this is the reading with fewer features (shot-lessons rule).
 
 ## D1 · 2026-11-27 · layout · req: R1
-`skills/suite/bigbang/` holds modules.py, burndown.py, tanks.py and templates/.
+`skills/kit/bigbang/` holds modules.py, burndown.py, tanks.py and templates/.
 Reason: packages.py is 1469 lines; bigbang logic is a separate domain.
 ```
 

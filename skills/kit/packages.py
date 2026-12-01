@@ -4,7 +4,7 @@
   packages.py                          verify: gate both scopes, install nothing
   packages.py kit-starter-pack         index the catalog and publish explicit-only plugins
   packages.py bigbang [<domain>...] [--paid] [--sync] [--only <module>]   set up, rail, gate, burn down and audit this
-                                       checkout (default core); `bigbang ledger ...`, `bigbang intake <file>` (skills/suite/bigbang)
+                                       checkout (default core); `bigbang ledger ...`, `bigbang intake <file>` (skills/kit/bigbang)
   packages.py verify --strict-context  verify live Claude and Codex startup context (--strict-projection is an alias)
   packages.py prune [<plugin>...]      list unused @kit plugins; turn off only the ones named, in ~/.claude/settings.json
   packages.py portable                refresh shared skill commands from the published catalog
@@ -79,7 +79,7 @@ TAGS_LINE = re.compile(r"^\s*Tags:\s*(.+)$", re.IGNORECASE)
 
 
 # Bigbang modules a domain may select with `module:<name>`; always-on modules are never listed.
-# Kept here so parsing PACK.md never imports skills/suite/bigbang/modules.py (which checks it matches).
+# Kept here so parsing PACK.md never imports skills/kit/bigbang/modules.py (which checks it matches).
 BIGBANG_MODULES = ("guardrail", "gate", "burndown", "loop", "index", "shots", "goals", "babysitter", "tanks")
 
 
@@ -310,14 +310,23 @@ def discover_paths(root):
     return found
 
 
-SUITE = "suite"  # skills/suite/<skill>: first-party harness skills grouped by discipline; not a publisher group
+REFERENCE = ("suite",)  # skills/<dir> linked beside the skills on every agent: runbooks steps link, never skills
+STEPS = ("sketch", "build", "ship", "check")  # the flow; each step skill carries a PACK.md of on-demand loads
+
+
+def reference_dirs():
+    """Reference roots dev-sync links beside the skills, so a step's `../suite/<file>.md` resolves on every agent."""
+    root = Path(__file__).resolve().parent.parent
+    found = {name: root / name for name in REFERENCE if (root / name).is_dir()}
+    gate([f"{s}: a reference dir holds runbooks only, never a skill" for d in found.values() for s in d.rglob("SKILL.md")])
+    return found
 
 
 def repository_skills():
-    """First-party packages have one entrypoint per directory under skills/ or under skills/suite/."""
+    """First-party packages have one entrypoint per directory under skills/."""
     root = Path(__file__).resolve().parent.parent
     found = {}
-    for manifest in sorted([*root.glob("*/SKILL.md"), *root.glob(f"{SUITE}/*/SKILL.md")]):
+    for manifest in sorted(root.glob("*/SKILL.md")):
         text = manifest.read_text(errors="ignore")
         name, description, internal = frontmatter(manifest)
         if internal:
@@ -534,7 +543,7 @@ class Scope:
 
     def drift(self, pack):
         lock, problems = self.locked(), []
-        own = {"kit-starter-pack", *repository_skills()}
+        own = {"kit-starter-pack", *repository_skills(), *reference_dirs()}
         for name, entry in lock.items():
             if name not in own and not pack.repo(entry.get("source", "")):
                 problems.append(f"{self.name}: {name} comes from {entry.get('source')}, not from the catalog")
@@ -798,6 +807,10 @@ def agent_coverage(pack):
         if missing_core:
             problems.append(f"{agent}: missing core skill(s) in {root}: {', '.join(missing_core)}. "
                             "Run: python3 packages.py dev-sync --local-only")
+        missing_ref = [n for n in reference_dirs() if not (root / n).is_dir()]
+        if missing_ref:
+            problems.append(f"{agent}: missing reference dir(s) in {root}: {', '.join(missing_ref)}. "
+                            "Run: python3 packages.py dev-sync --local-only")
         if catalog:
             if agent == "claude-code" and shutil.which("claude"):
                 installed = HOME / ".claude/plugins/installed_plugins.json"
@@ -867,7 +880,8 @@ def verify(pack, strict_projection=False):
     problems = [p for s in scopes() for p in s.drift(pack) + s.stamps(pack, False)] + twice()
     budget_problems, count, listing = budget(pack)
     cov_problems, cov_summary = agent_coverage(pack)
-    gate(problems + budget_problems + cov_problems + source_drift() + (tool_drift(pack) if INDEX.exists() else []))
+    gate(problems + budget_problems + cov_problems + pack_problems(pack) + source_drift()
+         + (tool_drift(pack) if INDEX.exists() else []))
     if strict_projection:
         gate(startup_context(pack))
     print(f"ok: skills CLI locks contain {count} skills and {listing} description bytes")
@@ -1018,7 +1032,7 @@ def local_groups():
     no startup context; dev-env tooling for testing this checkout, not part of the harness core."""
     root = Path(__file__).resolve().parent.parent
     groups = {}
-    for group in sorted(d for d in root.iterdir() if d.is_dir() and d.name != SUITE and not (d / "SKILL.md").exists()):
+    for group in sorted(d for d in root.iterdir() if d.is_dir() and d.name not in REFERENCE and not (d / "SKILL.md").exists()):
         skills = {}
         for manifest in sorted(group.glob("*/SKILL.md")):
             name, description, internal = frontmatter(manifest)
@@ -1370,13 +1384,85 @@ def mcp_starts(spec, timeout=60, *, cwd=None):
 
 
 def bigbang(pack, args, dry):
-    """One command per checkout: setup, the guardrail, the gate, burndown, loop and tanks (skills/suite/bigbang)."""
+    """One command per checkout: setup, the guardrail, the gate, burndown, loop and tanks (skills/kit/bigbang)."""
     import importlib.util
-    path = Path(__file__).absolute().parent.parent / "suite" / "bigbang" / "modules.py"  # link path, not its target: sandboxes
+    path = Path(__file__).absolute().parent / "bigbang" / "modules.py"  # link path, not its target: sandboxes
     spec = importlib.util.spec_from_file_location("bigbang_modules", path)
     modules = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modules)
     return modules.main(sys.modules[__name__], pack, args, dry)
+
+
+def step_pack(step, project=None):
+    """(load, when) rows a flow step loads on demand: its PACK.md csv block, then the campus's `[pack.<step>]`."""
+    import csv
+    import io
+    import tomllib
+    gate([f"{step}: not a flow step ({', '.join(STEPS)})"] if step not in STEPS else [])
+    path = Path(__file__).resolve().parent.parent / step / "PACK.md"
+    gate([f"{path} is missing"] if not path.is_file() else [])
+    block = re.search(r"^```csv\n(.*?)^```", path.read_text(), re.S | re.M)
+    gate([f"{path}: no ```csv block of load,when rows"] if not block else [])
+    rows = [(r["load"], r["when"]) for r in csv.DictReader(io.StringIO(block.group(1)))]
+    rail = Path(project or Path.cwd()) / "guardrail.toml"
+    try:
+        extra = tomllib.loads(rail.read_text()).get("pack", {}).get(step, {}) if rail.is_file() else {}
+    except tomllib.TOMLDecodeError:
+        extra = {}
+    rows += [(name, "campus") for name in extra.get("skills", []) if isinstance(name, str)]
+    return rows
+
+
+def resolve_load(pack, step, load, catalog):
+    """Where a pack row resolves, or None: a first-party skill, a declared MCP server, a runbook file and its
+    anchor, or a catalog alias (`publisher:skill`, or a bare name any publisher offers). `catalog` None: unindexed."""
+    here = Path(__file__).resolve().parent.parent / step
+    if load.startswith("mcp:"):
+        return f"mcp server {load[4:]}" if load[4:] in pack.mcp else None
+    if load in repository_skills():
+        return f"first-party skill {load}"
+    if "/" in load or load.endswith(".md") or "#" in load:
+        target, _, anchor = load.partition("#")
+        path = (here / target).resolve()
+        if not path.is_file():
+            return None
+        heads = {re.sub(r"\s", "-", re.sub(r"[^\w\s-]", "", h.strip().lower()))
+                 for h in re.findall(r"^#+\s+(.+)$", path.read_text(), re.M)}
+        return f"runbook {target}" if not anchor or anchor in heads else None
+    if catalog is None:
+        return "unverified (catalog not indexed)"
+    publisher, _, name = load.rpartition(":")
+    hits = [c for c in catalog if c == f"{slug(publisher)}-{name}"] if publisher else \
+        [c for c in catalog if c.endswith(f"-{name}")]
+    return f"catalog {hits[0]}" if hits else None
+
+
+def pack_problems(pack, project=None):
+    """Every row of every step pack resolves; a FAIL names the step, the row and why."""
+    manifest = MARKET / ".claude-plugin/marketplace.json"
+    catalog = None
+    if manifest.is_file():
+        catalog = [f"{p['name']}-{s.parent.name}" for p in json.loads(manifest.read_text()).get("plugins", [])
+                   for s in (MARKET / p["source"] / "skills").glob("*/SKILL.md")]
+    return [f"{step}/PACK.md: `{load}` resolves to nothing (catalog skill, mcp server, skill or runbook)"
+            for step in STEPS for load, _ in step_pack(step, project) if resolve_load(pack, step, load, catalog) is None]
+
+
+def show_pack(pack, steps):
+    """`kit pack [<step>...]`: each step's on-demand loads, where each resolves; exit 1 when one does not."""
+    manifest = MARKET / ".claude-plugin/marketplace.json"
+    catalog = None
+    if manifest.is_file():
+        catalog = [f"{p['name']}-{s.parent.name}" for p in json.loads(manifest.read_text()).get("plugins", [])
+                   for s in (MARKET / p["source"] / "skills").glob("*/SKILL.md")]
+    bad = 0
+    for step in steps or STEPS:
+        print(f"{step}:")
+        for load, when in step_pack(step):
+            where = resolve_load(pack, step, load, catalog)
+            bad += where is None
+            print(f"  {'ok  ' if where else 'FAIL'} {load} · {where or 'resolves to nothing'} · when {when}")
+    return 1 if bad else 0
 
 
 def skill_tags(pack, offered):
@@ -1489,15 +1575,18 @@ def dev_sync(args, dry):
     gate(["dev-sync must run from the source checkout"]
          if top.returncode or Path(top.stdout.strip()).resolve() != skills.parent else [])
     branch = run([*git, "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
-    gate(["dev-sync requires dev, or main with --allow-main"]
-         if branch != "dev" and not (branch == "main" and "--allow-main" in flags) else [])
+    import tomllib
+    rail = skills.parent / "guardrail.toml"
+    base = (tomllib.loads(rail.read_text()).get("base") if rail.is_file() else None) or "dev"  # the guardrail owns it
+    gate([f"dev-sync requires the guardrail base `{base}`, or main with --allow-main"]
+         if branch != base and not (branch == "main" and "--allow-main" in flags) else [])
 
     shared = HOME / ".agents/skills"
     extra_roots = [HOME / ".claude/skills", HOME / ".cursor/skills", HOME / ".gemini/config/skills"]
     links = {}
     sources = repository_skills()
     gate(["no first-party skill packages found"] if not sources else [])
-    for name, source in sources.items():
+    for name, source in {**sources, **reference_dirs()}.items():
         links[shared / name] = source
         for root in extra_roots:
             links[root / name] = shared / name
@@ -1545,7 +1634,7 @@ def dev_sync(args, dry):
         if not link.is_symlink():
             link.parent.mkdir(parents=True, exist_ok=True)
             link.symlink_to(target, target_is_directory=True)
-    print(f"ok: linked {len(sources)} local skills: {', '.join(sources)}", flush=True)
+    print(f"ok: linked {len(sources)} local skills: {', '.join(sources)}; reference: {', '.join(reference_dirs()) or 'none'}", flush=True)
     main(["kit-starter-pack"])
     cov_problems, cov_summary = agent_coverage(Pack(PACK.read_text()))
     gate(cov_problems)
@@ -1579,6 +1668,8 @@ def main(argv):
         return domain(pack, rest, dry)
     if verb == "bigbang":
         return bigbang(pack, rest, dry)
+    if verb == "pack":
+        return show_pack(pack, rest)
     if argv == ["portable"]:
         if dry:
             print("would refresh shared skill commands and the Antigravity router")

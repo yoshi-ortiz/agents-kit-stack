@@ -62,7 +62,7 @@ Settled with the user (grilling rounds 1 to 6 and the design round), plus choice
 | D1 | Flow covers authoring real surfaces and product shots built from them, and verifying both. |
 | D2 | A headless journey renders off screen on a script-controlled clock: settled beats, no desktop, byte-identical reruns. |
 | D3 | Every stack supplies four parts: stage, act, film, tree. Everything else is shared. |
-| D4 | The skill lives at `cyber-skills/skills/suite/rehearsal/` (Kit name `suite:rehearsal`); `stageshow` stays exact upstream and is a required dependency. |
+| D4 | The skill lives at `cyber-skills/skills/rehearsal/` (Kit name `suite:rehearsal`); `stageshow` stays exact upstream and is a required dependency. |
 | D5 | Swift: an app-owned `FlowStage` kit, copied in, compiled only in dev builds, triggered by `FLOW_JOURNEY` + `FLOW_OUT`; stage = hidden window + `cacheDisplay`; `ImageRenderer` only for pure SwiftUI. |
 | D6 | Beats are settled states (animations disabled); holds come from the script; real motion is a separate `--motion` pass outside headless, gated only for jumps. |
 | D7 | Journeys are text (`.flow/journeys/*.journey`) interpreted in-app, addressing named parts. |

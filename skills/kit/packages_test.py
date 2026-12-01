@@ -94,7 +94,8 @@ class KitTest(unittest.TestCase):
         self.assertIn("allow_implicit_invocation: false", (skill / "agents/openai.yaml").read_text())
         self.assertEqual(sorted(K.local_groups()), ["internal"])
         self.assertNotIn("ota-ci", K.repository_skills())
-        self.assertLessEqual({"kit", "fix", "bigbang", "determdinistic"}, set(K.repository_skills()))  # skills/* and skills/suite/* are first-party
+        self.assertLessEqual({"kit", "fix", "determdinistic", "rehearsal"}, set(K.repository_skills()))  # skills/* is first-party
+        self.assertNotIn("bigbang", K.repository_skills())  # kit's CLI, never a skill
         with mock.patch.object(K, "local_groups", return_value={"internal": {"ota-ci": src / "SKILL.md"}}), \
                 mock.patch("sys.stdout", new_callable=io.StringIO) as out:
             self.assertEqual(K.use(mock.Mock(tags={}), ["internal:ota-ci"]), 0)  # `kit internal:ota-ci` loads it
@@ -110,6 +111,33 @@ class KitTest(unittest.TestCase):
             self.assertRegex(text, r"(?m)^description: \S", name)
         suite = {p.stem for p in (K.PACK.parents[1] / "suite").glob("*.md")}
         self.assertFalse(suite & set(skills), "suite runbooks are linked, never published")
+
+    def test_REF_13_suite_is_a_reference_dir_dev_sync_links_beside_the_skills(self):
+        refs = K.reference_dirs()
+        self.assertEqual(set(refs), {"suite"})
+        self.assertEqual([], list(refs["suite"].rglob("SKILL.md")))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(K, "HOME", Path(tmp)), \
+                mock.patch.object(K, "MARKET", Path(tmp) / "market"):
+            pack = mock.Mock(agents=["codex"], rows={})
+            problems, _ = K.agent_coverage(pack)
+        self.assertTrue(any("missing reference dir(s)" in p and "suite" in p for p in problems), problems)
+
+    def test_REF_14_step_packs_resolve_and_campuses_extend_them(self):
+        pack = K.Pack(K.PACK.read_text())
+        self.assertIn(("fix", "the reward is zero or a number regressed against the previous row"), K.step_pack("check"))
+        self.assertEqual("first-party skill fix", K.resolve_load(pack, "check", "fix", []))
+        self.assertTrue(K.resolve_load(pack, "check", "../suite/shots.md#cold-shot-own-the-outcome", []))
+        self.assertIsNone(K.resolve_load(pack, "check", "../suite/shots.md#nowhere", []))
+        self.assertIsNone(K.resolve_load(pack, "build", "mcp:not-declared", []))
+        self.assertEqual("catalog pub-tdd", K.resolve_load(pack, "build", "pub:tdd", ["pub-tdd"]))
+        self.assertEqual("catalog pub-tdd", K.resolve_load(pack, "build", "tdd", ["pub-tdd"]))
+        self.assertIsNone(K.resolve_load(pack, "build", "other:tdd", ["pub-tdd"]))
+        self.assertTrue(K.resolve_load(pack, "build", "anything", None).startswith("unverified"))
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "guardrail.toml").write_text('[pack.build]\nskills = ["pub:tdd"]\n')
+            self.assertIn(("pub:tdd", "campus"), K.step_pack("build", tmp))
+        with mock.patch.object(K, "MARKET", Path("/nonexistent")):
+            self.assertEqual([], K.pack_problems(pack))
 
     def test_domain_items_are_typed(self):
         text = K.PACK.read_text()

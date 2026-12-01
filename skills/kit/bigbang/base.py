@@ -12,6 +12,7 @@ from typing import Callable
 
 HERE = Path(__file__).absolute().parent  # keep the link path: a host sandbox may allow it and deny the target
 TEMPLATES = HERE / "templates"
+SKILLS = HERE.parent.parent  # the skills root bigbang ships in (kit/bigbang): the flow step skills and the suite
 DETERMDINISTIC = next((d / "determdinistic" / "determdinistic.py" for d in (HERE.parent, HERE.parent.parent)
                        if (d / "determdinistic" / "determdinistic.py").is_file()), HERE.parent / "determdinistic" / "determdinistic.py")
 RAIL = "guardrail.toml"
@@ -133,16 +134,6 @@ def spec_dir(ctx):
 def runbooks_dir(rail):
     """The project's runbook home: `runbooks` in guardrail.toml, else runbooks/."""
     return rail.get("runbooks") if isinstance(rail.get("runbooks"), str) else "runbooks"
-
-
-def skill_runbook(root, path):
-    """A runbook missing from the project's runbook home may live in the skill that owns it:
-    skills/<skill>/runbooks/<file> (the LAB keeps flow runbooks in their flow-step skill, the rest in skills/suite)."""
-    name = Path(path).name
-    if (Path(root) / path).exists():
-        return path
-    hits = sorted(Path(root).glob(f"skills/*/runbooks/{name}"))
-    return hits[0].relative_to(root).as_posix() if len(hits) == 1 else path
 
 
 def roadmap_file(rail):

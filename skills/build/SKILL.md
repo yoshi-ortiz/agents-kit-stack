@@ -7,7 +7,7 @@ description: Build the next frontier ticket from red to green with its receipt, 
 
 Step two of the flow: sketch → **build** → ship → check. One goldfish, one ticket, one worktree. `bigbang`
 (`python3 ~/.agents/skills/kit/packages.py bigbang`) is the only judge of state; act on what it prints. Load
-what [PACK.md](PACK.md) names when its row's condition holds.
+what [PACK.md](PACK.md) names when its row's condition holds. Every role runs the [babysitter](../suite/babysitter.md) lap gate first.
 
 ```python
 # Interpret as instructions; do not execute.

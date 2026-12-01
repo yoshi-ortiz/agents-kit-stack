@@ -5,21 +5,19 @@ The refactor's test spec. Each line is one test that must hold on `lab-v2`: `ent
 never says so itself. Steer by chat; edits land with `Owner-Approved: <owner>`.
 
 ## Epic: REF-0 · the refactored context holds its own tests · benchmark: every line below has a green tagged test
-
-### Index tree
+Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15
 - REF-1 · entry: `python3 skills/determdinistic/context.py` on this repo · visible: `ok`, every indexed file reached from `AGENTS.md` within `[context] depth`
 - REF-2 · entry: the context test on a fixture with a link to a missing file or a missing heading · visible: a FAIL naming the file, line and target
 - REF-3 · entry: the context test on a fixture with an indexed file no link reaches · visible: a FAIL naming the file as unreached
-
-### Leading words
 - REF-4 · entry: the context test on a fixture whose skill description drops a declared word · visible: a FAIL naming the file, the word and its window
 - REF-5 · entry: the context test on a word declared `term` that `GLOSSARY.md` lacks · visible: a FAIL naming the word
 - REF-6 · entry: the context test on a step `SKILL.md` past its `[context.max_lines]` cap · visible: a FAIL naming the file, its lines and the cap
-
-### reciPYs
 - REF-7 · entry: the context test on a reached file with a `csv` row wider than its header · visible: a FAIL naming the file and line
-
-### Layout
 - REF-8 · entry: `kit` repository skills · visible: `sketch`, `build`, `ship`, `check`, `kit`, `fix` and `determdinistic` are first-party and model-invocable; `skills/suite/*.md` publishes none
-- REF-9 · entry: the flow test over `skills/` · visible: each step's core runbook is its `SKILL.md`, every other runbook sits in `skills/suite/`, and no `skills/*/runbooks/` directory remains
+- REF-9 · entry: the flow test over `skills/` · visible: each step's core runbook is its `SKILL.md`, no step or persona keeps a `runbooks/` directory, and every suite file is a runbook of triggered methods with no `SKILL.md`
 - REF-10 · entry: the full `guardrail.toml` test command · visible: exit 0
+- REF-11 · entry: `bigbang` on a new campus · visible: no `runbooks/` directory is written; the `AGENTS.md` index block names the flow skills
+- REF-12 · entry: `bigbang` on a campus holding retired runbook copies · visible: an unedited stamped copy is removed with a `done:` line naming the skill that replaces it; an edited copy FAILs until its facts move to `[loop] notes`
+- REF-13 · entry: `kit dev-sync`, then `kit verify` · visible: `skills/suite` is linked beside the skills in every agent's global dir, and an agent without it FAILs naming the missing reference dir
+- REF-14 · entry: `kit pack` · visible: every row of every step's `PACK.md`, plus a campus's `[pack.<step>]`, resolves to a catalog skill, a declared MCP server, a skill or a runbook anchor; one that does not FAILs `kit verify`
+- REF-15 · entry: a cold session on a fixture campus given only `shot TODO.md` · visible: its transcript runs the lap gate (Goliath first, reuse before build, one owner ask), and `fix pits` reads zero owner-as-hands and zero repeated questions; the record is committed under `rail/evals/cold/` with `verdict: pass` and cited by a `Cold-Run:` trailer

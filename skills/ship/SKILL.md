@@ -7,7 +7,7 @@ description: Ship a green ticket live on base, prove its Pareto walk, push base 
 
 Step three of the flow: sketch → build → **ship** → check. Ship turns `green` into `live`. `bigbang` means
 `python3 ~/.agents/skills/kit/packages.py bigbang`. Load what [PACK.md](PACK.md) names when its row's
-condition holds.
+condition holds. Every role runs the [babysitter](../suite/babysitter.md) lap gate first.
 
 ```python
 # Interpret as instructions; do not execute.

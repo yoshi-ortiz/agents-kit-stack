@@ -3,3 +3,12 @@ __pycache__/
 *.pyc
 .bigbang/
 private/
+.bigbang/wt/
+.bigbang/burndown.jsonl
+.bigbang/sessions.jsonl
+.bigbang/status/
+.bigbang/pits.jsonl
+.bigbang/brief.md
+.bigbang/handoff-*.md
+.bigbang/tanks/
+.bigbang/shots.jsonl

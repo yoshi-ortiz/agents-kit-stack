@@ -22,6 +22,8 @@ names what that step loads.
 | `kit install <skill>` | `K <skill>` | Install in the project for native discovery. |
 | `kit remove <skill>` | `K remove <skill>` | |
 | `kit tools` | `K tools` | |
+| `kit pack [<step>]` | `K pack <step>` | Report each on-demand load of that flow step and where it resolves. |
+| `bigbang [args]`, `kit bigbang` | `K bigbang <args>` | Follow the Bigbang section below. |
 
 Rules:
 
@@ -30,3 +32,18 @@ Rules:
 2. After setup, Claude Code has `/publisher:skill`, Codex has `$publisher:skill`, Cursor and Zed have `/publisher-skill`, and Pi has `/skill:publisher-skill`. In Antigravity, use `/kit publisher:skill`.
 3. Read [PACK.md](PACK.md) when editing the catalog. Put skill repositories under `# Batteries included` and MCP endpoints under `# MCP servers`. A domain activates only the servers it lists as `mcp:name`.
 4. For a release check, run `K verify --strict-context` (`--strict-projection` remains an alias). It probes fresh Claude and Codex startup context: every core skill must appear and no catalog skill may appear. Plugin inventory token estimates do not measure loaded context.
+
+## Bigbang
+
+`K bigbang` is the setup CLI every checkout runs first (`skills/kit/bigbang`, spec in
+[bigbang/SPEC.md](bigbang/SPEC.md)). Each module prints `ok`, `done:` or `FAIL: … · fix: …`; apply each fix and
+run it again until it exits 0. A `FAIL` no fix clears goes to the owner as its exact line.
+
+- **New checkout.** No `guardrail.toml`: `K bigbang <domain>` with a `PACK.md # Domains` entry, or
+  `K bigbang core`; no stack yet: `K bigbang sketch` and the `sketch` step.
+- **Chaos.** Every file needs one home and every module depth: map each top-level path to its home, then turn
+  the map into tickets for the `sketch` step to frontier and the `build` step to burn.
+- **Flags.** `[domain...] [--compass goals,babysitter,tanks] [--dry-run] [--paid] [--sync] [--only <module>]`.
+  `--paid` spends money: run it on the owner's yes. Spend and status questions go to the `check` step.
+- **Owner-owned.** `guardrail.toml`, `HALLUCINATIONS.md`, the backlog and the owner's words change in a commit
+  with `Owner-Approved: <owner>` and those words in the body.

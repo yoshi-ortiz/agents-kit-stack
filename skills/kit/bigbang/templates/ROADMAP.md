@@ -9,7 +9,7 @@ Start a session with `@ROADMAP.md`. The owner steers by chat; this page is where
   `visible:`, or add a ticket. Write what the owner asked as one plain line; ask only when two readings would
   change the work. Commit the edit with the trailer `Owner-Approved: <owner>` and that line in the body. Never
   search transcripts for quotes: the request in front of you and the product as it runs are the evidence.
-- **Build** ("go"): follow `runbooks/loop.md` from the `next:` ticket.
+- **Build** ("go"): run the `build` skill from the `next:` ticket.
 
 One line per ticket: id · entry: where the user starts · visible: what they see when it works.
 

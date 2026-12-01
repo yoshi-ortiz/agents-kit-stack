@@ -1,11 +1,10 @@
-"""loop: the runbooks an agent follows, and the session ledger that keeps one CTO and one SWE."""
+"""loop: the flow skills an agent follows, and the session ledger that keeps one CTO and one SWE."""
 import hashlib
 import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from base import STATE, TEMPLATES, Fail, Module, append_jsonl, git, git_out, ignore_action, jsonl, read_rail, runbooks_dir, skill_runbook, \
-    template, write_new
+from base import SKILLS, STATE, Fail, Module, append_jsonl, git, git_out, ignore_action, jsonl, read_rail, runbooks_dir
 
 LEDGER = f"{STATE}/sessions.jsonl"
 ROLES = ("ceo", "cto", "swe")
@@ -103,32 +102,32 @@ def doubles(root, hours, moment=None, rail=None):
 
 
 class Loop(Module):
+    """The flow runs from the step skills kit installs on every agent. A campus keeps no runbook copies: an
+    unedited stamped copy of a retired runbook is removed, an edited one waits for its facts to move to notes."""
     name = "loop"
-    runbooks = ("prototype.md", "loop.md", "ship.md")
+    skills = ("sketch", "build", "ship")
+    retired = {"prototype.md": "sketch", "loop.md": "build", "ship.md": "ship"}
 
-    def paths(self, ctx):
-        """(path relative to the root, template name) for each runbook, under the project's runbook home."""
-        home = runbooks_dir(ctx.rail)
-        return [(skill_runbook(ctx.root, f"{home}/{r}"), f"runbooks/{r}") for r in self.runbooks]
+    def missing(self):
+        return [s for s in self.skills if not (SKILLS / s / "SKILL.md").is_file()]
 
-    def behind(self, ctx):
-        """(runbook, template, why) for runbooks bigbang may rewrite: stamped and unedited but behind the template,
-        or a plain copy of the template (adopted by hand) that still needs its stamp so later updates reach it."""
-        out = []
-        for r, t in self.paths(ctx):
-            path = ctx.root / r
+    def stale(self, ctx):
+        """(path, the skill that replaces it, edited) for each campus copy of a retired runbook."""
+        home, out = runbooks_dir(ctx.rail), []
+        for name, skill in self.retired.items():
+            path = ctx.root / home / name
             if path.is_file():
                 body, sha = unstamp(path.read_text())
-                if sha == digest(body) and body != template(t):
-                    out.append((r, t, "is behind the bigbang template"))
-                elif sha is None and body == template(t):
-                    out.append((r, t, "has no bigbang stamp"))
+                out.append((f"{home}/{name}", skill, sha != digest(body)))
         return out
 
     def probe(self, ctx):
-        fails = [Fail(f"{r} missing", "bigbang (writes it from the template)")
-                 for r, _ in self.paths(ctx) if not (ctx.root / r).is_file()]
-        fails += [Fail(f"{r} {why}", "bigbang (rewrites it; nobody edited it)") for r, _, why in self.behind(ctx)]
+        fails = [Fail(f"the {s} skill is not installed beside bigbang ({SKILLS})",
+                      "python3 <kit>/packages.py dev-sync --local-only") for s in self.missing()]
+        for path, skill, edited in self.stale(ctx):
+            fails.append(Fail(f"{path} is a retired runbook copy; the {skill} skill replaces it",
+                              f"move its campus facts to [loop] notes, then git rm {path}" if edited
+                              else "bigbang (removes the unedited copy)"))
         for path, files in unsaved(ctx.root, stale_hours(ctx.rail)):
             fails.append(Fail(f"unsaved work: {path.name} has {files} uncommitted file(s) and no live session",
                               f"the CTO commits it as WIP on its branch (cd {path} && git add -A && git commit -m "
@@ -142,28 +141,21 @@ class Loop(Module):
         return fails
 
     def apply(self, ctx):
-        actions = [(f"write {r}", lambda r=r, t=t: write_new(ctx.root / r, stamped(template(t))))
-                   for r, t in self.paths(ctx) if not (ctx.root / r).is_file()]
-        actions += [(f"update {r} to the bigbang template", lambda r=r, t=t: (ctx.root / r).write_text(stamped(template(t))))
-                    for r, t, _ in self.behind(ctx)]
+        actions = [(f"remove {path}, replaced by the {skill} skill", lambda path=path: (ctx.root / path).unlink())
+                   for path, skill, edited in self.stale(ctx) if not edited]
         return actions + ignore_action(ctx.root, [LEDGER])
 
     def report(self, ctx):
-        """A runbook that differs from the template without a matching stamp is the owner's: name how to adopt it."""
-        lines = []
-        for r, t in self.paths(ctx):
-            path = ctx.root / r
-            if path.is_file() and not r.startswith("skills/"):  # a skill's own runbook is its source, not a template copy
-                body, sha = unstamp(path.read_text())
-                if sha != digest(body) and body != template(t):
-                    lines.append(f"{self.name}: {r} differs from the template (owner-edited or older): "
-                                 f"to adopt it, cp {TEMPLATES / t} {r} and run bigbang")
-        return lines
+        return [f"{self.name}: flow skills {', '.join(self.skills)} from {SKILLS}"] if not self.missing() else []
 
 
 class Babysitter(Loop):
     name = "babysitter"
-    runbooks = ("babysitter.md", "pits.md")
+    skills = ("check", "fix")
+    retired = {"babysitter.md": "suite babysitter", "pits.md": "check"}
+
+    def missing(self):
+        return super().missing() + ([] if (SKILLS / "suite/babysitter.md").is_file() else ["suite/babysitter.md"])
 
     def probe(self, ctx):
         fails = super().probe(ctx)

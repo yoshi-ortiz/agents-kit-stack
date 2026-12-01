@@ -1,0 +1,16 @@
+{
+  "bigbang-owner-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "../.bigbang/hooks/antigravity-owner-guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

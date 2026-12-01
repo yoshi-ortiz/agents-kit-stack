@@ -4,7 +4,7 @@ Reached from [bigbang.md](../SPEC.md) build step 3.
 
 ## `guardrail`: files it creates
 
-Templates live in `skills/suite/bigbang/templates/`. `apply` copies each missing one; existing files are the owner's.
+Templates live in `skills/kit/bigbang/templates/`. `apply` copies each missing one; existing files are the owner's.
 
 ### `guardrail.toml`
 
