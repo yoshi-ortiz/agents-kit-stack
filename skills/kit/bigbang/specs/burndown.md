@@ -18,10 +18,10 @@ Order: ENG-103, ENG-101
 
 ## Read through determdinistic
 
-`burndown` and `goals` parse `ROADMAP.md` and the requirements page with `tickets()` from `skills/determdinistic/determdinistic.py`, the one Markdown parser in the stack (fences, HTML blocks and front matter are skipped the same way its audit skips them). It returns every ticket line and a `links` edge `{from, field, to}` for each id a field cites. The relation is many-to-many: one ticket cites several requirements (`req: R1, R2`), one requirement is cited by many tickets, a goal lists many steps (`steps:`), and `Order:` links the epic to the steps it puts first. Bigbang reads the edges in Python, with no DuckDB needed. A person or agent asking cross-cutting questions runs the same index through DuckDB:
+`burndown` and `goals` parse `ROADMAP.md` and the requirements page with `tickets()` from `skills/suite/determdinistic/determdinistic.py`, the one Markdown parser in the stack (fences, HTML blocks and front matter are skipped the same way its audit skips them). It returns every ticket line and a `links` edge `{from, field, to}` for each id a field cites. The relation is many-to-many: one ticket cites several requirements (`req: R1, R2`), one requirement is cited by many tickets, a goal lists many steps (`steps:`), and `Order:` links the epic to the steps it puts first. Bigbang reads the edges in Python, with no DuckDB needed. A person or agent asking cross-cutting questions runs the same index through DuckDB:
 
 ```bash
-python3 skills/determdinistic/determdinistic.py tickets ROADMAP.md docs/specs/requirements.md \
+python3 skills/suite/determdinistic/determdinistic.py tickets ROADMAP.md docs/specs/requirements.md \
   --pattern '[A-Z][A-Z0-9]*-[0-9]+' --pattern 'R[0-9]+(\.[0-9]+)?' \
   --sql "SELECT dst AS req, string_agg(src, ',') AS tickets FROM links WHERE field = 'req' GROUP BY dst"
 ```

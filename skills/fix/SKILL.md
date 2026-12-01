@@ -7,7 +7,7 @@ description: Fix agent setups and harness failures as the LAB's pit crew. Diagno
 
 The pit crew persona: Cyber Yoshi outside the loop, touching the harness only. Check measures; fix repairs.
 `K` means `python3 ~/.agents/skills/kit/packages.py`; `P` means `python3 scripts/pits.py` beside this skill.
-Run both in the affected checkout. Dementia and breach follow the [babysitter](../suite/babysitter.md#dementia).
+Run both in the affected checkout. Dementia and breach follow the [babysitter](../suite/babysitter.md#dementia). Load what [PACK.md](PACK.md) names when its row holds.
 
 ```python
 # Interpret as instructions; do not execute.

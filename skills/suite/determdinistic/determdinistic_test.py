@@ -8,7 +8,9 @@ from importlib.util import find_spec
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from determdinistic import audit, calculate, tickets, tickets_sql_cli  # noqa: E402
+import os
+from unittest import mock
+from determdinistic import audit, calculate, mermaid_ascii, pretty, tables_in, tickets, tickets_sql_cli  # noqa: E402
 
 
 class AuditTests(unittest.TestCase):
@@ -58,6 +60,90 @@ class AuditTests(unittest.TestCase):
              (4, "multiline_value"), (7, "multiline_value")],
         )
         self.assertEqual(fixed, source)
+
+
+class PrettyTests(unittest.TestCase):
+    TABLE = "| Item | Qty |\n|---|--:|\n| a | 2 |\n| bbbb | 3.5 |\n"
+    ALIGNED = "| Item | Qty |\n| ---- | --: |\n| a    |   2 |\n| bbbb | 3.5 |\n"
+
+    def test_a_table_is_padded_to_its_widest_cell_and_keeps_its_alignment(self):
+        self.assertEqual(tables_in(self.TABLE), self.ALIGNED)
+
+    def test_aligning_is_idempotent_and_leaves_other_bytes_alone(self):
+        source = "\ufeff# T\r\n\r\n| A | B |\r\n|:-|-:|\r\n| 1 | 22 |\r\n\r\ntext  \r\n"
+        once = tables_in(source)
+        self.assertEqual(tables_in(once), once)
+        self.assertEqual(once, "\ufeff# T\r\n\r\n| A   |   B |\r\n| :-- | --: |\r\n| 1   |  22 |\r\n\r\ntext  \r\n")
+
+    def test_escaped_pipes_wide_characters_and_a_long_cell(self):
+        wide = tables_in("| A | B |\n|---|---|\n| y\\|z | 日本 |\n| q | w |\n")
+        self.assertEqual(wide, "| A    | B    |\n| ---- | ---- |\n| y\\|z | 日本 |\n| q    | w    |\n")
+        long = "x" * 60
+        out = tables_in(f"| A | B |\n|---|---|\n| {long} | 1 |\n| s | 2 |\n", cap=10).splitlines()
+        self.assertEqual(out[3], "| s          | 2   |")  # the column holds at the cap; the long cell overflows
+        self.assertIn(long, out[2])
+
+    def test_fenced_ragged_and_nested_tables_are_left_as_written(self):
+        for source in ("```\n| A | B |\n|---|---|\n| 1 | 2 |\n```\n", "| A | B |\n|---|---|\n| 1 |\n",
+                       "- item\n  | A | B |\n  |---|---|\n  | 1 | 2 |\n", "---\n| A |\n|---|\n| 1 |\n"):
+            self.assertEqual(tables_in(source), source, source)
+
+    def test_pretty_lays_out_csv_blocks_and_files_without_changing_their_cells(self):
+        import csv
+        import io
+        source = "# T\n\n```csv\nfile,word\nAGENTS.md,\"a, b\"\nx.md,waste\n```\n"
+        shown = pretty(source)
+        self.assertIn("file       word\nAGENTS.md  a, b\nx.md       waste\n", shown)
+        self.assertEqual(pretty(source, tabs=True), "# T\n\n```csv\nfile\tword\nAGENTS.md\ta, b\nx.md\twaste\n```\n")
+        rows = list(csv.reader(io.StringIO("a,b\n1,\"2,3\"\n")))
+        self.assertEqual(pretty("a,b\n1,\"2,3\"\n", tabs=True, csv_file=True), "\n".join("\t".join(r) for r in rows) + "\n")
+
+    def test_cli_fix_aligns_and_pretty_never_writes_the_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.md"
+            path.write_text(self.TABLE)
+            script = str(Path(__file__).with_name("determdinistic.py"))
+            fixed = subprocess.run([sys.executable, script, str(path), "--fix"], capture_output=True, text=True)
+            self.assertEqual((fixed.returncode, fixed.stdout), (0, self.ALIGNED))
+            shown = subprocess.run([sys.executable, script, str(path), "--pretty", "--tabs"], capture_output=True, text=True)
+            self.assertEqual((shown.returncode, shown.stdout), (0, self.ALIGNED))
+            self.assertEqual(path.read_text(), self.TABLE)
+            bad = subprocess.run([sys.executable, script, str(path), "--tabs"], capture_output=True, text=True)
+            self.assertEqual(bad.returncode, 2)
+            csv_path = Path(tmp) / "w.csv"
+            csv_path.write_text("a,bb\n1,2\n")
+            csv_out = subprocess.run([sys.executable, script, str(csv_path), "--pretty"], capture_output=True, text=True)
+            self.assertEqual(csv_out.stdout, "a  bb\n1  2\n")
+
+
+class MermaidTests(unittest.TestCase):
+    SOURCE = "graph LR\n  A[sketch] --> B[build]\n"
+    HAVE = shutil.which("node") and (Path.home() / ".cache/determdinistic/node_modules/beautiful-mermaid").is_dir()
+
+    @unittest.skipUnless(HAVE, "node and beautiful-mermaid are not installed")
+    def test_mermaid_blocks_are_drawn_as_box_diagrams_in_the_pretty_view(self):
+        source = f"# T\n\n```mermaid\n{self.SOURCE}```\n\ntail\n"
+        shown = pretty(source)
+        self.assertIn("```text\n┌", shown)
+        self.assertIn("│ sketch ├", shown)
+        self.assertNotIn("mermaid", shown)
+        self.assertTrue(shown.endswith("```\n\ntail\n"))
+        self.assertIn("+--", pretty(source, ascii_only=True))
+
+    def test_a_missing_package_leaves_the_source_and_says_why(self):
+        with tempfile.TemporaryDirectory() as empty, mock.patch.dict(os.environ, {"DETERMDINISTIC_NODE": empty}):
+            notes = []
+            source = f"```mermaid\n{self.SOURCE}```\n"
+            self.assertEqual(pretty(source, notes=notes), source)
+            self.assertEqual(len(notes), 1)
+            self.assertEqual(mermaid_ascii(self.SOURCE)[0], None)
+
+    def test_ascii_without_pretty_is_an_error(self):
+        script = str(Path(__file__).with_name("determdinistic.py"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.md"
+            path.write_text("# T\n")
+            self.assertEqual(subprocess.run([sys.executable, script, str(path), "--ascii"], capture_output=True).returncode, 2)
 
 
 class CalculationTests(unittest.TestCase):

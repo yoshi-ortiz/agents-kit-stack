@@ -40,7 +40,7 @@ part,owns
 skills/sketch|build|ship|check,"the flow: one step per skill, core runbook in SKILL.md, loads in PACK.md"
 skills/kit,"persona: the catalog, agents, domains, MCP servers, verify; bigbang's CLI"
 skills/fix,"persona: the pit crew; diagnosis, repair, dementia intervention"
-skills/determdinistic,"the ORM: Markdown audit, the many-to-many ticket index, context tests"
+skills/suite/determdinistic,"the ORM: Markdown audit, the many-to-many ticket index, context tests"
 skills/suite,"disciplines: runbooks of reciPYs methods, linked from steps, never published as skills"
 rail,"tanks (fixtures, prompts, oracles) and evals (receipts, cold runs, cooking)"
 ```

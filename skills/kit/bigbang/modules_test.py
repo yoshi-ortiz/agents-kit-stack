@@ -757,7 +757,7 @@ class FlowTests(unittest.TestCase):
         for name in ("sketch", "build", "ship", "check", "kit", "fix"):
             self.assertFalse((skills / name / "runbooks").exists(), f"{name}: its core runbook is its SKILL.md")
         self.assertFalse((HERE / "templates/runbooks").exists(), "campuses get no runbook copies")
-        self.assertEqual([], sorted(str(p) for p in (skills / "suite").rglob("SKILL.md")))
+        self.assertEqual([], [str(p) for p in (skills / "suite").rglob("SKILL.md") if len(p.relative_to(skills / "suite").parts) not in (2, 3)])  # a skill, or a group's skill
         for book in (skills / "suite").glob("*.md"):
             self.assertRegex(book.read_text(), r"(?m)^Trigger: ", book)
 

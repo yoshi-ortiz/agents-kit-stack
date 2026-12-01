@@ -66,7 +66,7 @@ skills/kit/runbooks/_<sub>.md   the shared shelf: a subrunbook two or more skill
 - **Router.** `SKILL.md` keeps the frontmatter, what shorthands like `B` mean, a table of intents mapped to
   runbook ids, and the owner-owned rules. Everything procedural moves to a runbook.
 - **Scripts.** Every non-Markdown file a skill runs moves to `scripts/`: `skills/kit/scripts/packages.py`,
-  `skills/kit/bigbang/scripts/modules.py`, `skills/determdinistic/scripts/determdinistic.py`, and their tests.
+  `skills/kit/bigbang/scripts/modules.py`, `skills/suite/determdinistic/scripts/determdinistic.py`, and their tests.
   `collection-upgrade` does the move and updates every path that names one (`AGENTS.md` commands, the `B`
   definition, the `kit` stubs, `dev-sync`).
 - **Project templates stay.** `skills/kit/bigbang/templates/` are files written *into* a project
@@ -153,7 +153,7 @@ out of the router: the first becomes `fix/spend`, the second becomes `kit/_hando
 Paths are after `collection-upgrade`; until then the scripts stay where they are today.
 
 ```
-Unit tests:   python3 -m unittest skills/kit/scripts/packages_test.py skills/determdinistic/scripts/determdinistic_test.py skills/kit/bigbang/scripts/modules_test.py
+Unit tests:   python3 -m unittest skills/kit/scripts/packages_test.py skills/suite/determdinistic/scripts/determdinistic_test.py skills/kit/bigbang/scripts/modules_test.py
 Verify:       python3 skills/kit/scripts/packages.py                 # now also runs the bench and checks 4/4 core skills per agent
 Bench:        python3 skills/kit/scripts/packages.py bench [<skill>] # prints listing/router/path counts and reuse lines; writes bench.json
 Sync:         python3 skills/kit/scripts/packages.py dev-sync

@@ -5,8 +5,8 @@ The refactor's test spec. Each line is one test that must hold on `lab-v2`: `ent
 never says so itself. Steer by chat; edits land with `Owner-Approved: <owner>`.
 
 ## Epic: REF-0 · the refactored context holds its own tests · benchmark: every line below has a green tagged test
-Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15
-- REF-1 · entry: `python3 skills/determdinistic/context.py` on this repo · visible: `ok`, every indexed file reached from `AGENTS.md` within `[context] depth`
+Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15, REF-16, REF-17, REF-18
+- REF-1 · entry: `python3 skills/suite/determdinistic/context.py` on this repo · visible: `ok`, every indexed file reached from `AGENTS.md` within `[context] depth`
 - REF-2 · entry: the context test on a fixture with a link to a missing file or a missing heading · visible: a FAIL naming the file, line and target
 - REF-3 · entry: the context test on a fixture with an indexed file no link reaches · visible: a FAIL naming the file as unreached
 - REF-4 · entry: the context test on a fixture whose skill description drops a declared word · visible: a FAIL naming the file, the word and its window
@@ -21,3 +21,6 @@ Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, RE
 - REF-13 · entry: `kit dev-sync`, then `kit verify` · visible: `skills/suite` is linked beside the skills in every agent's global dir, and an agent without it FAILs naming the missing reference dir
 - REF-14 · entry: `kit pack` · visible: every row of every step's `PACK.md`, plus a campus's `[pack.<step>]`, resolves to a catalog skill, a declared MCP server, a skill or a runbook anchor; one that does not FAILs `kit verify`
 - REF-15 · entry: a cold session on a fixture campus given only `shot TODO.md` · visible: its transcript runs the lap gate (Goliath first, reuse before build, one owner ask), and `fix pits` reads zero owner-as-hands and zero repeated questions; the record is committed under `rail/evals/cold/` with `verdict: pass` and cited by a `Cold-Run:` trailer
+- REF-16 · entry: the context test with `[context] cover = true` on an indexed file that declares no leading word · visible: a FAIL naming the file
+- REF-17 · entry: `python3 determdinistic.py index` on an `instinct.md` entry citing a missing `R` or evidence path, or on `requirements.md` whose earlier words changed · visible: a FAIL naming the entry, or the append-only breach
+- REF-18 · entry: `python3 determdinistic.py index` with `[context] trace = true` on a ticket that cites no `R` · visible: a FAIL naming the ticket and its line

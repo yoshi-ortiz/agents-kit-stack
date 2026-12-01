@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""determdinistic: the project-root CLI that tests the structured and indexed context. Exit 1 when a gate is broken.
+
+    python3 determdinistic.py [index] [hygiene] [prompts] [--root DIR] [--json]
+
+Three gates, all by default, over what `guardrail.toml` indexes:
+
+    index    the index tree from AGENTS.md (links, depth, leading words, line caps: skill context.py) and the roadmap's
+             tickets: unique ids, `entry:` and `visible:` on each, every linked id indexed; the owner's words
+             (`requirements.md`) only grow, every grounded-instinct entry cites an existing `R` and evidence path,
+             and with `[context] trace = true` every ticket cites an `R`
+    hygiene  Markdown fields in the `[context] hygiene` globs (default: the roadmap) read cleanly: determdinistic audit
+    prompts  every ```python fence parses, and a prompt-technique file (`[context] prompts` globs, default recipys.md)
+             holds no JSON fence: structure is CSV
+"""
+import argparse
+import ast
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+GATES = ("index", "hygiene", "prompts")
+IDS = r"[A-Z][A-Z0-9]*-[0-9]+"
+REQUIRED = ("entry", "visible")
+ENTRY = re.compile(r"^- (I\d+) · from: ([^·]*) · evidence: ([^·]*) · reading: ")
+FENCE = re.compile(r"^```(\w*)\s*\n(.*?)^```", re.M | re.S)
+
+
+def skill_script(name):
+    """A script of the determdinistic skill, wherever the checkout keeps it (skills/ or skills/suite/)."""
+    path = next((p for p in (HERE / "skills/suite/determdinistic" / name, HERE / "skills/determdinistic" / name) if p.is_file()),
+                HERE / "skills/suite/determdinistic" / name)
+    spec = importlib.util.spec_from_file_location(f"determdinistic_{path.stem}", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def project(root):
+    """(root, guardrail.toml, its [context] table)."""
+    path = root / "guardrail.toml"
+    rail = tomllib.loads(path.read_text()) if path.is_file() else {}
+    return rail, rail.get("context") or {}
+
+
+def globbed(root, globs):
+    return sorted(p for g in globs for p in root.glob(g) if p.is_file())
+
+
+def index_gate(root, rail, cfg):
+    context = skill_script("context.py")
+    fails = [(where, what) for where, what in context.check(root)[0]]
+    roadmap = rail.get("roadmap") if isinstance(rail.get("roadmap"), str) else "ROADMAP.md"
+    page = root / roadmap
+    if not page.is_file():
+        return fails + [(roadmap, "the roadmap is missing")]
+    pattern = re.compile((rail.get("ids") or {}).get("pattern", IDS))
+    extra = [re.compile(r"R[0-9]+(?:\.[0-9]+)?"), re.compile(r"D[0-9]+")]
+    report = skill_script("determdinistic.py").tickets(page.read_text(), [pattern, *extra], roadmap)
+    known = {t["id"] for t in report["tickets"]}
+    for d in report["diagnostics"]:
+        fails.append((f"{roadmap}:{d['line']}", f"{d['code'].replace('_', ' ')} {d.get('key', '')}".rstrip()))
+    for t in report["tickets"]:
+        if t["kind"] == "item" and not t.get("parent") and pattern.fullmatch(t["id"]):
+            missing = [k for k in REQUIRED if not t["fields"].get(k)]
+            if missing:
+                fails.append((f"{roadmap}:{t['line']}", f"{t['id']} lacks {', '.join(missing)}"))
+    for link in report["links"]:
+        if link["to"] not in known and pattern.fullmatch(link["to"]):
+            fails.append((f"{roadmap}:{link['line']}", f"{link['from']} {link['field']} names {link['to']}, which is not indexed"))
+    return fails + instinct_gate(root, rail, cfg, report)
+
+
+def instinct_gate(root, rail, cfg, roadmap_report):
+    """The trace between verbatim words (`R`), grounded instinct (`I`) and tickets (`req:`)."""
+    spec = rail.get("spec") if isinstance(rail.get("spec"), str) else "docs/specs"
+    words, reading = root / spec / "requirements.md", root / spec / "instinct.md"
+    if not words.is_file():
+        return []
+    fails, known = [], set(re.findall(r"^## (R\d+) ·", words.read_text(), re.M))
+    before = run_git(root, "show", f"HEAD:{words.relative_to(root)}")
+    if before is not None and not words.read_text().startswith(before.rstrip("\n")):
+        fails.append((str(words.relative_to(root)), "verbatim words changed; the page is append-only (bigbang goals)"))
+    if reading.is_file():
+        for n, line in enumerate(reading.read_text().splitlines(), 1):
+            m = ENTRY.match(line)
+            if not m:
+                continue
+            cited = re.findall(r"R\d+", m.group(2))
+            where = f"{reading.relative_to(root)}:{n}"
+            if not cited or any(r not in known for r in cited):
+                fails.append((where, f"{m.group(1)} cites no existing R id"))
+            if not (root / m.group(3).strip()).exists():
+                fails.append((where, f"{m.group(1)} names evidence {m.group(3).strip()}, which does not exist"))
+    if cfg.get("trace") is True:
+        for t in roadmap_report["tickets"]:
+            if t["kind"] == "item" and not t.get("parent") and not t["fields"].get("req"):
+                fails.append((f"{t['file']}:{t['line']}", f"{t['id']} cites no R id (`req:`)"))
+    return fails
+
+
+def run_git(root, *args):
+    """git's stdout, or None when this is not a repository or the path is untracked."""
+    try:
+        done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    except OSError:
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def hygiene_gate(root, rail, cfg):
+    audit = skill_script("determdinistic.py").audit
+    roadmap = rail.get("roadmap") if isinstance(rail.get("roadmap"), str) else "ROADMAP.md"
+    fails = []
+    for path in globbed(root, cfg.get("hygiene", [roadmap])):
+        report, _ = audit(path.read_text())
+        fails += [(f"{path.relative_to(root)}:{d['line']}", f"{d['code'].replace('_', ' ')} {d.get('key', '')}".rstrip())
+                  for d in report["diagnostics"]]
+    return fails
+
+
+def prompts_gate(root, cfg):
+    fails = []
+    for path in sorted(p for p in root.rglob("*.md") if not any(part.startswith(".") for part in p.relative_to(root).parts)):
+        text = path.read_text()
+        for m in FENCE.finditer(text):
+            if m.group(1) == "python":
+                try:
+                    ast.parse(m.group(2))
+                except SyntaxError as error:
+                    line = text[: m.start()].count("\n") + 1 + (error.lineno or 1)
+                    fails.append((f"{path.relative_to(root)}:{line}", f"python fence does not parse: {error.msg}"))
+    for path in globbed(root, cfg.get("prompts", ["**/recipys.md"])):
+        for m in FENCE.finditer(path.read_text()):
+            if m.group(1) == "json":
+                line = path.read_text()[: m.start()].count("\n") + 1
+                fails.append((f"{path.relative_to(root)}:{line}", "a prompt-technique file holds a JSON fence; write the structure as CSV"))
+    return fails
+
+
+def check(root, gates=GATES):
+    """{gate: [(where, what)]} for each gate asked."""
+    root = Path(root).resolve()
+    rail, cfg = project(root)
+    runs = {"index": lambda: index_gate(root, rail, cfg), "hygiene": lambda: hygiene_gate(root, rail, cfg),
+            "prompts": lambda: prompts_gate(root, cfg)}
+    return {gate: runs[gate]() for gate in gates}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Test the project's structured and indexed context; exit 1 when a gate is broken.")
+    parser.add_argument("gates", nargs="*", choices=GATES, help="gates to run (default: all)")
+    parser.add_argument("--root", default=str(HERE), help="the project root (default: this file's directory)")
+    parser.add_argument("--json", action="store_true", help="print the verdict as JSON")
+    args = parser.parse_args(argv)
+    results = check(args.root, tuple(args.gates) or GATES)
+    broken = any(results.values())
+    if args.json:
+        print(json.dumps({"ok": not broken, "gates": {g: [{"where": w, "what": m} for w, m in f] for g, f in results.items()}}, indent=2))
+    else:
+        for gate, fails in results.items():
+            for where, what in fails:
+                print(f"FAIL: {gate}: {where}: {what}")
+            print(f"{'broken' if fails else 'ok'}: {gate}" + (f" · {len(fails)} problem(s)" if fails else ""))
+    return 1 if broken else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

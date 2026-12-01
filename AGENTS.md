@@ -31,13 +31,13 @@ LAB personas outside the loop: [kit](skills/kit/SKILL.md) (setup) and [fix](skil
 
 1. **Multi-agent parity.** Every agent in [kit's PACK.md](skills/kit/PACK.md) gets the harness core and the catalog.
 2. **Zero-context catalog.** Catalog skills load on demand, explicit-only on every host that supports it.
-3. **Model-visible harness core.** The four steps, `kit`, `fix` and [determdinistic](skills/determdinistic/SKILL.md)
-   stay model-invocable on every agent; internal tooling (`skills/internal/*`) publishes explicit-only.
+3. **Model-visible harness core.** The four steps, `kit`, `fix` and [determdinistic](skills/suite/determdinistic/SKILL.md)
+   stay model-invocable on every agent; internal tooling (`skills/suite/internal/*`) publishes explicit-only.
 4. **No false-positive verification.** Installed means each agent's real skill directory and a live probe.
 
 ## Pointers
 
-- [SPEC.md](SPEC.md): the LAB spec: pillars, parts, reward, campus visit
+- [GOAL.md](GOAL.md), [SPEC.md](SPEC.md): the goal, then pillars, parts, reward, campus visit
 - [the context map](context/README.md): contracts, antipatterns, ledgers, leading words
 - [shots](skills/suite/shots.md): how a CEO → CTO → goldfish chain runs on each host
 - [agent specs](skills/kit/specs/agents.md): per-agent skill dirs, invocation, verify and sync commands

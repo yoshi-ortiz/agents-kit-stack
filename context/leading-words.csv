@@ -22,5 +22,32 @@ skills/check/SKILL.md,description,frontier,term
 skills/fix/SKILL.md,description,pit crew,pretrained
 skills/fix/SKILL.md,description,dementia,term
 skills/kit/SKILL.md,description,catalog,pretrained
-skills/determdinistic/SKILL.md,description,many-to-many,pretrained
-skills/suite/recipys.md,head:4,method,term
+skills/suite/determdinistic/SKILL.md,description,many-to-many,pretrained
+skills/suite/determdinistic/recipys.md,head:4,method,term
+GLOSSARY.md,head:4,waste,term
+GLOSSARY.md,head:4,Goliath,term
+TODO.md,head:4,test,pretrained
+INCIDENTS.md,head:4,breach,pretrained
+HALLUCINATIONS.md,head:4,fact,pretrained
+context/README.md,head:4,specs,pretrained
+context/antipatterns.md,head:4,antipatterns,pretrained
+context/antipatterns.md,head:4,waste,term
+context/behavioral-ledger.md,head:4,ledger,pretrained
+context/contracts.md,head:4,contracts,pretrained
+context/instinct.md,head:4,grounded instinct,term
+context/instinct.md,head:4,verbatim,term
+context/requirements.md,head:4,verbatim,term
+skills/suite/shots.md,head:4,shot,term
+skills/kit/PACK.md,head:4,pack,pretrained
+skills/build/PACK.md,head:4,pack,pretrained
+skills/ship/PACK.md,head:4,pack,pretrained
+skills/sketch/PACK.md,head:4,pack,pretrained
+skills/check/PACK.md,head:4,pack,pretrained
+skills/fix/PACK.md,head:4,pack,pretrained
+GOAL.md,head:4,cured,pretrained
+GOAL.md,head:4,check,pretrained
+skills/kit/specs/agents.md,head:4,agents,pretrained
+skills/kit/specs/skills.md,head:4,skills,pretrained
+vendors/README.md,head:4,vendors,pretrained
+design/README.md,head:4,design,pretrained
+docs/README.md,head:4,docs,pretrained

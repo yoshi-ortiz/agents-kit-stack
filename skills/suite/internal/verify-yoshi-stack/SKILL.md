@@ -12,7 +12,7 @@ into the project it runs in. Never drive it against the real HOME to prove
 something: `bin/vk` gives each run its own `HOME`, `CODEX_HOME`,
 `GIT_CONFIG_GLOBAL` and empty project dir, so runs can go side by side.
 
-`vk` below means `skills/internal/verify-yoshi-stack/bin/vk` from the repo root.
+`vk` below means `skills/suite/internal/verify-yoshi-stack/bin/vk` from the repo root.
 Shell state does not persist between tool calls, so pass the run dir every time.
 
 ## Launch

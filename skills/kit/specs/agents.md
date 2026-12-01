@@ -17,7 +17,7 @@ Antigravity injects `AGENTS.md`/`GEMINI.md` but does not follow their links; see
 
 ## Commands
 
-- **Unit tests**: `python3 -m unittest skills/kit/packages_test.py skills/determdinistic/determdinistic_test.py skills/determdinistic/determdinistic_cli_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py`
+- **Unit tests**: `python3 -m unittest skills/kit/packages_test.py skills/suite/determdinistic/determdinistic_test.py skills/suite/determdinistic/determdinistic_cli_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py`
 - **Verify (gates + per-agent coverage)**: `python3 skills/kit/packages.py`
 - **Local sync (all agents, default)**: `python3 skills/kit/packages.py dev-sync`
 - **Push + sync (`dev` branch)**: `python3 skills/kit/packages.py dev-sync --push`

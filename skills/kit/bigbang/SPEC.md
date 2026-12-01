@@ -201,7 +201,7 @@ It redirects stdout with `contextlib.redirect_stdout`, catches `SystemExit`, and
 | `skills/kit/bigbang/tokens.py` | cases, oracle, adapters, card, `TANKS.md` verdicts |
 | `skills/kit/bigbang/templates/` | every file a module writes into a project |
 | `skills/kit/bigbang/modules_test.py` | the acceptance items as tests against throwaway repos |
-| `skills/determdinistic/determdinistic.py` | `tickets`: the ticket index and many-to-many links (DuckDB with `--sql`) |
+| `skills/suite/determdinistic/determdinistic.py` | `tickets`: the ticket index and many-to-many links (DuckDB with `--sql`) |
 
 **Empty projects.** A project with no manifest gets `test = ""`: `guardrail` reports `test unset` and the gate reports that rule 1 has nothing to run. An empty requirements page reports `no requirements yet`. Both are report lines, so acceptance 1 holds on a fresh directory, and each line names what to add.
 

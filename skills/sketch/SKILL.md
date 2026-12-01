@@ -32,7 +32,7 @@ proceed("tickets")
 5. **Tickets.** Each approved behaviour becomes one ticket in the campus's own backlog convention, with
    `entry:` (where the user starts), `visible:` (what they see when it works) and its Goliath link. Commit
    with `Owner-Approved: <owner>` and the owner's words. *Done when*
-   `python3 ~/.agents/skills/determdinistic/determdinistic.py tickets <backlog>` indexes every new ticket
+   `python3 ~/.agents/skills/suite/determdinistic/determdinistic.py tickets <backlog>` indexes every new ticket
    with its Goliath link, and `build` takes the first.
 
 The Pareto walks of the Goliath are written here, once: the few end-to-end walks that prove most of its

@@ -1,0 +1,19 @@
+# Vendors
+
+Agentic endpoints that fetch each vendor's model and harness docs and specs. The index is by model version, so an agent
+coaches the model it runs on. Fetched copies of those docs are the authoritative clones in [docs](../docs/README.md);
+`CLAUDE.md`, `GEMINI.md` and the other root memory files point here.
+
+One file per vendor, `vendors/<vendor>.md`, holding one CSV block of its models and one of its harness docs:
+
+```csv
+model,version,doc,endpoint,coaching,verified
+```
+
+- `model`, `version`: the family and the exact id an agent reads from its own harness.
+- `doc`: what the endpoint serves (model card, prompting guide, tool-use spec, skill spec).
+- `endpoint`: the URL an agent fetches; the clone lands in `docs/<vendor>/`.
+- `coaching`: the one line a coach applies for that model, in the leading words of [the glossary](../GLOSSARY.md).
+- `verified`: the date an agent last fetched the endpoint and read it.
+
+A row with no `endpoint` or `verified` date is a declaration, not evidence: the index gate lists it as unverified.

@@ -3,7 +3,7 @@
 The behavioral model every role runs on every campus. Two pillars rank every move: **waste** held at zero,
 then **Goliath** burndown. **Splendor** is how a win looks when it lands. Words are the
 [glossary](../../GLOSSARY.md)'s; shot mechanics per host are in [shots](shots.md). Methods follow
-[reciPYs](recipys.md): the model plays the interpreter, nothing runs.
+[reciPYs](determdinistic/recipys.md): the model plays the interpreter, nothing runs.
 
 ## Roles
 
@@ -41,7 +41,7 @@ Trigger: choosing between moves. Rows are ranked; the higher rank wins a conflic
 
 ```csv
 rank,pillar,rule,trigger,action,check
-1,waste,Grounded,a product decision,"decide from what the product does now: open it, walk it, measure",a capture or measurement is cited
+1,waste,Grounded,a product decision,"decide from what the product does now: open it, walk it, measure; lead with the grounded instinct and open a verbatim item only when the decision cites it",a capture or measurement is cited and no quote steers against the evidence
 2,waste,Reuse,something new to build,"query the domain index; link or clone what a campus already has",sketch cites domains.external.md
 3,waste,One frontier,tickets to write,"write only the frontier check named; drafts stay out of git",no ticket past the frontier
 4,waste,Ask once,an owner step,"the CEO asks once, batched with every other owner step, and parks the ticket",pits: zero repeated owner questions

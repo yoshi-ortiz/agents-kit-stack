@@ -1,10 +1,10 @@
 # Guardrail: the project facts bigbang's gate, burndown, loop and tanks read.
 # Owner-owned: a change lands in a commit with an `Owner-Approved: <name>` trailer.
 
-domains = ["core"]                 # the project's stack(s), from PACK.md # Domains
+domains = ["core", "design", "vendors"]                 # the project's stack(s), from PACK.md # Domains
 compass = ["tanks", "babysitter"]                 # context compass layers beside core: goals, babysitter, tanks
 base = "lab-v2"                 # branch every change must hold: the refactor until it replaces dev
-test = "python3 -m unittest skills/kit/packages_test.py skills/determdinistic/determdinistic_test.py skills/determdinistic/context_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py"  # exit code is the verdict
+test = "python3 -m unittest skills/kit/packages_test.py skills/suite/determdinistic/determdinistic_test.py skills/suite/determdinistic/context_test.py skills/suite/determdinistic/root_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py"  # exit code is the verdict
 spec = "context"                # holds requirements.md: the owner's words, verbatim and dated
 roadmap = "TODO.md"                 # the LAB keeps its tickets in TODO.md
 
@@ -17,7 +17,7 @@ pattern = "[A-Z][A-Z0-9]*-[0-9]+"  # Linear/Jira style ENG-123; custom: "(EPIC|S
 # export = "scripts/push-states.sh"   # runs only with --sync; reads one burndown row as JSON on stdin
 
 [burndown]
-select = "python3 -m unittest skills/kit/packages_test.py skills/determdinistic/context_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py -k _{tid}_"                # runs one ticket's tagged tests; {id}, {tid}, {lid}
+select = "python3 -m unittest skills/kit/packages_test.py skills/suite/determdinistic/context_test.py skills/suite/determdinistic/root_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py -k _{tid}_"                # runs one ticket's tagged tests; {id}, {tid}, {lid}
 tests = ["tests/**", "**/*_test.*", "**/test_*.*", "**/*.test.*", "**/*_test.go"]
 
 [receipts]                         # a ticket reads live only with a committed receipt: receipts/<id>/
@@ -25,8 +25,19 @@ dir = "rail/evals/receipts"       # journey.md (entry → visible, step by step)
 required = true
 
 [evidence]                         # ticket id = command; exit code is the verdict
-REF-10 = "python3 -m unittest skills/kit/packages_test.py skills/determdinistic/determdinistic_test.py skills/determdinistic/context_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py"
+REF-10 = "python3 -m unittest skills/kit/packages_test.py skills/suite/determdinistic/determdinistic_test.py skills/suite/determdinistic/context_test.py skills/suite/determdinistic/root_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py"
 # "ENG-101" = "scripts/journey.sh ENG-101"
+
+[tools]                            # what sessions here use; bigbang reports each as installed or missing
+mcp = ["tree-sitter", "context7"]  # the servers the domains declare
+cli = ["python3", "git"]           # the test command and every gate run on these
+
+[budget]                           # either cap stops ledger dispatch (the template's measured defaults)
+per_live_ticket = 2_000_000        # measured pits input divided by live tickets
+flat_stop = 3_000_000              # transcript input since the last live gain, across replacement sessions
+
+[cured]                            # declared, not yet enforced: the antipattern window of context/antipatterns.md
+window = 10                        # sessions per campus; owner as hands and owner as janitor must read zero in it
 
 [loop]
 swe = 2                          # owner requested parallel Terra/Luna specialists
@@ -40,12 +51,13 @@ reps = 3
 max_cost_usd = 5.0
 covers = ["AGENTS.md", "skills/suite/babysitter.md", "skills/sketch/SKILL.md", "skills/build/SKILL.md", "skills/ship/SKILL.md", "skills/check/SKILL.md", "skills/fix/scripts/pits.py", "skills/kit/bigbang/tokens.py"]             # paths whose content hash a tank card must match
 
-[context]                          # leading tokens and the index tree: python3 skills/determdinistic/context.py
+[context]                          # leading tokens and the index tree: python3 skills/suite/determdinistic/context.py
 root = "AGENTS.md"
 depth = 3
-files = ["AGENTS.md", "SPEC.md", "GLOSSARY.md", "TODO.md", "INCIDENTS.md", "HALLUCINATIONS.md", "context/*.md", "skills/*/SKILL.md", "skills/*/PACK.md", "skills/suite/*.md"]
+files = ["AGENTS.md", "GOAL.md", "SPEC.md", "GLOSSARY.md", "TODO.md", "INCIDENTS.md", "HALLUCINATIONS.md", "context/*.md", "skills/*/SKILL.md", "skills/*/PACK.md", "skills/suite/*.md", "skills/*/specs/*.md", "vendors/*.md", "docs/*.md", "design/*.md"]
 words = "context/leading-words.csv"
 glossary = "GLOSSARY.md"
+cover = true
 
 [context.max_lines]
 "AGENTS.md" = 60
@@ -58,3 +70,4 @@ glossary = "GLOSSARY.md"
 "skills/build/PACK.md" = 30
 "skills/ship/PACK.md" = 30
 "skills/check/PACK.md" = 30
+"skills/fix/PACK.md" = 30

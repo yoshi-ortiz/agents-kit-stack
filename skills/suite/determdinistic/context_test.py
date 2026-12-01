@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[2]
 spec = importlib.util.spec_from_file_location("context", HERE / "context.py")
 C = importlib.util.module_from_spec(spec)
 sys.modules["context"] = C
@@ -72,6 +72,14 @@ class ContextTests(unittest.TestCase):
 
     def test_REF_2_links_inside_code_are_not_followed(self):
         self.write("AGENTS.md", "# Lab\n\n[sketch](skills/sketch/SKILL.md) `[x](GONE.md)`\n\n```\n[y](GONE.md)\n```\n")
+        self.assertEqual([], self.fails())
+
+    def test_REF_16_cover_fails_an_indexed_file_with_no_leading_word(self):
+        self.assertEqual([], self.fails())  # without `cover`, AGENTS.md may go unworded
+        self.write("guardrail.toml", RAIL.replace('words = "words.csv"', 'words = "words.csv"\ncover = true'))
+        self.assertIn("AGENTS.md: declares no leading word", self.fails())
+        self.write("words.csv", "file,window,word,kind\nAGENTS.md,head:4,Lab,pretrained\n"
+                                "skills/sketch/SKILL.md,description,frontier,term\n")
         self.assertEqual([], self.fails())
 
     def test_REF_3_unreached_indexed_file_fails(self):

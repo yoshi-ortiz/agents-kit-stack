@@ -13,7 +13,7 @@ from typing import Callable
 HERE = Path(__file__).absolute().parent  # keep the link path: a host sandbox may allow it and deny the target
 TEMPLATES = HERE / "templates"
 SKILLS = HERE.parent.parent  # the skills root bigbang ships in (kit/bigbang): the flow step skills and the suite
-DETERMDINISTIC = next((d / "determdinistic" / "determdinistic.py" for d in (HERE.parent, HERE.parent.parent)
+DETERMDINISTIC = next((d / "determdinistic" / "determdinistic.py" for d in (HERE.parent, HERE.parent.parent, HERE.parent.parent / "suite")
                        if (d / "determdinistic" / "determdinistic.py").is_file()), HERE.parent / "determdinistic" / "determdinistic.py")
 RAIL = "guardrail.toml"
 STATE = ".bigbang"

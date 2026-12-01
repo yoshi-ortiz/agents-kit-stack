@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Audit top-level Markdown fields and emit JSON, or emit normalized Markdown with --fix.
 
+--fix also aligns pipe tables (lossless: Markdown ignores the padding). --pretty prints a human view with tables
+and fenced csv blocks aligned in columns (--tabs: tab-separated) and fenced mermaid blocks drawn as box diagrams
+(beautiful-mermaid via node; --ascii: plain ASCII). It never rewrites the source, and a .csv file is shown the same
+way. CSV padding is data, so the stored form stays compact.
+
 Fields are single-line bullets such as '- Status: Open' or '- **Status:** Open'.
 ATX headings scope fields. Values are returned as Markdown strings.
 Use --sum or --count-ol to calculate a value and --expect to check it.
@@ -9,11 +14,14 @@ Use 'tickets --help' to index ticket ids and their many-to-many links (DuckDB wi
 """
 
 import argparse
+import csv
+import io
 import json
 import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 from decimal import Decimal, localcontext
 from fractions import Fraction
 from pathlib import Path
@@ -202,6 +210,128 @@ def read_table(lines, start):
         rows.append((row + 1, cells))
         row += 1
     return columns, rows
+
+
+TABLE_CAP = 40  # a column is padded to its widest cell up to this many columns; a longer cell overflows, unpadded
+
+
+def display_width(text):
+    """Terminal columns of a string: wide characters count two, combining marks none."""
+    return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)
+
+
+def padded(text, width, mode="left"):
+    gap = max(width - display_width(text), 0)
+    if mode == "right":
+        return " " * gap + text
+    if mode == "center":
+        return " " * (gap // 2) + text + " " * (gap - gap // 2)
+    return text + " " * gap
+
+
+def alignment_mode(marker):
+    return "center" if marker.startswith(":") and marker.endswith(":") else "right" if marker.endswith(":") else "left"
+
+
+def render_table(columns, rows, markers, cap=TABLE_CAP):
+    """Markdown lines for one table, every column padded to its widest cell (up to `cap`)."""
+    cells = [[c.replace("|", "\\|") for c in row] for row in [columns, *rows]]
+    widths = [min(max(3, *(display_width(row[i]) for row in cells)), max(cap, 3)) for i in range(len(columns))]
+    modes = [alignment_mode(m) for m in markers]
+
+    def line(row):
+        return "| " + " | ".join(padded(c, w, m) for c, w, m in zip(row, widths, modes)) + " |"
+
+    def mark(w, marker):
+        left, right = marker.startswith(":"), marker.endswith(":")
+        return (":" if left else "") + "-" * (w - left - right) + (":" if right else "")
+
+    keep = [mark(w, m) for w, m in zip(widths, markers)]
+    return [line(cells[0]), "| " + " | ".join(keep) + " |", *map(line, cells[1:])]
+
+
+def tables_in(text, cap=TABLE_CAP):
+    """Text with every well-formed top-level pipe table aligned; everything else, line endings included, unchanged."""
+    lines = source_lines(text)
+    try:
+        bodies, visible = calculation_lines(text)
+    except ValueError:
+        return text
+    out, i = list(lines), 0
+    while i < len(bodies):
+        header = visible.get(i)
+        cells = table_cells(header) if header is not None and not header.startswith((" ", "\t")) else []
+        delimiter = table_cells(visible.get(i + 1, "")) if cells and not starts_block(header) else []
+        if not (cells and len(delimiter) == len(cells) and all(TABLE_ALIGNMENT.fullmatch(d) for d in delimiter)):
+            i += 1
+            continue
+        rows, j = [], i + 2
+        while j in visible and bodies[j].strip() and not starts_block(bodies[j].lstrip(" ")) and len(table_cells(bodies[j])) == len(cells):
+            rows.append(table_cells(bodies[j]))
+            j += 1
+        if j in visible and bodies[j].strip() and not starts_block(bodies[j].lstrip(" ")):
+            i = j  # a ragged row: leave the whole table as written
+            continue
+        for k, new in zip(range(i, j), render_table(cells, rows, delimiter, cap)):
+            out[k] = new + lines[k][len(bodies[k]):]
+        i = j
+    return ("\ufeff" if text.startswith("\ufeff") else "") + "".join(out)
+
+
+def csv_view(rows, tabs=False):
+    """Printable lines for parsed CSV rows: tab-separated, or padded into columns."""
+    if tabs:
+        return ["\t".join(row) for row in rows]
+    widths = [max(display_width(r[i]) for r in rows if i < len(r)) for i in range(max(map(len, rows), default=0))]
+    return ["  ".join(padded(c, widths[i]) if i < len(r) - 1 else c for i, c in enumerate(r)) for r in rows]
+
+
+MERMAID_HELPER = Path(__file__).with_name("mermaid.mjs")
+MERMAID_HINT = "npm install --prefix ~/.cache/determdinistic beautiful-mermaid@1.1.3"
+
+
+def mermaid_ascii(source, ascii_only=False):
+    """(diagram text, None), or (None, why not): Mermaid source drawn as a box diagram by beautiful-mermaid via node."""
+    if shutil.which("node") is None:
+        return None, "node is not on PATH"
+    done = subprocess.run(["node", str(MERMAID_HELPER), *(["--ascii"] if ascii_only else [])], input=source,
+                          capture_output=True, text=True)
+    if done.returncode:
+        detail = (done.stderr.strip().splitlines() or ["node failed"])[-1]
+        return None, f"{detail} (install: {MERMAID_HINT})" if "Cannot find" in done.stderr or "ERR_MODULE" in done.stderr else detail
+    return done.stdout.rstrip("\n") + "\n", None
+
+
+def pretty(text, tabs=False, csv_file=False, ascii_only=False, notes=None):
+    """A human view: pipe tables aligned, fenced csv blocks in columns, fenced mermaid blocks drawn as box diagrams.
+    Never fed back to a parser. A diagram that cannot be drawn stays Mermaid source; `notes` collects why."""
+    if csv_file:
+        rows = list(csv.reader(io.StringIO(text)))
+        return "\n".join(csv_view(rows, tabs)) + "\n" if rows else ""
+    out, block, kind, opener = [], None, None, ""
+    for line in tables_in(text).splitlines(keepends=True):
+        fence = FENCE.match(line.rstrip("\r\n"))
+        label = line.strip()[3:].strip() if fence else ""
+        if fence and block is None and label in ("csv", "mermaid"):
+            block, kind, opener = [], label, line
+        elif block is not None and fence:
+            body = "".join(block)
+            if kind == "csv":
+                rows = list(csv.reader(io.StringIO(body)))
+                out.extend([opener, *(l + "\n" for l in csv_view(rows, tabs)), line])
+            else:
+                drawn, why = mermaid_ascii(body, ascii_only)
+                if drawn is None:
+                    (notes if notes is not None else []).append(why)
+                    out.extend([opener, body, line])
+                else:
+                    out.extend(["```text\n", drawn, line])
+            block = None
+        elif block is not None:
+            block.append(line if kind == "mermaid" else line.strip() + "\n")
+        else:
+            out.append(line)
+    return "".join(out + ([] if block is None else [opener, "".join(block)]))
 
 
 def sum_table(lines, start, column):
@@ -676,7 +806,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path, help="UTF-8 Markdown document")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--fix", action="store_true", help="write normalized Markdown to stdout")
+    mode.add_argument("--fix", action="store_true", help="write normalized Markdown to stdout, pipe tables aligned")
+    mode.add_argument("--pretty", action="store_true", help="print a human view: tables and csv blocks aligned in columns")
+    parser.add_argument("--tabs", action="store_true", help="with --pretty, separate csv columns by tabs")
+    parser.add_argument("--ascii", action="store_true", help="with --pretty, draw mermaid in plain ASCII instead of Unicode")
     mode.add_argument("--sum", nargs=2, metavar=("HEADER_LINE", "COLUMN"), help="sum a table column")
     mode.add_argument("--count-ol", type=int, metavar="FIRST_ITEM_LINE", help="count top-level ordered list items")
     parser.add_argument("--expect", metavar="NUMBER", help="fail if the calculation differs from this decimal")
@@ -699,9 +832,17 @@ def main():
         print(json.dumps(result))
         return int(not result.get("matches", True))
 
+    if (args.tabs or args.ascii) and not args.pretty:
+        parser.error("--tabs and --ascii require --pretty")
+    if args.pretty:
+        notes = []
+        sys.stdout.write(pretty(text, args.tabs, args.path.suffix == ".csv", args.ascii, notes))
+        for note in dict.fromkeys(notes):
+            print(f"note: mermaid left as source: {note}", file=sys.stderr)
+        return 0
     report, fixed = audit(text)
     if args.fix:
-        sys.stdout.buffer.write(fixed.encode("utf-8"))
+        sys.stdout.buffer.write(tables_in(fixed).encode("utf-8"))
         remaining = [entry for entry in report["diagnostics"] if entry["code"] != "field_format"]
         for entry in remaining:
             print(json.dumps(entry, ensure_ascii=False), file=sys.stderr)

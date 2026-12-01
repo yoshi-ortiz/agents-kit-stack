@@ -44,7 +44,7 @@ Success is measured by a cold run, not by file presence.
 ```
 Verify:      python3 skills/kit/packages.py
 Sync:        python3 skills/kit/packages.py dev-sync
-Unit tests:  python3 -m unittest skills/kit/packages_test.py skills/determdinistic/determdinistic_test.py skills/determdinistic/determdinistic_cli_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py
+Unit tests:  python3 -m unittest skills/kit/packages_test.py skills/suite/determdinistic/determdinistic_test.py skills/suite/determdinistic/determdinistic_cli_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py
 Skill check: ls -la ~/.gemini/config/skills | grep -c cyber
 Cold run:    agy   # fresh session in repo root; prompt: "coach the CEO of campus X"
 ```

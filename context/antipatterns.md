@@ -46,11 +46,11 @@ A receipt or probe passes a result that is broken, or "done" arrives without a r
 
 ## 6. Instinct drift
 
-The agent hunts quotes instead of grounding in the owner's instinct, or the owner restates the goal.
+Two signals. *Quote hunting*: the agent steers by a verbatim quote against the evidence or the grounded instinct. *Restated goal*: the owner re-explains the goal.
 
 - Seen: "CEO is focusing too much on quotes and not in grounded instinct" (12-01).
 - Detector: `req:` links to `requirements.md` (built); repeated-question matching is wording only; a goal-restated detector is part of RAILS-29.
-- Rule: grounded instinct in the babysitter; evidence comes before an override.
+- Rule: grounded instinct leads and verbatim is the trace ([instinct](instinct.md)); evidence comes before an override.
 
 ## 7. Repeat after flag
 

@@ -17,6 +17,17 @@ An owner-level goal the **owner** can show working, linked many-to-many to its *
 only when every linked ticket is **live**. Pillar two: the **burndown** that counts.
 _Avoid_: milestone, epic (an epic is the roadmap section a Goliath heads), feature
 
+**Verbatim**:
+The owner's exact words, dated and stored in `context/requirements.md` as `R<n>`, never paraphrased and written only by
+`bigbang goals`. It is the trace behind a decision, not the steering wheel.
+_Avoid_: quote (the act of hunting one is the antipattern), spec
+
+**Grounded instinct**:
+The agent's current reading of what the owner wants, in `context/instinct.md`, built from the **Goliath**, the handoff,
+the running product and the **verbatim** items, each reading naming its sources. It leads decisions and is revised when
+evidence changes; a conflict with a verbatim item is shown to the owner once, by the CEO.
+_Avoid_: assumption, guess, requirement
+
 **Pareto walk**:
 One of the few acceptance walks that prove most of a **Goliath**'s value, from `entry:` to `visible:`. A
 Goliath carries its Pareto walks and nothing else is required to call it won; a test beyond them earns its
@@ -134,18 +145,18 @@ Preserve established domain terms, loanwords and exact product labels when they 
 
 | Internal word | Plain word for the end user |
 | --- | --- |
-| Cyber Yoshi, LAB innovator | methods advisor |
+| LAB innovator | methods consultant |
 | CEO | supervisor, or project manager |
 | CTO | quality lead |
-| goldfish, mini-genius | mini genius |
+| mini-GENIUS (goldfish) | highskilled labor SME or SWE |
 | splendor | overall quality, with a rating out of five stars |
 | rotten food | a broken instruction, fixed by starting fresh |
 | dementia | the assistant lost the goal or campus context, or kept repeating a flagged mistake |
 | kaizen | measured improvement |
 | decontamination | a clean restart |
 | Goliath | the big goal |
-| Pareto walk | a key acceptance check |
-| waste | wasted tokens |
+| Pareto walk (*curve) | a key acceptance check |
+| waste | wasted tokens on dementia or no goal progress |
 
 ## Work
 
@@ -271,7 +282,7 @@ _Avoid_: procedure, tip
 
 **reciPYs**:
 The prompt grammar of every method: a line of prose for the mission, Python for the gates, CSV for anything
-structured. Defined in [the suite](skills/suite/recipys.md).
+structured. Defined in [the suite](skills/suite/determdinistic/recipys.md).
 _Avoid_: pseudo-code, JSON prompts
 
 **Leading word**:

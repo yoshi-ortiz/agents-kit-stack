@@ -5,14 +5,18 @@ description: Audit Markdown fields, normalize their structure, extract values an
 
 # deterMDinistic
 
-For reciPYs prompt design (Python gates, CSV rules, Mermaid flow), read [recipys](../suite/recipys.md) and follow it.
+For reciPYs prompt design (Python gates, CSV rules, Mermaid flow), read [recipys](recipys.md) and follow it.
 
 For Markdown operations, run `determdinistic.py` beside this skill using its absolute path.
 
 - Audit: `python3 SCRIPT FILE.md` prints JSON values and line diagnostics.
-- Fix: `python3 SCRIPT FILE.md --fix` prints normalized Markdown to stdout.
+- Fix: `python3 SCRIPT FILE.md --fix` prints normalized Markdown to stdout, pipe tables aligned.
   Review that output before replacing the source. Preserve ambiguous values and
   report any remaining diagnostics.
+- Pretty: `python3 SCRIPT FILE.md --pretty` prints a human view with pipe tables and fenced `csv` blocks aligned in
+  columns (`--tabs`: tab-separated) and fenced `mermaid` blocks drawn as box diagrams (`--ascii`: plain ASCII); a `.csv`
+  file works too. It never rewrites the source: CSV padding is data, so the stored file stays compact. Diagrams need
+  node and `npm install --prefix ~/.cache/determdinistic beautiful-mermaid@1.1.3`; without them the source stays.
 - For totals, ordered list counts, or table analytics, read `--help` or
   `query --help`.
 - Tickets: `python3 SCRIPT tickets FILE.md... --pattern REGEX` indexes every
@@ -26,6 +30,7 @@ For Markdown operations, run `determdinistic.py` beside this skill using its abs
   the backlog through this mode.
 - Context: `python3 context.py` beside this skill tests a project's leading words
   and its index tree from `AGENTS.md` (`[context]` in `guardrail.toml`).
+  The project-root `determdinistic.py` runs three gates over it: `index`, `hygiene`, `prompts`.
 
 Only `query` and `tickets --sql` require DuckDB; `tickets --sql` also runs on the
 `duckdb` binary when the Python module is absent. Replace `SCRIPT` with the

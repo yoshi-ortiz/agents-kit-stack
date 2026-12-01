@@ -318,15 +318,17 @@ def reference_dirs():
     """Reference roots dev-sync links beside the skills, so a step's `../suite/<file>.md` resolves on every agent."""
     root = Path(__file__).resolve().parent.parent
     found = {name: root / name for name in REFERENCE if (root / name).is_dir()}
-    gate([f"{s}: a reference dir holds runbooks only, never a skill" for d in found.values() for s in d.rglob("SKILL.md")])
+    gate([f"{s}: a reference dir holds skills at <dir>/<skill> or <dir>/<group>/<skill> only"
+          for d in found.values() for s in d.rglob("SKILL.md") if len(s.relative_to(d).parts) not in (2, 3)
+          and "evals" not in s.relative_to(d).parts and "fixtures" not in s.relative_to(d).parts])
     return found
 
 
 def repository_skills():
-    """First-party packages have one entrypoint per directory under skills/."""
+    """First-party packages have one entrypoint per directory under skills/ or under a reference dir (skills/suite/)."""
     root = Path(__file__).resolve().parent.parent
     found = {}
-    for manifest in sorted(root.glob("*/SKILL.md")):
+    for manifest in sorted([*root.glob("*/SKILL.md"), *(m for d in REFERENCE for m in root.glob(f"{d}/*/SKILL.md"))]):
         text = manifest.read_text(errors="ignore")
         name, description, internal = frontmatter(manifest)
         if internal:
@@ -1028,11 +1030,13 @@ def write_skill(d, src, publisher, repo, source_url=None):
 
 def local_groups():
     """Internal tooling published like a catalog publisher: skills/<group>/<skill>/SKILL.md, where the group
-    directory has no SKILL.md of its own (skills/internal/ota-ci is `/internal:ota-ci`). Explicit-only, so it costs
+    directory has no SKILL.md of its own, at skills/ or skills/suite/ (skills/suite/internal/ota-ci is `/internal:ota-ci`). Explicit-only, so it costs
     no startup context; dev-env tooling for testing this checkout, not part of the harness core."""
     root = Path(__file__).resolve().parent.parent
     groups = {}
-    for group in sorted(d for d in root.iterdir() if d.is_dir() and d.name not in REFERENCE and not (d / "SKILL.md").exists()):
+    homes = [root, *(root / d for d in REFERENCE if (root / d).is_dir())]
+    for group in sorted((d for home in homes for d in home.iterdir() if d.is_dir() and d.name not in REFERENCE
+                         and not (d / "SKILL.md").exists()), key=lambda d: d.name):
         skills = {}
         for manifest in sorted(group.glob("*/SKILL.md")):
             name, description, internal = frontmatter(manifest)

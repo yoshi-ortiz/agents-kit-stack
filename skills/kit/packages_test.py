@@ -80,7 +80,7 @@ class KitTest(unittest.TestCase):
             self.assertTrue((target / "guardrail.toml").is_file())
 
     def test_local_group_publishes_explicit_only(self):
-        src = self.h / "skills/internal/ota-ci"
+        src = self.h / "skills/suite/internal/ota-ci"
         src.mkdir(parents=True)
         (src / "SKILL.md").write_text("---\nname: ota-ci\ndescription: Use when testing the dev env.\n---\n\nbody\n")
         pack = mock.Mock(publisher={}, rows={})
@@ -106,7 +106,7 @@ class KitTest(unittest.TestCase):
         skills = K.repository_skills()
         self.assertLessEqual(core, set(skills))
         for name in core:
-            text = (K.PACK.parents[1] / name / "SKILL.md").read_text()
+            text = (skills[name] / "SKILL.md").read_text()  # a core skill sits at skills/<name> or skills/suite/<name>
             self.assertNotIn("disable-model-invocation: true", text, name)
             self.assertRegex(text, r"(?m)^description: \S", name)
         suite = {p.stem for p in (K.PACK.parents[1] / "suite").glob("*.md")}
@@ -115,7 +115,7 @@ class KitTest(unittest.TestCase):
     def test_REF_13_suite_is_a_reference_dir_dev_sync_links_beside_the_skills(self):
         refs = K.reference_dirs()
         self.assertEqual(set(refs), {"suite"})
-        self.assertEqual([], list(refs["suite"].rglob("SKILL.md")))
+        self.assertLessEqual({"determdinistic"}, {p.parent.name for p in refs["suite"].glob("*/SKILL.md")})  # skills sit one level down
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(K, "HOME", Path(tmp)), \
                 mock.patch.object(K, "MARKET", Path(tmp) / "market"):
             pack = mock.Mock(agents=["codex"], rows={})

@@ -10,13 +10,14 @@ Reads `[context]` from the project's guardrail.toml:
     depth = 3                               # every indexed file is reachable within this many links
     files = ["*.md", "skills/*/SKILL.md"]   # globs that must be reached from root
     words = "context/leading-words.csv"     # file,window,word,kind: each word front-loaded in its window
+    cover = true                            # every indexed file declares at least one leading word
     glossary = "GLOSSARY.md"                # kind=term words must be a bold term here
     [context.max_lines]                     # glob = cap on a file's lines
     "skills/*/SKILL.md" = 60
 
 Checks, cheapest first: every Markdown link and anchor in a reached file resolves; every indexed file is
 reached within `depth`; every ```csv block parses with its header's column count; every leading word sits
-in its window (`description`, the frontmatter description; `head:N`, the first N body lines); line caps hold.
+in its window (and, with `cover`, every indexed file declares one) (`description`, the frontmatter description; `head:N`, the first N body lines); line caps hold.
 """
 import argparse
 import csv
@@ -39,7 +40,8 @@ def settings(root):
     ctx = rail.get("context") or {}
     return {"root": ctx.get("root", "AGENTS.md"), "depth": int(ctx.get("depth", 3)),
             "files": ctx.get("files", ["*.md"]), "words": ctx.get("words"),
-            "glossary": ctx.get("glossary", "GLOSSARY.md"), "max_lines": ctx.get("max_lines", {})}
+            "glossary": ctx.get("glossary", "GLOSSARY.md"), "max_lines": ctx.get("max_lines", {}),
+            "cover": ctx.get("cover") is True}
 
 
 def split_front(text):
@@ -169,6 +171,11 @@ def check(root):
             fails.append((row["file"], f"leading word '{row['word']}' missing from its {window}"))
         if row.get("kind") == "term" and row["word"].lower() not in terms:
             fails.append((cfg["words"], f"'{row['word']}' is not a {cfg['glossary']} term"))
+    if cfg["cover"] and rows:
+        declared = {r["file"] for r in rows}
+        for path in indexed(root, cfg["files"]):
+            if str(path.relative_to(root)) not in declared:
+                fails.append((str(path.relative_to(root)), "declares no leading word"))
     for pattern, cap in cfg["max_lines"].items():
         for path in indexed(root, [pattern]):
             count = len(path.read_text().splitlines())

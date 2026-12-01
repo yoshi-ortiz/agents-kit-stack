@@ -106,7 +106,7 @@ class Loop(Module):
     unedited stamped copy of a retired runbook is removed, an edited one waits for its facts to move to notes."""
     name = "loop"
     skills = ("sketch", "build", "ship")
-    retired = {"prototype.md": "sketch", "loop.md": "build", "ship.md": "ship"}
+    retired = {"prototype.md": "the sketch skill", "loop.md": "the build skill", "ship.md": "the ship skill"}
 
     def missing(self):
         return [s for s in self.skills if not (SKILLS / s / "SKILL.md").is_file()]
@@ -125,7 +125,7 @@ class Loop(Module):
         fails = [Fail(f"the {s} skill is not installed beside bigbang ({SKILLS})",
                       "python3 <kit>/packages.py dev-sync --local-only") for s in self.missing()]
         for path, skill, edited in self.stale(ctx):
-            fails.append(Fail(f"{path} is a retired runbook copy; the {skill} skill replaces it",
+            fails.append(Fail(f"{path} is a retired runbook copy; {skill} replaces it",
                               f"move its campus facts to [loop] notes, then git rm {path}" if edited
                               else "bigbang (removes the unedited copy)"))
         for path, files in unsaved(ctx.root, stale_hours(ctx.rail)):
@@ -141,7 +141,7 @@ class Loop(Module):
         return fails
 
     def apply(self, ctx):
-        actions = [(f"remove {path}, replaced by the {skill} skill", lambda path=path: (ctx.root / path).unlink())
+        actions = [(f"remove {path}, replaced by {skill}", lambda path=path: (ctx.root / path).unlink())
                    for path, skill, edited in self.stale(ctx) if not edited]
         return actions + ignore_action(ctx.root, [LEDGER])
 
@@ -152,7 +152,7 @@ class Loop(Module):
 class Babysitter(Loop):
     name = "babysitter"
     skills = ("check", "fix")
-    retired = {"babysitter.md": "suite babysitter", "pits.md": "check"}
+    retired = {"babysitter.md": "the suite babysitter", "pits.md": "the check skill"}
 
     def missing(self):
         return super().missing() + ([] if (SKILLS / "suite/babysitter.md").is_file() else ["suite/babysitter.md"])

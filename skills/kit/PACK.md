@@ -186,6 +186,18 @@ Tags: design
 
 1. context7-mcp
 
+## design
+
+Tags: design
+
+The MERCH STORE concept and its graphic-design reference corpus (`design/`). Proposed: no skills or servers until the owner grills it.
+
+## vendors
+
+Tags: docs
+
+Agentic endpoints that fetch each vendor's model and harness docs, indexed by model version (`vendors/`). Proposed: no skills or servers yet.
+
 ## cloud
 
 Tags: mcp

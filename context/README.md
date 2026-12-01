@@ -4,6 +4,13 @@ Specs, one file per topic. Read a file when its line applies.
 
 - [contracts](contracts.md): each rail with the check that enforces it
 - [antipatterns](antipatterns.md): the nine classes check detects, as signals feeding the pillars
+- [requirements](requirements.md): the owner's words, verbatim and dated; the trace behind every decision
+- [grounded instinct](instinct.md): the agent's current reading of those words, with its sources; it leads decisions
+- [skills map](../skills/kit/specs/skills.md): the skill tiers and where each runbook lives
+- [vendors](../vendors/README.md): the vendor index of model and harness docs, by model version
+- [docs](../docs/README.md): authoritative industry docs on skills, cloned; third-party text only
+- [design](../design/README.md): the MERCH STORE concept and its image corpus; proposed
 - [behavioral ledger](behavioral-ledger.md): the owner's behavioural requests and what holds each
 - [leading words](leading-words.csv): the words each context file front-loads, tested by
-  `python3 skills/determdinistic/context.py`
+  `python3 skills/suite/determdinistic/context.py`; the root [determdinistic.py](../determdinistic.py) runs it with the
+  roadmap, hygiene and prompt gates: `python3 determdinistic.py`

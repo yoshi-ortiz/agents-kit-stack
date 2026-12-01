@@ -47,12 +47,12 @@ SCHEMA = {
     "shots.budget": ("a table of integers", False, None), "shots.memory_budget": (INT, False, ">=1"),
     "scaffold": ("a table", False, None), "scaffold.cooldown_days": (INT, False, ">=1"),
     "tools": ("a table", False, None), "tools.mcp": (STRS, False, None), "tools.cli": (STRS, False, None),
-    "budget": ("a table", False, None),
+    "budget": ("a table", False, None), "cured": ("a table", False, None), "cured.window": (INT, False, ">=1"),
     "budget.per_live_ticket": (INT, False, ">=1"), "budget.flat_stop": (INT, False, ">=1"),
     "roadmap": (STR, False, None), "receipts": ("a table", False, None), "receipts.dir": (STR, False, None), "receipts.required": (BOOL, False, None),
     "context": ("a table", False, None),  # determdinistic context: leading words and the index tree
     "context.root": (STR, False, None), "context.depth": (INT, False, ">=1"), "context.files": (STRS, False, None),
-    "context.words": (STR, False, None), "context.glossary": (STR, False, None),
+    "context.words": (STR, False, None), "context.cover": (BOOL, False, None), "context.trace": (BOOL, False, None), "context.glossary": (STR, False, None), "context.hygiene": (STRS, False, None), "context.prompts": (STRS, False, None),
     "context.max_lines": ("a table of integers", False, None),
     "pack": ("a table of tables", False, None),  # [pack.<step>] skills = [...]: a campus extends a flow step's loads
 }

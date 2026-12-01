@@ -1,6 +1,6 @@
 # Check pack
 
-What the check step loads on demand, never at startup. `kit <skill>` loads a catalog skill. The [rehearsal](../rehearsal/SKILL.md) skill
+What the check step loads on demand, never at startup. `kit <skill>` loads a catalog skill. The [rehearsal](../suite/rehearsal/SKILL.md) skill
 walks UI journeys. A campus adds its own evals and dashboards with `[pack.check]` in its `guardrail.toml`.
 
 ```csv
