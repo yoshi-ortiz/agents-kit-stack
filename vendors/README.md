@@ -17,3 +17,5 @@ model,version,doc,endpoint,coaching,verified
 - `verified`: the date an agent last fetched the endpoint and read it.
 
 A row with no `endpoint` or `verified` date is a declaration, not evidence: the index gate lists it as unverified.
+
+Indexed vendors: [anthropic](anthropic.md), [openai](openai.md).

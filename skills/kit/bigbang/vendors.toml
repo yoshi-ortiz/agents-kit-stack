@@ -9,6 +9,7 @@ agents = ["claude-code"]
 models = "claude -p /context --output-format json --no-session-persistence"
 docs = "https://platform.claude.com/llms.txt"
 tiers = { top = ["opus"], mid = ["sonnet"], small = ["haiku"] }
+names = { top = ["Opus"], mid = ["Sonnet"], small = ["Haiku"] }  # how the role table in skills/suite/shots.md spells each tier
 
 [openai]
 agents = ["codex"]
@@ -16,12 +17,14 @@ models = "codex debug models"
 docs = "https://learn.chatgpt.com/docs/llms.txt"
 # Owner: "elephant CTO (sol 6.2) and terra/luna goldfish"; `codex debug models` calls astra the most capable.
 tiers = { top = ["astra", "sol"], mid = ["terra"], small = ["luna"] }
+names = { top = ["GPT-6.2 Sol", "GPT-6.2 Astra"], mid = ["GPT-6.1 Terra"], small = ["GPT-6 Luna"] }
 
 [google]
 agents = ["antigravity"]
 models = "agy models"
 docs = "https://aistudio.google.com/llms.txt"
 tiers = { top = ["gemini-4-neon", "neon"], mid = ["gemini-4-carbon", "carbon"], small = ["flash"] }
+names = { top = ["Gemini 4 Neon"], mid = ["Gemini 4 Carbon"], small = ["Gemini 3.8 Flash"] }
 
 [pi]
 agents = ["pi"]

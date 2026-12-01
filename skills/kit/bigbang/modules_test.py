@@ -761,6 +761,19 @@ class FlowTests(unittest.TestCase):
         for book in (skills / "suite").glob("*.md"):
             self.assertRegex(book.read_text(), r"(?m)^Trigger: ", book)
 
+    def test_REF_19_every_vendor_tier_is_named_in_the_role_table(self):
+        import tomllib
+        shots = (HERE.parent.parent / "suite/shots.md").read_text()
+        table = shots.split("| Role | Model / effort", 1)[1].split("\n\n", 1)[0]
+        vendors = tomllib.loads((HERE / "vendors.toml").read_text())
+        for vendor, entry in vendors.items():
+            if isinstance(entry, dict) and "tiers" in entry:
+                self.assertEqual(set(entry["tiers"]), set(entry.get("names", {})), f"{vendor}: names cover each tier")
+                for tier, names in entry["names"].items():
+                    for name in names:
+                        self.assertIn(name, table, f"{vendor} {tier} tier {name} is missing from the role table")
+
+
 class ContractTests(unittest.TestCase):
     def test_every_contract_names_a_check_that_exists(self):
         import re

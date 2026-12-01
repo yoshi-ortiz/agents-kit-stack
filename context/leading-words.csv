@@ -51,3 +51,6 @@ skills/kit/specs/skills.md,head:4,skills,pretrained
 vendors/README.md,head:4,vendors,pretrained
 design/README.md,head:4,design,pretrained
 docs/README.md,head:4,docs,pretrained
+vendors/openai.md,head:4,Codex,pretrained
+vendors/anthropic.md,head:4,Claude,pretrained
+skills/suite/worktrees.md,head:4,worktree,pretrained

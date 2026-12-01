@@ -87,9 +87,9 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
 
 | Role | Model / effort (relative) | Runs | Ends its turn with |
 | --- | --- | --- | --- |
-| CEO: the owner's session, co-CEO with the owner | opens at the vendor's top model (Claude: Opus; Gemini: Gemini 4 Neon), low; may drop to a mid model (Claude: Sonnet; Gemini: Gemini 4 Carbon) once its CTO is live | `bigbang ledger start cto <name> <id>`, then one CTO with `cto:` at the top model; reviews each QA delivery against the burndown; owner-safe approvals; the only role that asks the owner for anything | a brief to the owner, and a question only for the owner's one step |
+| CEO: the owner's session, co-CEO with the owner | opens at the vendor's top model (Claude: Opus; Codex: GPT-6.2 Sol or GPT-6.2 Astra; Gemini: Gemini 4 Neon), low; may drop to a mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon) once its CTO is live | `bigbang ledger start cto <name> <id>`, then one CTO with `cto:` at the top model; reviews each QA delivery against the burndown; owner-safe approvals; the only role that asks the owner for anything | a brief to the owner, and a question only for the owner's one step |
 | CTO | the top model, medium | steps 1–3 and 7–9; writes the red test of step 4; starts every goldfish; QA on each delivery | a QA delivery to the CEO: `bigbang brief`, test results, the receipt walk, screenshots attached |
-| Mini genius, fresh domain expert per ticket | design and code: the vendor's mid model (Claude: Sonnet; Gemini: Gemini 4 Carbon); boilerplate and CLI chores only: the small model (Claude: Haiku; Gemini: Gemini 3.8 Flash); low | step 4's `TODO(<id>)` skeleton against the CTO's red test, and steps 5–6 | a report to its CTO: sha, test result, receipt path, blockers |
+| Mini genius, fresh domain expert per ticket | design and code: the vendor's mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon); boilerplate and CLI chores only: the small model (Claude: Haiku; Codex: GPT-6 Luna; Gemini: Gemini 3.8 Flash); low | step 4's `TODO(<id>)` skeleton against the CTO's red test, and steps 5–6 | a report to its CTO: sha, test result, receipt path, blockers |
 
 - Relative models: a host starts sessions at the same model and effort or lower. So the CEO starts the CTO
   before it drops a model, and goldfish stay under the CTO: only the CTO starts them, and they report to it.
@@ -187,7 +187,7 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   worktree (`git worktree add .worktrees/<branch> -b <branch> <base>`), and `bigbang` fails while it is off
   `base`. Read by line range, never `cat` a whole file to find one line. One command per call, so a refused
   hook names the step. QA uses raw evidence (the HAR, frames, the test's own output), never a report about it.
-- Worktree graph: one writer per worktree, any vendor. The main checkout holds the CEO and CTO and stays on
+- Worktree graph: one writer per worktree, any vendor. The rules: [worktrees](worktrees.md). The main checkout holds the CEO and CTO and stays on
   `base`. Each writing session (a goldfish, a Codex run, a parallel agent) starts from its own worktree and
   registers there. `bigbang ledger graph` prints role, ticket, worktree and branch for every live session.
   The CEO reads it before each brief, and a writer missing from it is stopped.

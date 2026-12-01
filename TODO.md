@@ -5,7 +5,7 @@ The refactor's test spec. Each line is one test that must hold on `lab-v2`: `ent
 never says so itself. Steer by chat; edits land with `Owner-Approved: <owner>`.
 
 ## Epic: REF-0 · the refactored context holds its own tests · benchmark: every line below has a green tagged test
-Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15, REF-16, REF-17, REF-18
+Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15, REF-16, REF-17, REF-18, REF-19, REF-20
 - REF-1 · entry: `python3 skills/suite/determdinistic/context.py` on this repo · visible: `ok`, every indexed file reached from `AGENTS.md` within `[context] depth`
 - REF-2 · entry: the context test on a fixture with a link to a missing file or a missing heading · visible: a FAIL naming the file, line and target
 - REF-3 · entry: the context test on a fixture with an indexed file no link reaches · visible: a FAIL naming the file as unreached
@@ -24,3 +24,5 @@ Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, RE
 - REF-16 · entry: the context test with `[context] cover = true` on an indexed file that declares no leading word · visible: a FAIL naming the file
 - REF-17 · entry: `python3 determdinistic.py index` on an `instinct.md` entry citing a missing `R` or evidence path, or on `requirements.md` whose earlier words changed · visible: a FAIL naming the entry, or the append-only breach
 - REF-18 · entry: `python3 determdinistic.py index` with `[context] trace = true` on a ticket that cites no `R` · visible: a FAIL naming the ticket and its line
+- REF-19 · entry: the vendor role-table test on `vendors.toml` and `skills/suite/shots.md` · visible: a FAIL naming a vendor tier whose name is missing from the role table
+- REF-20 · entry: `python3 determdinistic.py index` on a `vendors/<vendor>.md` with a wrong header or a malformed `verified` date · visible: a FAIL naming the file and the row; rows with no endpoint or date print as notes

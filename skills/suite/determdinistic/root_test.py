@@ -95,6 +95,17 @@ class RootCliTests(unittest.TestCase):
         path.write_text(path.read_text().replace("> one", "> ONE"))
         self.assertIn("verbatim words changed; the page is append-only", self.run_cli("index").stdout)
 
+    def test_REF_20_vendor_index_keeps_its_header_and_dates(self):
+        head = "model,version,doc,endpoint,coaching,verified"
+        self.write("vendors/openai.md", f"# OpenAI\n\n```csv\n{head}\nm,1,doc,cmd,say,2026-12-01\nn,1,doc,,say,\n```\n")
+        self.write("vendors/bad.md", "# Bad\n\n```csv\nmodel,doc\nm,x\n```\n")
+        self.write("vendors/date.md", f"# Date\n\n```csv\n{head}\nm,1,doc,cmd,say,yesterday\n```\n")
+        out = self.run_cli("index").stdout
+        self.assertIn("vendors/bad.md: csv header is model,doc", out)
+        self.assertIn("vendors/date.md: row m has verified 'yesterday', not a date", out)
+        self.assertNotIn("vendors/openai.md: csv", out)
+        self.assertIn("note: vendors/openai.md: 1 row(s) declared, not verified", out)
+
     def test_json_verdict_and_an_unknown_gate(self):
         data = json.loads(self.run_cli("--json").stdout)
         self.assertTrue(data["ok"])

@@ -8,13 +8,16 @@ Three gates, all by default, over what `guardrail.toml` indexes:
     index    the index tree from AGENTS.md (links, depth, leading words, line caps: skill context.py) and the roadmap's
              tickets: unique ids, `entry:` and `visible:` on each, every linked id indexed; the owner's words
              (`requirements.md`) only grow, every grounded-instinct entry cites an existing `R` and evidence path,
-             and with `[context] trace = true` every ticket cites an `R`
+             and with `[context] trace = true` every ticket cites an `R`; every `vendors/<vendor>.md` keeps the
+             declared header and ISO `verified` dates (rows without one print as notes: declared, not evidence)
     hygiene  Markdown fields in the `[context] hygiene` globs (default: the roadmap) read cleanly: determdinistic audit
     prompts  every ```python fence parses, and a prompt-technique file (`[context] prompts` globs, default recipys.md)
              holds no JSON fence: structure is CSV
 """
 import argparse
 import ast
+import csv
+import io
 import importlib.util
 import json
 import re
@@ -28,6 +31,7 @@ GATES = ("index", "hygiene", "prompts")
 IDS = r"[A-Z][A-Z0-9]*-[0-9]+"
 REQUIRED = ("entry", "visible")
 ENTRY = re.compile(r"^- (I\d+) · from: ([^·]*) · evidence: ([^·]*) · reading: ")
+VENDOR_HEADER = ["model", "version", "doc", "endpoint", "coaching", "verified"]
 FENCE = re.compile(r"^```(\w*)\s*\n(.*?)^```", re.M | re.S)
 
 
@@ -74,7 +78,7 @@ def index_gate(root, rail, cfg):
     for link in report["links"]:
         if link["to"] not in known and pattern.fullmatch(link["to"]):
             fails.append((f"{roadmap}:{link['line']}", f"{link['from']} {link['field']} names {link['to']}, which is not indexed"))
-    return fails + instinct_gate(root, rail, cfg, report)
+    return fails + instinct_gate(root, rail, cfg, report) + vendors_gate(root)[0]
 
 
 def instinct_gate(root, rail, cfg, roadmap_report):
@@ -103,6 +107,34 @@ def instinct_gate(root, rail, cfg, roadmap_report):
             if t["kind"] == "item" and not t.get("parent") and not t["fields"].get("req"):
                 fails.append((f"{t['file']}:{t['line']}", f"{t['id']} cites no R id (`req:`)"))
     return fails
+
+
+def vendors_gate(root):
+    """(fails, notes) for each vendors/<vendor>.md: the declared CSV header, ISO `verified` dates, unverified rows noted."""
+    fails, notes = [], []
+    for path in sorted((root / "vendors").glob("*.md")) if (root / "vendors").is_dir() else []:
+        if path.name == "README.md":
+            continue
+        rel = path.relative_to(root)
+        blocks = [m.group(2) for m in FENCE.finditer(path.read_text()) if m.group(1) == "csv"]
+        if not blocks:
+            fails.append((str(rel), "no csv block of models and docs"))
+            continue
+        rows = list(csv.reader(io.StringIO(blocks[0])))
+        if rows[0] != VENDOR_HEADER:
+            fails.append((str(rel), f"csv header is {','.join(rows[0])}, not {','.join(VENDOR_HEADER)}"))
+            continue
+        unverified = 0
+        for row in rows[1:]:
+            if len(row) != len(VENDOR_HEADER):
+                fails.append((str(rel), f"row {row[0] if row else '?'} has {len(row)} cells, header has {len(VENDOR_HEADER)}"))
+            elif row[5] and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", row[5]):
+                fails.append((str(rel), f"row {row[0]} has verified {row[5]!r}, not a date"))
+            elif not row[3] or not row[5]:
+                unverified += 1
+        if unverified:
+            notes.append(f"{rel}: {unverified} row(s) declared, not verified")
+    return fails, notes
 
 
 def run_git(root, *args):
@@ -168,6 +200,9 @@ def main(argv=None):
             for where, what in fails:
                 print(f"FAIL: {gate}: {where}: {what}")
             print(f"{'broken' if fails else 'ok'}: {gate}" + (f" · {len(fails)} problem(s)" if fails else ""))
+            if gate == "index":
+                for note in vendors_gate(Path(args.root).resolve())[1]:
+                    print(f"note: {note}")
     return 1 if broken else 0
 
 
