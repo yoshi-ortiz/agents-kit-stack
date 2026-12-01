@@ -1,0 +1,72 @@
+FFFFEF
+======================================================================
+ERROR: test_RAILS_24_codex_runner_retains_measured_rows_without_live_certification (skills.bigbang.modules_test.TankTests.test_RAILS_24_codex_runner_retains_measured_rows_without_live_certification)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/modules_test.py", line 854, in test_RAILS_24_codex_runner_retains_measured_rows_without_live_certification
+    card = T.run_suite(ctx, ["codex"], runner)
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/tokens.py", line 296, in run_suite
+    row = run_one(ctx.root, case, tank, rep, runner)
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/tokens.py", line 266, in run_one
+    binary, command, usage = ADAPTERS[tank]
+                             ~~~~~~~~^^^^^^
+KeyError: 'codex'
+
+======================================================================
+FAIL: test_RAILS_24_codex_command_requires_explicit_model_and_effort (skills.bigbang.modules_test.TankTests.test_RAILS_24_codex_command_requires_explicit_model_and_effort)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/modules_test.py", line 817, in test_RAILS_24_codex_command_requires_explicit_model_and_effort
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_RAILS_24_codex_cumulative_usage_preserves_subsets_without_double_count (skills.bigbang.modules_test.TankTests.test_RAILS_24_codex_cumulative_usage_preserves_subsets_without_double_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/modules_test.py", line 801, in test_RAILS_24_codex_cumulative_usage_preserves_subsets_without_double_count
+    self.assertEqual((row["input"], row["cache_read"], row["cache_write"], row["output"]),
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     (40, 130, 10, 14))
+                     ^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (70, 210, 10, 21) != (40, 130, 10, 14)
+
+First differing element 0:
+70
+40
+
+- (70, 210, 10, 21)
++ (40, 130, 10, 14)
+
+======================================================================
+FAIL: test_RAILS_24_codex_preflight_refuses_unconfigured_paid_calls (skills.bigbang.modules_test.TankTests.test_RAILS_24_codex_preflight_refuses_unconfigured_paid_calls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/modules_test.py", line 838, in test_RAILS_24_codex_preflight_refuses_unconfigured_paid_calls
+    with self.assertRaisesRegex(RuntimeError, "Codex"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_RAILS_24_codex_rejects_invalid_or_ambiguous_usage (skills.bigbang.modules_test.TankTests.test_RAILS_24_codex_rejects_invalid_or_ambiguous_usage)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/modules_test.py", line 812, in test_RAILS_24_codex_rejects_invalid_or_ambiguous_usage
+    self.assertTrue(T.codex_usage(stream)["error"], bad)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {}
+
+======================================================================
+FAIL: test_RAILS_24_failed_process_cannot_pass_from_a_correct_repository (skills.bigbang.modules_test.TankTests.test_RAILS_24_failed_process_cannot_pass_from_a_correct_repository)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/modules_test.py", line 830, in test_RAILS_24_failed_process_cannot_pass_from_a_correct_repository
+    self.assertFalse(row["pass"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 6 tests in 10.078s
+
+FAILED (failures=5, errors=1)

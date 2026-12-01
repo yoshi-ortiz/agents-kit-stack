@@ -1,0 +1,5 @@
+$ python3 -m unittest skills/suite/bigbang/modules_test.py -k RAILS_17 -v
+test_RAILS_17_receipt_kinds_name_their_evidence (skills.bigbang.modules_test.TicketTests.test_RAILS_17_receipt_kinds_name_their_evidence) ... ok
+Ran 1 test in 3.979s
+OK
+exit 0

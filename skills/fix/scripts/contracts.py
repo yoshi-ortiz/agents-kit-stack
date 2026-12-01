@@ -1,0 +1,260 @@
+"""contracts: every suite contract declared once. A contract is a rule, the check that enforces it and the breach
+a shot shows. A contract that a transcript can prove also has a detector, which fix pits runs, and a cost in input
+tokens when the transcript measures one.
+
+`context/contracts.md` holds the table this module renders: `python3 contracts.py --write <contracts.md>`.
+The role spec (model tier, effort, context cap, skills to load) is read from skills/suite/bigbang/vendors.toml.
+"""
+import re
+import sys
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+VENDORS = Path(__file__).absolute().parent.parent.parent / "suite" / "bigbang" / "vendors.toml"
+TABLE_HEAD = ["| Contract | Rule | Check | Breach |", "| --- | --- | --- | --- |"]
+
+
+def role_spec(path=VENDORS):
+    """(roles, tiers): roles from `[roles]`; tiers merged across vendors, {tier: [model substrings]}."""
+    data = tomllib.loads(Path(path).read_text())
+    tiers = {}
+    for entry in data.values():
+        if isinstance(entry, dict) and isinstance(entry.get("tiers"), dict):
+            for tier, names in entry["tiers"].items():
+                tiers.setdefault(tier, []).extend(n.lower() for n in names)
+    return data.get("roles", {}), tiers
+
+
+ROLES, TIERS = role_spec()
+
+
+def tier_of(model):
+    model = str(model).lower()
+    return next((t for t in ("small", "mid", "top") if any(n in model for n in TIERS.get(t, ()))), None)
+
+
+def within_cap(role, model, effort, effort_known=True, brief=""):
+    """True when `model` at `effort` sits at or under the role's tier. A tool that takes no effort
+    (`effort_known=False`, the Agent tool) passes the effort check; an unknown model fails."""
+    spec, tier = ROLES.get(role, {}), tier_of(model)
+    if tier == "small" and spec.get("small_for"):
+        return bool(re.search(spec["small_for"], brief, re.I))  # Haiku is for CLI chores, not design or code
+    order = ["small", "mid", "top"]
+    if tier is None or order.index(tier) > order.index(spec.get("tier", "top")):
+        return False
+    want = spec.get("effort")
+    return not want or effort == want or (not effort_known and not effort)
+
+
+def context_cap(role="cto"):
+    return int(ROLES.get(role, {}).get("context_cap", 250_000))
+
+
+@dataclass(frozen=True)
+class Contract:
+    name: str
+    rule: str
+    check: str
+    breach: str
+    detect: Callable[[dict, dict], list] | None = None  # (measure, settings) -> [(message, tokens or None)]
+
+    def row(self):
+        return f"| {self.name} | {self.rule} | {self.check} | {self.breach} |"
+
+
+def _k(n):
+    return f"{n / 1000:.1f}k" if n < 1e6 else f"{n / 1e6:.2f}M"
+
+
+def _goldfish_subagents(m, s):
+    g = m.get("goldfish") or {}
+    n = g.get("subagent", 0) - g.get("refused", 0)
+    return [(f"goldfish: {n} ran as subagents without a refused session start, so the owner can't see them · "
+             "fix: start each goldfish as a nested session (babysitter runbook)", None)] if n > 0 else []
+
+
+def _repeated(m, s):
+    return [(f"owner: asked twice: \"{q}\" · fix: ask once, park the ticket, take the next one (babysitter "
+             "\"Never block on the owner\")", None) for q in m.get("repeated", [])]
+
+
+def _gate_asks(m, s):
+    return [(f"safety gate: asked the owner for evidence the {gate} gate names: \"{q}\" · fix: run the smallest "
+             "non-destructive experiment that produces it (loop step 8)", None) for gate, q in m.get("gate_asks", [])]
+
+
+def _unsharp(m, s):
+    return [(f"brief: goldfish brief \"{b}\" is unsharpened, it needs `Raw evidence:` and `Outside check:` · "
+             "fix: sharpen every brief (babysitter runbook)", None) for b in m.get("unsharp", [])]
+
+
+def _peer_wakes(m, s):
+    peer = m.get("wakes", {}).get("peer", 0)
+    if peer <= m.get("deliveries", 0):
+        return []
+    return [(f"wake budget: {peer} peer wakes for {m.get('deliveries', 0)} deliveries · fix: one wake per "
+             "delivery; a supervisor changes runbooks instead of messaging a running role",
+             m.get("by_wake", {}).get("peer", 0))]
+
+
+def _built(m, s):
+    return [(f"ceo: did build work itself: `{c}` · fix: the CEO delegates; the CTO merges, commits and pushes "
+             "(bigbang SKILL \"Cold shot entry\")", None) for c in m.get("built", [])]
+
+
+def _unloaded(m, s):
+    return [(f"shot: `first: load {x}` was never loaded or passed down · fix: load it, and name it in each "
+             "brief", None) for x in m.get("unloaded", [])]
+
+
+def _unarmed(m, s):
+    return [(f"wake: the {m['role']} started a session and armed no wake · fix: ScheduleWakeup 1800s under "
+             "/loop (desktop) or SendMessage notify_when_idle (CLI), babysitter runbook", None)] if m.get("unarmed") else []
+
+
+def _serial(m, s):
+    swe = s.get("swe", 1)
+    if not m.get("serial") or swe <= 1:
+        return []
+    return [(f"goldfish: the cto started {m['serial']} with none running while [loop] swe allows {swe} · fix: "
+             "start up to swe goldfish at once on tickets whose files don't overlap (babysitter runbook)", None)]
+
+
+def _cards(m, s):
+    return [(f"card: the {m['role']} left a start card for the owner: \"{c}\" · fix: start it in the next turn "
+             "a goldfish report wakes; a card is never an owner ask (babysitter runbook)", None) for c in m.get("cards", [])]
+
+
+def _heavy(m, s):
+    goldfish = ROLES.get("goldfish", {})
+    want = f"{goldfish.get('tier', 'mid')} tier with effort {goldfish.get('effort', 'low')}"
+    return [(f"model: goldfish \"{h}\" runs above the cap · fix: the {want}; the small tier only for a CLI chore "
+             "(role spec in skills/suite/bigbang/vendors.toml; babysitter runbook)", None) for h in m.get("heavy", [])]
+
+
+def _services(m, s):
+    return [(f"background: `{c}` outlived two wakes, so it will wake this session when it dies · fix: run "
+             "services through the campus task runner, or stop the task before the turn ends (babysitter runbook)",
+             None) for c in m.get("services", [])]
+
+
+def _context(m, s):
+    cap = context_cap(m.get("role") or "cto")
+    calls = m.get("calls", [])
+    over = [c for c in calls if c > cap]
+    if not over or not m.get("capped_role"):
+        return []
+    return [(f"context: {len(over)} of {len(calls)} calls re-read over {cap // 1000}k tokens, "
+             f"{100 * sum(over) // sum(calls)}% of the input · fix: at {cap // 1000}k write the handoff "
+             "(state, open tickets, next step), end the turn, and let a fresh session continue (babysitter runbook)",
+             sum(c - cap for c in over))]
+
+
+def _derail(m, s):
+    before, now = s.get("previous_derail"), m.get("derail")
+    if before is None or now is None or now <= before:
+        return []
+    total = sum(m.get("calls", []))
+    return [(f"dementia: derail {round(100 * now)}% rose from {round(100 * before)}% in the previous {m.get('role') or 'unknown-role'} pits row, "
+             f"{m['unstated']} of {m['turns']} turns never named an epic or ticket id · fix: open every turn and "
+             "brief with the end state (the epic, the next ticket, its visible result); at the cap, hand off "
+             "(babysitter \"Dementia\")", int((now - before) * total))]
+
+
+def _unused_tools(m, s):
+    tools = s.get("tools") or {}
+    used = set(m.get("tools", {}))
+    idle = [f"mcp {x}" for x in tools.get("mcp", []) if not any(n.startswith(f"mcp__{x}__") for n in used)]
+    idle += [f"cli {x}" for x in tools.get("cli", []) if x not in m.get("commands", ())]
+    if not idle or not m.get("questions"):
+        return []
+    return [(f"owner: asked \"{m['questions'][0]}\" while declared {', '.join(idle)} never ran · fix: try the "
+             "campus's own tools first; ask the owner only what no tool can answer (babysitter \"Dementia\")", None)]
+
+
+def _earlier(m, s):
+    chain = m.get("earlier", [])
+    return [(f"cold shot: started a chain while {len(chain)} session(s) of an earlier chain stayed open "
+             f"({', '.join(x[:14] for x in chain[:4])}) · fix: archive the earlier chain once its worktrees are committed "
+             "(babysitter cold shot); each open one can wake and re-read its whole context", None)] if chain else []
+
+
+def _asks_up(m, s):
+    return [(f"owner: a subordinate asked the owner \"{a}\" · fix: proceed on reversible work, and send only "
+             "owner-only steps up in the report; never a wrap_up ask (babysitter \"Never block on the owner\")", None)
+            for a in m.get("asks_up", [])]
+
+
+CONTRACTS = [
+    Contract('Splendor', 'Every top-level path has a home, no live ticket leaves a TODO, every receipt has a capture, no drift, no worktree or branch left over once merged', '`test_RAILS_1_splendor_gate_fails_on_strays_leftovers_and_bare_receipts`, `test_tidy_fails_on_merged_worktrees_and_branches`', 'a checkout with stray files or a live ticket nobody can see'),
+    Contract('Agent context spec', '`AGENTS.md` names **Cyber Yoshi**; `GLOSSARY.md` defines each method word with an `_Avoid_` line and a **plain word**', '`test_agent_context_names_the_persona_and_plain_words`', 'a session loses the persona or hands slang to an end user'),
+    Contract('Pushback is logged', 'Each **pushback** leaves an **incident**, a **hallucination** if a false fact caused it, and a **ticket** for its rail', 'runbook: fix pits "Pushback"', 'the same pushback in two shots'),
+    Contract('Live means proven', 'A **ticket** is live only when its tagged test is green on base and its **receipt** is committed', '`test_live_needs_a_committed_receipt`', 'a brief calls a ticket done from a report'),
+    Contract('Deterministic spend', 'Token numbers in a **brief** come from the **pits** ledger, never an estimate', '`test_brief_links_receipts_and_status_shots`', 'a brief states tokens with no `spend:` line'),
+    Contract('Owner stars', "`bigbang brief` prints `splendor: <mean>/5` from the owner's `receipts/<id>/stars.json`; a rating by anyone else is ignored and listed", '`test_RAILS_8_brief_prints_owner_stars`', 'an agent grading its own delivery'),
+    Contract('Spend budget', 'A campus `[budget]` stops dispatch when input per live ticket passes `per_live_ticket` or the burndown stays flat for `flat_stop` input tokens', '`test_budget_gate_fails_over_per_ticket_and_flat_burndown`', 'a chain keeps spending while the burndown is flat'),
+    Contract('Cooked before served', 'A base commit that changes a skill, a runbook, a template or the glossary carries `Cold-Run: <path>` to a committed `evals/cold/` record with `verdict: pass`', '`test_RAILS_9_method_change_needs_a_passing_cold_run`', 'a runbook change lands with no cold session behind it'),
+    Contract('Measured waste', 'A runbook change is kept only if its **pits** numbers drop', '`test_pareto_splits_startup_from_growth_and_counts_wakes`', 'a change lands with no before and after'),
+    Contract('One contract list', 'Each contract is declared once in `skills/fix/scripts/contracts.py`; this table and the pits breaches come from it', '`test_contracts_table_is_rendered_from_the_declarations`', 'a rule edited in one file and stale in another'),
+    Contract('Codex transcript visibility', 'Response-item messages and tool calls feed Pits without counting injected context or duplicate user events as wakes', '`test_RAILS_22_codex_turns_tools_and_repeated_questions_are_visible`', 'measured Codex calls with zero owner turns and no tool results'),
+    Contract('No drift', 'Base commits during an **epic** name its **tickets**; a harness rollout carries `Bigbang-Rail: <suite sha>` instead', '`test_drift_counts_base_commits_that_burn_no_ticket`', '`drift:` above 0 while tickets are open'),
+    Contract('One writer per worktree', 'A **goldfish** writes from its own **worktree**; the main checkout stays on base', '`test_worktree_graph_one_writer_per_worktree`, `test_shared_checkout_stays_on_base_while_sessions_run`', 'two agents edit one checkout'),
+    Contract('Nested goldfish', 'Goldfish start as nested sessions the owner can see; a subagent only after a refused start', '`test_RAILS_6_goldfish_subagents_without_a_refused_start_fail`', 'goldfish missing from the session tree', _goldfish_subagents),
+    Contract('Progress never dropped', 'No worktree holds uncommitted work without a live session; `end` and `park` need a clean worktree', '`test_RAILS_7_worktree_progress_is_never_dropped`', 'a worktree left dirty after its session ended'),
+    Contract('Per-ticket locks', 'Goldfish run in parallel up to `[loop] swe`, never two on one **ticket**', '`test_goldfish_run_in_parallel_per_ticket_up_to_the_cap`', 'two sessions report the same ticket'),
+    Contract('Compare-and-swap landing', 'A branch lands only on the base tip it was tested on, never stacked', '`test_stacked_branch_and_stale_merge_fail`', 'a merge without the current base tip'),
+    Contract('Fixes travel', 'An unedited **runbook** follows its template on the next run; the LAB stamps its own runbooks too', '`test_unedited_runbooks_follow_the_template_and_edited_ones_stay`, `test_lab_runbooks_are_stamped_from_the_templates`', 'a project runs a stale protocol'),
+    Contract('Flow umbrellas', 'Every **runbook** sits under one **flow** and one eval skill', '`test_every_runbook_sits_under_one_flow_and_one_eval_skill`', 'a runbook nobody owns'),
+    Contract('Notes are facts', 'Project **notes** exist when named and never override a runbook', '`test_loop_notes_must_exist`', 'a notes file carries protocol'),
+    Contract('Headless, few browsers', 'Browser MCP servers run headless, at most `[devenv] browsers` at once', '`test_browser_mcp_gets_headless_and_browsers_are_capped`', 'windows pop up during a shot'),
+    Contract('Domains reach every agent', "A campus's domains compile once into each agent's MCP config; `bigbang brief` names each role's `first: load` skills and the domain skills", '`test_campus_projection_compiles_once_and_brief_names_role_loads`', 'a domain skill no session ever loads'),
+    Contract('Never block on the owner', 'Reversible work proceeds; only **owner steps** are asked, once, then parked', '`test_RAILS_2_same_owner_question_twice_fails`', 'the same question in two briefs', _repeated),
+    Contract('Gates ask for experiments', 'A blocked **safety gate** gets the smallest non-destructive experiment', '`test_RAILS_3_owner_asked_for_evidence_a_safety_gate_names_fails`', 'a request for evidence an experiment could produce', _gate_asks),
+    Contract('Sharpened briefs', "Every brief down the chain answers sharpen's four questions", '`test_RAILS_4_unsharpened_goldfish_brief_fails`', 'a brief with no raw evidence or outside check', _unsharp),
+    Contract('Wake budget', 'One **wake** per delivery; nobody messages a running role from outside the chain', '`test_RAILS_5_peer_wakes_above_deliveries_fail`', '`peer` wakes dominate a pits report', _peer_wakes),
+    Contract('CEO delegates', 'A CEO shot starts a CTO and never merges, commits or pushes itself', '`test_RAILS_12_ceo_doing_build_work_fails`', 'a CEO transcript with `git merge`', _built),
+    Contract('Shot loads its skills', 'Each `first: load /<skill>` that `bigbang brief` prints is loaded and named in every brief', '`test_RAILS_13_shot_first_load_ignored_fails`', 'a shot that never loads the printed skill', _unloaded),
+    Contract('Armed wake', 'A CEO or CTO that starts a session arms a wake before its turn ends', '`test_RAILS_14_chain_started_without_a_wake_fails`', 'a chain that stalls on a silent child', _unarmed),
+    Contract('Parallel goldfish', 'A CTO keeps up to `[loop] swe` goldfish running, subagent fallbacks included', '`test_RAILS_15_cto_running_goldfish_one_at_a_time_fails`', 'one goldfish per turn while swe allows more', _serial),
+    Contract('No owner cards', 'A refused start retries in the next turn a goldfish report wakes; no role proposes a card', '`test_RAILS_16_start_card_left_for_the_owner_fails`', 'the owner asked to click a card', _cards),
+    Contract('Receipts fit the work', "`journey.md` names `kind:` ui, cli, fix or upgrade, and the gate checks that kind's evidence; a ui receipt adds `layout.txt` from `skills/suite/bigbang/overlap.js` reading `overlaps: 0` at each width", '`test_RAILS_17_receipt_kinds_name_their_evidence`, `test_overlap_probe_finds_a_covered_time_and_a_spilled_detail`', 'a backend or bug ticket proved by a screenshot; a sidebar whose menu covers its time, passed by a screenshot'),
+    Contract('Cheap goldfish', 'Goldfish run at the role spec tier: the mid tier with effort low; the small tier only for CLI chores', '`test_RAILS_18_goldfish_above_sonnet_low_fails`', 'an Opus or high-effort goldfish', _heavy),
+    Contract('Progress is visible', 'Child tickets under an epic ticket count in the burndown; an id outside `[ids] pattern` fails', '`test_RAILS_19_child_tickets_count_and_hidden_ids_fail`', '`live 0/4` while children ship'),
+    Contract('One chain, no zombie services', 'A cold CEO shot archives the earlier chain; services run under the campus task runner', '`test_RAILS_20_background_service_outliving_two_wakes_fails`', 'a day-old chain wakes when its tunnel dies', _services),
+    Contract('Cold shot archives the old chain', 'A CEO that starts a chain while a listing shows sessions of an earlier chain archives them', '`test_cold_shot_leaving_the_earlier_chain_open_fails`', 'the old CTO wakes beside the new one', _earlier),
+    Contract('The tank is context', "A CTO or goldfish hands off to a fresh session at its role spec `context_cap` input tokens per call", '`test_RAILS_27_cto_context_past_the_cap_must_hand_off`', 'a CTO growing to 360k over 200 calls', _context),
+    Contract('End state restated', 'Each turn names the epic or a ticket id from the campus `ROADMAP.md`; the derail ratio (input after the first turn that skips it) may not rise above the previous pits row of the same role', '`test_RAILS_10_dropped_end_state_prints_derail_and_breaches_only_when_it_rises`', 'a CTO polishing a logger for 100 turns while the epic waits', _derail),
+    Contract('Tools before the owner', "A role asks the owner nothing while a tool the campus declares under `[tools]` never ran in that session; bigbang reports each declared tool installed or missing", '`test_RAILS_11_declared_tools_report_and_unused_tool_owner_question_fails`, `test_declared_tools_read_installed_or_missing`', 'the owner asked for a reading a declared CLI gives', _unused_tools),
+    Contract('Only the CEO asks the owner', 'A CTO or goldfish never sets an owner question; owner-only steps go up in its report', '`test_RAILS_21_subordinate_asking_the_owner_fails`', "the owner answers a CTO's box", _asks_up),
+]
+
+
+def breaches(m, settings=None):
+    """[(message, tokens or None)] the transcript proves, the measured costs first, largest first."""
+    found = [hit for c in CONTRACTS if c.detect for hit in c.detect(m, settings or {})]
+    return sorted(found, key=lambda hit: -(hit[1] or -1))
+
+
+def line(message, tokens):
+    return message + (f" · cost {_k(tokens)} input" if tokens else "")
+
+
+def table():
+    return "\n".join(TABLE_HEAD + [c.row() for c in CONTRACTS])
+
+
+def write(path):
+    """Replace the table in `path` (from its header row to the first non-table line) with the rendered one."""
+    lines = Path(path).read_text().split("\n")
+    start = lines.index(TABLE_HEAD[0])
+    end = next(i for i in range(start, len(lines)) if not lines[i].startswith("|"))
+    Path(path).write_text("\n".join(lines[:start] + [table()] + lines[end:]))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--write"] and len(sys.argv) == 3:
+        write(sys.argv[2])
+    else:
+        print(table())

@@ -1,0 +1,30 @@
+python3 -m unittest skills.fix.scripts.pits_test -k _RAILS_23_
+Ran 2 tests: OK
+python3 -m unittest skills.fix.scripts.pits_test
+Ran 27 tests: OK
+
+Configured suite: 137 tests, 3 skipped, 1 error in test_overlap_probe_finds_a_covered_time_and_a_spilled_detail: browser output lacked <pre id="out">. The suite ran before the final small wait-result adjustment; pits was rerun after it.
+
+Follow-up: python3 -m unittest skills.fix.scripts.pits_test -k _RAILS_23_
+Ran 4 tests: OK
+python3 -m unittest skills.fix.scripts.pits_test
+Ran 29 tests: OK
+Real rollout replay after follow-up: CEO 92 calls, owner 1 / child 3 / peer 8, 3 build violations; CTO 155 calls, child 2 / peer 7, 5 confirmed nested starts. No fresh paid run.
+
+Integration review: hosted peer chats are reported separately from native nested agents.
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 3.823s
+
+OK
+
+Existing real rollout replay (not a fresh cold run):
+{"thread": "01a22e20-efe5-7002-82ed-e7959963cea0", "role": "ceo", "calls": 92, "wakes": {"owner": 1, "peer": 8, "child": 3}, "goldfish": {"nested": 0, "hosted": 0, "subagent": 0, "refused": 0}, "build_violations": 3, "unarmed": false, "unsharpened": 0}
+{"thread": "01a22e36-fac8-7173-9c00-a714526cb8b2", "role": "cto", "calls": 155, "wakes": {"peer": 7, "child": 2}, "goldfish": {"nested": 0, "hosted": 5, "subagent": 0, "refused": 0}, "build_violations": 0, "unarmed": false, "unsharpened": 6}
+
+Final trust-boundary regression: tool-returned document text cannot impersonate a host-delivered role or wake.
+................................
+----------------------------------------------------------------------
+Ran 32 tests in 4.020s
+
+OK

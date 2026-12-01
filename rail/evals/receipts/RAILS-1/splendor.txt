@@ -1,0 +1,6 @@
+$ bigbang --only splendor   # this repo
+splendor: 4/4 checks hold
+
+$ touch scratch.txt && bigbang --only splendor
+splendor: 3/4 checks hold · homes broken
+FAIL: splendor: homes: untracked paths nobody homed: scratch.txt · fix: commit each where it belongs, or ignore it in .gitignore

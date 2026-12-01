@@ -1,0 +1,2 @@
+$ python3 skills/fix/scripts/pits.py <homelab CEO shot da03ebef>.jsonl
+FAIL: pits: shot: `first: load /ponytail:ponytail` was never loaded or passed down · fix: load it, and name it in each brief

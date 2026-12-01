@@ -1,0 +1,26 @@
+file,window,word,kind
+AGENTS.md,head:4,LAB,pretrained
+AGENTS.md,head:4,waste,term
+AGENTS.md,head:4,Goliath,term
+AGENTS.md,head:4,receipt,term
+AGENTS.md,head:4,kaizen,term
+SPEC.md,head:4,campus,term
+skills/suite/babysitter.md,head:4,waste,term
+skills/suite/babysitter.md,head:4,Goliath,term
+skills/suite/babysitter.md,head:4,splendor,term
+skills/sketch/SKILL.md,description,frontier,term
+skills/sketch/SKILL.md,description,Goliath,term
+skills/sketch/SKILL.md,description,domain index,term
+skills/build/SKILL.md,description,ticket,term
+skills/build/SKILL.md,description,receipt,term
+skills/build/SKILL.md,description,goldfish,term
+skills/ship/SKILL.md,description,live,term
+skills/ship/SKILL.md,description,Pareto walk,term
+skills/check/SKILL.md,description,waste,term
+skills/check/SKILL.md,description,kaizen,term
+skills/check/SKILL.md,description,frontier,term
+skills/fix/SKILL.md,description,pit crew,pretrained
+skills/fix/SKILL.md,description,dementia,term
+skills/kit/SKILL.md,description,catalog,pretrained
+skills/determdinistic/SKILL.md,description,many-to-many,pretrained
+skills/suite/recipys.md,head:4,method,term

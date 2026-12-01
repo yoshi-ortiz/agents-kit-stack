@@ -1,0 +1,2 @@
+$ python3 skills/fix/scripts/pits.py <homelab CEO shot da03ebef>.jsonl
+FAIL: pits: wake: the ceo started a session and armed no wake · fix: ScheduleWakeup 1200s under /loop (desktop) or SendMessage notify_when_idle (CLI), babysitter runbook

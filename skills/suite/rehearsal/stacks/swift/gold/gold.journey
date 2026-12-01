@@ -1,0 +1,11 @@
+# Renders every swift gold example at its shipping size. Run with --appearance dark too.
+stage gold.settings 520x272
+shot settings
+stage gold.list 640x300
+shot list
+stage gold.empty 520x320
+shot empty
+stage gold.panel 320x172
+shot panel
+stage gold.confirm 360x196
+shot confirm

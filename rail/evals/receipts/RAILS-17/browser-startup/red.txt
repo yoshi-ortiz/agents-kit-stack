@@ -1,0 +1,19 @@
+.......................................................................E.........
+======================================================================
+ERROR: test_overlap_probe_finds_a_covered_time_and_a_spilled_detail (skills.bigbang.modules_test.TicketTests.test_overlap_probe_finds_a_covered_time_and_a_spilled_detail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/modules_test.py", line 397, in test_overlap_probe_finds_a_covered_time_and_a_spilled_detail
+    broken = run(".menu{position:absolute;right:0;width:40px}.detail{position:absolute;top:20px;height:30px}")
+  File "/private/tmp/cyber-codex-integration/skills/suite/bigbang/modules_test.py", line 396, in run
+    return H.unescape(re.search(r'<pre id="out">(.*?)</pre>', dom, re.S).group(1))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'group'
+
+----------------------------------------------------------------------
+Ran 81 tests in 68.897s
+
+FAILED (errors=1)
+
+FAIL: 1 problem(s)
+  - PACK.md:144 module:goals belongs under # Context compass; domains name stacks

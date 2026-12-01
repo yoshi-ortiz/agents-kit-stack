@@ -1,0 +1,13 @@
+[project]
+stack = "swift"
+
+[build]
+command = "mkdir -p build && xcrun swiftc -D FLOW_STAGE -o build/SwiftMin Sources/*.swift"
+
+[journey]
+command = "build/SwiftMin"
+
+[tokens]
+source = ".flow/tokens.json"
+swift = "Sources/FlowTokens.swift"
+css = ".flow/tokens.css"

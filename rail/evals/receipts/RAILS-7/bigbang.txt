@@ -1,0 +1,4 @@
+$ bigbang (loop rail) on homelab-infra
+FAIL: loop: unsaved work: stream_syncthing_media_devices has 3 uncommitted file(s) and no live session
+FAIL: loop: unsaved work: live-help-gif has 1 uncommitted file(s) and no live session
+FAIL: loop: unsaved work: mvp0a-harness has 4 uncommitted file(s) and no live session

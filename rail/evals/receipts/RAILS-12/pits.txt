@@ -1,0 +1,4 @@
+$ python3 skills/fix/scripts/pits.py <homelab CEO shot da03ebef>.jsonl
+FAIL: pits: ceo: did build work itself: `git merge --no-ff dev -m "Merge dev into fix/hot-dev-gate" 2>&1 | tail -3 && bas` · fix: the CEO delegates; the CTO merges, commits and pushes (bigbang SKILL "Cold shot entry")
+FAIL: pits: ceo: did build work itself: `git checkout -q dev && git merge --no-ff fix/hot-dev-gate -m "Merge fix/hot-dev-` · fix: the CEO delegates; the CTO merges, commits and pushes (bigbang SKILL "Cold shot entry")
+FAIL: pits: ceo: did build work itself: `cd /Users/bebote-pro/Development/homelab-infra-wt-roadmap && git merge --no-ff f` · fix: the CEO delegates; the CTO merges, commits and pushes (bigbang SKILL "Cold shot entry")

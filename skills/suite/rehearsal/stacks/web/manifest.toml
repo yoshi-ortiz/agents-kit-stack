@@ -1,0 +1,48 @@
+# Flow stack manifest: web (real web apps). Planned: no boilerplate yet.
+[stack]
+name = "web"
+platform = "web"
+
+[detect]
+files = ["package.json"]
+
+[capabilities]
+headless = true
+glass = false
+motion = true
+sandbox = false
+
+[tools.node]
+probe = "node --version"
+need = "required"
+for = ["playwright"]
+
+[tools.playwright]
+probe = "npx --no-install playwright --version"
+need = "required"
+for = ["stage", "film"]
+install = "npm i -D playwright && npx playwright install chromium webkit"
+
+[tools.safaridriver]
+probe = "safaridriver --version"
+need = "optional"
+for = ["manual Safari frames"]
+install = "Safari > Settings > Advanced > Show features for web developers, then Develop > Allow Remote Automation"
+
+[tools.python3]
+probe = "python3 --version"
+need = "required"
+for = ["flow.py"]
+
+[mcp.chrome-devtools]
+tools = ["chrome-devtools:take_screenshot", "chrome-devtools:take_snapshot", "chrome-devtools:emulate", "chrome-devtools:performance_start_trace"]
+register = "claude mcp add chrome-devtools -- npx chrome-devtools-mcp@latest --headless --no-usage-statistics"
+need = "optional"
+
+[mcp.figma]
+tools = ["figma:get_figma_data", "figma:download_figma_images"]
+register = "claude mcp add figma --env FRAMELINK_TELEMETRY=off -- npx -y figma-developer-mcp --figma-api-key=<personal access token> --stdio"
+need = "optional"
+
+[docs]
+order = ["WCAG 2.2 (w3.org/TR/WCAG22)", "the product's design system", "MDN", "context7"]

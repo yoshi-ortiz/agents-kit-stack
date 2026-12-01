@@ -1,0 +1,39 @@
+# Flow stack manifest: rust-accesskit. Planned: no boilerplate yet.
+[stack]
+name = "rust-accesskit"
+platform = "macos"
+
+[detect]
+files = ["Cargo.toml"]
+contains = "accesskit"
+
+[journey]
+command = "{app_binary}"
+
+[tree]
+format = "accesskit"
+
+[capabilities]
+headless = true
+glass = false
+motion = false
+sandbox = true
+
+[tools.cargo]
+probe = "cargo --version"
+need = "required"
+for = ["build"]
+install = "https://rustup.rs"
+
+[tools.rust-analyzer]
+probe = "rust-analyzer --version"
+need = "optional"
+for = ["diagnostics"]
+
+[tools.python3]
+probe = "python3 --version"
+need = "required"
+for = ["flow.py"]
+
+[docs]
+order = ["docs.rs for each crate", "rustup doc (local std docs)", "context7", "the target OS design guidance (Apple HIG, Windows design, GNOME HIG)"]

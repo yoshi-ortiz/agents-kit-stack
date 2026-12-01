@@ -1,0 +1,7 @@
+$ python3 ~/.agents/skills/fix/scripts/pits.py <homelab old CTO cto-mvp 67759ce2>.jsonl
+FAIL: pits: background: `bash cpu/capsule/hot-tunnel.sh` outlived two wakes, so it will wake this session when it dies · fix: run services through the campus task runner, or stop the task before the turn ends (babysitter runbook)
+FAIL: pits: background: `bash cpu/capsule/hot-tunnel.sh` outlived two wakes, so it will wake this session when it dies · fix: run services through the campus task runner, or stop the task before the turn ends (babysitter runbook)
+FAIL: pits: background: `ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:4100:127.0.0.1:141` outlived two wakes, so it will wake this session when it dies · fix: run services through the campus task runner, or stop the task before the turn ends (babysitter runbook)
+FAIL: pits: background: `ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -N -L 127.0.0.1:4100:192.168.1.` outlived two wakes, so it will wake this session when it dies · fix: run services through the campus task runner, or stop the task before the turn ends (babysitter runbook)
+FAIL: pits: background: `ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:4100:127.0.0.1:141` outlived two wakes, so it will wake this session when it dies · fix: run services through the campus task runner, or stop the task before the turn ends (babysitter runbook)
+exit 1

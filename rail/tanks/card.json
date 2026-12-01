@@ -1,0 +1,63 @@
+{
+  "cases": 1,
+  "complete": false,
+  "covers": "a92171aa6de752f38bcedbf38e57850220d139e5dab8304c345cd099d05ce597",
+  "execution_mode": "oracle-only",
+  "harness": "7bd203febf4bdded3886e3e2e3b0b1fb675281fe923ceb94fbf29b5df76da34b",
+  "partial": true,
+  "reps": 3,
+  "runs": [
+    {
+      "cache_read": 0,
+      "cache_write": 0,
+      "case": "gate-red-test",
+      "cost_usd": 0.0,
+      "detail": "",
+      "grade_exit_code": 0,
+      "input": 0,
+      "latency_ms": 40,
+      "model": "oracle",
+      "output": 0,
+      "pass": true,
+      "quota": false,
+      "rep": 0,
+      "tank": "oracle",
+      "turns": 0
+    }
+  ],
+  "stopped": "missing runs: claude-code, codex",
+  "tanks": {
+    "oracle": {
+      "by_case": {
+        "gate-red-test": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 0,
+          "output": 0,
+          "pass": 1,
+          "runs": 1
+        }
+      },
+      "cache_read": 0,
+      "cache_read_per_pass": 0,
+      "cache_write": 0,
+      "cost_usd": 0.0,
+      "efforts": [],
+      "input": 0,
+      "models": [
+        "oracle"
+      ],
+      "output": 0,
+      "pass_rate": 1.0,
+      "reasoning_output": 0,
+      "reps": 1,
+      "runs": 1,
+      "tokens_per_pass": 0,
+      "tokens_per_pass_spread": 0
+    }
+  },
+  "ts": "2026-12-01T08:51:58Z",
+  "unmeasured": {
+    "codex": "CLI runner integrated; no validated Codex usage in this card (not desktop/cold certification)"
+  }
+}

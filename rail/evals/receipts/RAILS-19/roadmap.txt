@@ -1,0 +1,4 @@
+$ burndown.Roadmap(<homelab ROADMAP.md>) with its [ids] pattern, then with the child ids added
+pattern MVP-[0-9]+[a-z]?: 4 tickets, 16 fails, first: ROADMAP.md:40: `MVP0a-1` does not match [ids] pattern `MVP-[0-9]+[a-z]?`
+pattern MVP-[0-9]+[a-z]?|MVP0a-[0-9]+: 20 tickets, 0 fails
+exit 0

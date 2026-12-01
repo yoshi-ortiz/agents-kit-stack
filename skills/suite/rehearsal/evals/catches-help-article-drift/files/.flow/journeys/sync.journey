@@ -1,0 +1,10 @@
+story S-901
+stage settings 420x200
+shot idle
+mark S-901.1
+press part:settings.sync
+expect Last synced 09:41
+shot synced
+mark S-901.2
+hold 2
+poster

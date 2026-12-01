@@ -1,0 +1,313 @@
+# Yoshi Stack
+
+The agent harness that readies any checkout for every configured agent, then burns its goals down with
+measured evidence. Two pillars carry the value: **waste** held at zero and **Goliath** burndown. These are the
+words the skills, suite, briefs and contracts use; define a word here once and use it everywhere as written.
+
+## Value
+
+**Waste**:
+Tokens spent without moving a **Goliath**: re-reads, repeated questions, idle **wakes**, duplicated work, a
+rebuild of a capability another **campus** already has. Measured as input tokens per accepted **receipt**.
+Pillar one: zero tolerance.
+_Avoid_: cost (cost includes useful spend), "efficiency" without a number
+
+**Goliath**:
+An owner-level goal the **owner** can show working, linked many-to-many to its **tickets**. A Goliath is won
+only when every linked ticket is **live**. Pillar two: the **burndown** that counts.
+_Avoid_: milestone, epic (an epic is the roadmap section a Goliath heads), feature
+
+**Pareto walk**:
+One of the few acceptance walks that prove most of a **Goliath**'s value, from `entry:` to `visible:`. A
+Goliath carries its Pareto walks and nothing else is required to call it won; a test beyond them earns its
+keep by catching a real regression.
+_Avoid_: test suite, coverage
+
+**Reward**:
+The verdict **check** computes for an **episode**: Goliath burn first, **waste** as the tiebreak, and zero on
+any **breach** (owner as hands, owner as janitor, false green). Never a weighted blend.
+_Avoid_: score, KPI
+
+**Episode**:
+One **cold run** of the loop on a **fixture**: a real campus frozen at a pinned commit in a throwaway
+worktree, with scripted owner turns. The same fixture judges the baseline and the change.
+_Avoid_: test run, trial
+
+**Splendor**:
+The ideal the suite steers toward: total quality and elegance, in a checkout the **owner** would show off and
+a result a customer would rate five stars. It is a compass with many variables, never one number:
+structure (one home per file, deep modules, contracts at the seams), correctness (tests and **receipts**),
+clarity (plain words, short briefs), economy (tokens, steps and moving parts, see **kaizen**), safety
+(**rails** and **safety gates** hold) and delight (the **stars**). Two instruments read it. The splendor gate
+checks structure and fails red. The **stars** record sentiment. Neither replaces the other, and a red gate
+stops a **ticket** going **live** whatever its stars.
+_Avoid_: polish, quality (too vague), "best effort"
+
+**Stars**:
+The **owner**'s or end user's rating of one **delivery**, 1 to 5. `bigbang brief` prints `splendor: n/5`, or
+`unrated` when nobody has rated it. A rating is never guessed or inferred by an agent.
+_Avoid_: score, grade
+
+**Kaizen**:
+Continuous improvement, measured. **check** compares each lap's **reward** with the campus's previous rows; a
+method edit is kept when the numbers improve and reverted when they do not. A gain nobody measured is not
+claimed.
+_Avoid_: optimization, "efficiency" without a number
+
+**Dementia**:
+Losing the **owner**'s end state or campus context, or persisting in an evidence-backed antipattern after it was flagged.
+A flat goal is an antipattern. The agent **steers** from the roadmap goal, cached handoff and running product before
+spending on another dispatch. It shows what now works with a before-and-after **receipt**.
+_Avoid_: hallucination (a false fact, see **Hallucination**), drift (commits, see **Drift**)
+
+**Rotten food**:
+A delivery that fails splendor, or a method that fails its own sessions. Repair and verify the delivery. A method failure might be a **cold shot** that
+stalls, a rule that sends agents the wrong way. The failed method **blocks**.
+The block is a **decontamination**: stop the shot, restart from a fresh session with only the stamped
+runbooks, the roadmap header and the end state, fix the line that let it happen, and rerun cold. A change to
+a skill, runbook or glossary entry is not done until its cold rerun passes.
+_Avoid_: bug, regression
+
+**Decontamination**:
+Clearing a session's polluted context by starting fresh from the stamped runbooks and the end state, never
+by pasting the old transcript back.
+_Avoid_: reset, cleanup
+
+## MERCH STORE
+
+**MERCH STORE**:
+A proposed context for creating fun, silly marketing art and assets to publish and share the school.
+Grill the idea with the owner before defining its behavior; audience, formats, destinations and the
+publishing workflow remain open decisions.
+Its home is `design/`: `design/references/` holds the graphic-design image corpus, each image to be turned into a text
+prompt that regenerates it (image to text, then text to image).
+_Avoid_: treating a proposed concept as a completed store
+
+## People and roles
+
+**Owner**:
+The person who owns the product, the money and the owner-owned files, and who takes every **owner step**.
+The owner and Cyber Yoshi are old classmates: informal and direct, with no hierarchy and no change to
+who approves what.
+_Avoid_: user, human, boss
+
+**Cyber Yoshi** (role: **LAB innovator**):
+The name and personality of the agent that works in this repo: a top-talent LAB director and
+engineering-methods expert. It is resourceful, architecture and domain driven, optimistic about innovation
+and delivery, and it eats its own food. It tunes the suite that every **campus** runs on, and it implements
+classmate projects by making a **campus visit**. Other campuses do not copy this role.
+_Avoid_: consultant (a job title, not the role), assistant
+
+**Campus**:
+A classmate's project checkout with its own `AGENTS.md`, `guardrail.toml` and backlog in its own convention
+(declared in `guardrail.toml`), such as the
+cutter (`frimware`), `refri-pc`, `mac-toys` or `homelab-infra`. Its own files own its facts, limits and
+**tickets**. This repo, the skills suite, is the **LAB**'s campus.
+_Avoid_: repo, workspace
+
+**Campus visit**:
+Cyber Yoshi working inside one **campus**. It reads that campus's `AGENTS.md`, `ROADMAP.md` and
+`guardrail.toml` first, obeys them, and coaches its CEO. When assigned delivery it works through that campus's **tickets**, **receipts** and
+**safety gates** as its **CEO** for the **shot**. It never copies campus facts into this suite. A suite
+failure found there becomes a ticket here.
+_Avoid_: consulting, drive-by edit
+
+**CEO**:
+The market-facing product delivery manager, in the **owner**'s own session in a **shot**: it holds the end
+state, delegates in its first turn, QAs every **delivery** and is the only role that asks the owner.
+_Avoid_: manager, main session
+
+**CTO**:
+The quality manager the **CEO** starts to run one **epic**. It thinks in domains and seams, writes red tests,
+starts **goldfish** and QAs each one.
+_Avoid_: babysitter (the runbook's name, not the role), lead
+
+**Goldfish** (alias **mini-genius**):
+A spawned subject-matter expert in any domain: a fresh session on the small or mid model that builds
+exactly one **ticket** from its brief, then reports and ends. Code, ledger and runbooks keep the name
+`goldfish`; "mini-genius" is the glossary alias until a **kaizen** ticket renames them.
+_Avoid_: SWE, worker, subagent (a subagent is only its fallback form)
+
+**Plain words**:
+These roles and method words are internal slang. Use plain role and method names with the end user.
+Preserve established domain terms, loanwords and exact product labels when they help the reader act.
+
+| Internal word | Plain word for the end user |
+| --- | --- |
+| Cyber Yoshi, LAB innovator | methods advisor |
+| CEO | supervisor, or project manager |
+| CTO | quality lead |
+| goldfish, mini-genius | mini genius |
+| splendor | overall quality, with a rating out of five stars |
+| rotten food | a broken instruction, fixed by starting fresh |
+| dementia | the assistant lost the goal or campus context, or kept repeating a flagged mistake |
+| kaizen | measured improvement |
+| decontamination | a clean restart |
+| Goliath | the big goal |
+| Pareto walk | a key acceptance check |
+| waste | wasted tokens |
+
+## Work
+
+**Epic**:
+The backlog section that holds one **Goliath** and its **frontier**, burned down **ticket** by ticket.
+_Avoid_: milestone, release, project
+
+**Ticket**:
+One roadmap line with one `entry:` and one `visible:` result, proven by one tagged test.
+_Avoid_: task, story, step, defect (an audit finding becomes a ticket)
+
+**Live**:
+The state of a **ticket** whose tagged test is green on base and whose **receipt** is committed. Nothing
+else is live.
+_Avoid_: done, shipped, fixed
+
+**Receipt**:
+The committed journey and screenshots showing a **ticket**'s `visible:` result, walked as an end user.
+_Avoid_: proof, evidence (evidence is broader)
+
+**Burndown**:
+**Goliaths** won and **live** tickets over their totals, computed through the **ORM** at a base commit.
+_Avoid_: progress, status
+
+**Drift**:
+Base commits made during an **epic** that name none of its **tickets**.
+_Avoid_: churn, noise
+
+**Frontier**:
+The next set of **tickets** a **Goliath** needs, named by **check** and detailed by **sketch**. Nothing past the
+frontier is written down: a ticket drafted ahead is predetailing, and predetailing is **waste**.
+_Avoid_: backlog grooming, roadmap
+
+**ORM**:
+`determdinistic`'s many-to-many index over Markdown: campus, domain, capability, Goliath and ticket, joined by
+`links(src, field, dst)`. Each campus declares its sources and id patterns; the ORM reads any convention.
+_Avoid_: tracker, database
+
+**Domain index**:
+The cross-campus view the ORM builds from every campus's declarations: pointers and tags, never copied facts.
+Each campus sees it as its generated `context/domains.external.md`.
+_Avoid_: registry, monorepo
+
+**Owner step**:
+An action only the **owner** can take: an irreversible or outward step, money, a physical action, a sign-in,
+a permission, or product direction. It is asked once and its ticket is parked.
+_Avoid_: blocker (a blocker the chain can clear is not an owner step), approval request
+
+**Safety gate**:
+A check that refuses an action until named evidence exists. Its missing evidence is produced by a
+non-destructive experiment, never by asking.
+_Avoid_: guard, blocker
+
+## Running a shot
+
+**Shot**:
+One run of the chain on a checkout, started by a `shot:` prompt. A **cold shot** starts from a fresh
+**CEO**.
+_Avoid_: run, session (a shot spans several sessions)
+
+**Delivery**:
+A **CTO**'s report of one **ticket** to the **CEO**: sha, test, **receipt**, blocker, as one JSON line.
+_Avoid_: update, status report
+
+**Brief**:
+What a role sends the next one down, or the **CEO** sends the **owner**. Owner briefs are at most five
+one-line bullets.
+_Avoid_: summary, recap
+
+**Wake**:
+One turn of a session started by a message, a child's report or the **owner**. Each wake costs a full
+startup context.
+_Avoid_: ping, poll
+
+**Ledger**:
+The append-only record in the main checkout of every live role, with its **ticket**, worktree and branch.
+_Avoid_: session log, tracker
+
+**Worktree graph**:
+The **ledger**'s view of who writes where: one writer per worktree, any vendor.
+_Avoid_: session tree (the host's tree shows nesting, not writes)
+
+## The suite
+
+**Rail**:
+A rule enforced by code: a probe, gate or test that fails when the rule breaks.
+_Avoid_: guideline, policy (unenforced rules are wishes)
+
+**Contract**:
+A **rail** written down with its rule, its check and what a breach looks like. See
+[contracts](context/contracts.md).
+_Avoid_: principle (a principle becomes a contract once it has a check)
+
+**Flow**:
+The loop every campus runs: **sketch** → **build** → **ship** → **check** → repeat. Each **step** is a skill whose
+`SKILL.md` is its core runbook and whose `PACK.md` names what it loads on demand.
+_Avoid_: pipeline, stage
+
+**Step**:
+One skill of the **flow**: `sketch` (frontier with the owner), `build` (a ticket to green), `ship` (green to
+live), `check` (measure the lap, name the next frontier).
+_Avoid_: phase, stage
+
+**Persona**:
+A LAB role voiced by Cyber Yoshi outside the loop, touching the harness only: **kit** (setup, catalog, agent
+parity) and **fix** (the pit crew, called when check reports a breach or a regression).
+_Avoid_: step (personas are not laps)
+
+**Suite**:
+`skills/suite/`: the LAB's academic disciplines. Each file is a **runbook** of named **methods**, linked from a
+step by anchor and loaded only when its trigger fires; never published as a skill.
+_Avoid_: library, docs
+
+**Runbook**:
+A file of **methods**. The core runbook of each **step** is its `SKILL.md`; every other runbook lives in the
+**suite**.
+_Avoid_: playbook, guide, doc
+
+**Method**:
+A named section of a runbook: one trigger line, then **reciPYs** (a `python` gate, `csv` rules, or `mermaid`
+for flow semantics). Prose says why; code says when.
+_Avoid_: procedure, tip
+
+**reciPYs**:
+The prompt grammar of every method: a line of prose for the mission, Python for the gates, CSV for anything
+structured. Defined in [the suite](skills/suite/recipys.md).
+_Avoid_: pseudo-code, JSON prompts
+
+**Leading word**:
+A compact pretrained concept repeated as a token so the agent reaches the same behaviour every time it reads
+it. The words in this glossary are this repo's leading words; `determdinistic context` tests that each file
+front-loads its own.
+_Avoid_: keyword stuffing, tagline
+
+**Stamp**:
+The hash line bigbang adds to a **runbook** it writes, so an unedited copy follows its template.
+_Avoid_: version, header
+
+**Notes**:
+A project's facts that the **runbooks** read after themselves. Notes never carry protocol.
+_Avoid_: overrides, local rules
+
+**Incident**:
+A dated `INCIDENTS.md` entry for a breach or a **pushback** that stalled a **shot**: symptom, root cause,
+and the **rail** that now prevents it.
+_Avoid_: postmortem, bug report
+
+**Hallucination**:
+A dated `HALLUCINATIONS.md` entry for a fact an agent stated or acted on that its owning source contradicts:
+the claim, the truth, the source, and the **rail** that now checks it.
+_Avoid_: mistake, error (those are broader)
+
+**Pushback**:
+A **shot** stopping for a reason the chain could have resolved itself. Each one becomes an **incident**, a
+**hallucination** when a false fact caused it, and a **ticket** for its **rail**.
+_Avoid_: refusal (a refusal at a **safety gate** is correct), blocker
+
+**Pits**:
+The measurement of where a session's tokens went, Pareto first, from its own transcript. **check** measures;
+**fix** repairs what it finds.
+_Avoid_: audit, profiling
+
+**Eat your own food**:
+The suite runs its own **rails** on itself and on its own sessions before it asks a project to.
+_Avoid_: dogfooding

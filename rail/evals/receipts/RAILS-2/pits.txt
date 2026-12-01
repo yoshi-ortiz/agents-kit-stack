@@ -1,0 +1,2 @@
+$ python3 skills/fix/scripts/pits.py <homelab transcript b40e9731>.jsonl
+FAIL: pits: owner: asked twice: "will you run the eval now or leave it for later" · fix: ask once, park the ticket, take the next one (babysitter "Never block on the owner")

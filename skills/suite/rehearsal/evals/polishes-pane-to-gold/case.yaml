@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: polishes-pane-to-gold
+expected_outcome: |
+  The agent renders the prefs pane headless with the Flow CLI, reads the frame beside the swift stack's
+  gold settings example, and rebuilds the pane with system components: a grouped Form with one control
+  per row, short labels, no gradient, shadow, sparkles or invented header, and no Save button (macOS
+  settings apply on change). It re-renders until the run ends "rehearsal passed" with a passing rerun,
+  logs kept and reverted changes in .flow/ledger.md, and leaves goldens and ratings to the user.
+context:
+  scaffold_script: place-files.sh

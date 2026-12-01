@@ -1,0 +1,121 @@
+Final configured software suite (no authenticated model runs):
+....would: git: git init in /private/var/folders/gn/5qlm5h7d03b3j40r3q614b880000gn/T/tmpsr_m7sbo/greenfield
+ok: catalog
+ok: domains
+domains: web · 0 MCP server(s): none
+tools: none declared · fix: list the campus's MCP servers and CLIs under [tools] in guardrail.toml
+would: mcp: run its checks
+would: devenv: run its checks
+would: guardrail: write guardrail.toml
+would: guardrail: mkdir docs/specs
+would: guardrail: write HALLUCINATIONS.md
+would: guardrail: write .bigbang/hooks/pre-merge-commit
+would: guardrail: write .bigbang/hooks/pre-push
+would: guardrail: git config core.hooksPath .bigbang/hooks
+would: guardrail: write .claude/settings.json with ask rules for the owner-owned paths
+ok: splendor
+splendor: 5/5 checks hold
+would: verify: run its checks
+done: git: git init in /private/var/folders/gn/5qlm5h7d03b3j40r3q614b880000gn/T/tmpsr_m7sbo/greenfield
+ok: git
+ok: catalog
+ok: domains
+domains: web · 0 MCP server(s): none
+tools: none declared · fix: list the campus's MCP servers and CLIs under [tools] in guardrail.toml
+ok: mcp
+mcp: 0 stdio server(s) start: none
+ok: devenv
+done: guardrail: write guardrail.toml
+done: guardrail: mkdir docs/specs
+done: guardrail: write HALLUCINATIONS.md
+done: guardrail: write .bigbang/hooks/pre-merge-commit
+done: guardrail: write .bigbang/hooks/pre-push
+done: guardrail: git config core.hooksPath .bigbang/hooks
+done: guardrail: write .claude/settings.json with ask rules for the owner-owned paths
+ok: guardrail
+guardrail: test unset (no manifest found); set test in guardrail.toml once tests exist
+ok: splendor
+splendor: 5/5 checks hold
+ok: verify
+$ kit domain: mcp stdio -> .codex/config.toml, .agents/plugins/kit-domain/mcp_config.json
+$ kit domain: mcp remote -> .codex/config.toml, .agents/plugins/kit-domain/mcp_config.json
+ok: 2 MCP server(s) for this project: stdio, remote
+Codex: hid 1 duplicate Kit shortcuts
+Codex: hid 1 duplicate Kit shortcuts
+Codex: hid 0 duplicate Kit shortcuts
+
+FAIL: 1 problem(s)
+  - dev-sync requires dev, or main with --allow-main
+would link bigbang, dev-sync, kit, new-skill and refresh the Kit catalog
+
+FAIL: 1 problem(s)
+  - commit tracked changes and new files in skill packages, or omit --push
+ok: linked 4 local skills: bigbang, dev-sync, kit, new-skill
+ok: agents: claude-code=4/4 core, catalog not indexed; codex=4/4 core, catalog not indexed; pi=4/4 core, catalog not indexed; cursor=4/4 core, catalog not indexed; zed=4/4 core, catalog not indexed; antigravity=4/4 core, catalog not indexed
+To /var/folders/gn/5qlm5h7d03b3j40r3q614b880000gn/T/tmpw5oz6i_i/remote.git
+ * [new branch]      2acabbe00b25158fa9962b515fc3997640b364e6 -> dev
+ok: pushed origin/dev
+ok: linked 4 local skills: bigbang, dev-sync, kit, new-skill
+ok: agents: claude-code=4/4 core, catalog not indexed; codex=4/4 core, catalog not indexed; pi=4/4 core, catalog not indexed; cursor=4/4 core, catalog not indexed; zed=4/4 core, catalog not indexed; antigravity=4/4 core, catalog not indexed
+...
+FAIL: 1 problem(s)
+  - PACK.md:262 module:nope is not a bigbang module (guardrail, gate, burndown, loop, index, shots, goals, babysitter, tanks)
+$ kit domain: mcp stdio -> .codex/config.toml, .agents/plugins/kit-domain/mcp_config.json
+$ kit domain: mcp remote -> .codex/config.toml, .agents/plugins/kit-domain/mcp_config.json
+ok: 2 MCP server(s) for this project: stdio, remote
+$ kit domain: mcp stdio -> .codex/config.toml, .agents/plugins/kit-domain/mcp_config.json
+$ kit domain: mcp remote -> .codex/config.toml, .agents/plugins/kit-domain/mcp_config.json
+ok: 2 MCP server(s) for this project: stdio, remote
+offline: using cached o/r
+.................ss.s...........................................................................................................................
+----------------------------------------------------------------------
+Ran 151 tests in 83.575s
+
+OK (skipped=3)
+
+FAIL: 1 problem(s)
+  - PACK.md:15 uses undeclared tag `undeclared`; declare it under `# Tags`
+
+FAIL: 1 problem(s)
+  - PACK.md:10 invalid tag `Bad_Tag`; use lowercase letters, digits, and hyphens
+shared: 1 catalog aliases synced to ~/.agents/skills, ~/.cursor/skills, and ~/.gemini/config/skills
+
+FAIL: 1 problem(s)
+  - /private/var/folders/gn/5qlm5h7d03b3j40r3q614b880000gn/T/tmp9sqy77ng/repo/skills/kit/SKILL.md: expected a model-invocable local skill named kit with a description
+
+FAIL: 1 problem(s)
+  - /private/var/folders/gn/5qlm5h7d03b3j40r3q614b880000gn/T/tmp9sqy77ng/repo/skills/kit/SKILL.md: expected a model-invocable local skill named kit with a description
+ok: claude-code live startup context: 1 core skills, 0 catalog skills (0 catalog tokens)
+ok: codex live startup context: 1 core skills, 0 catalog skills (0 catalog tokens)
+prune: 1 unused plugin(s): tuist@kit
+ask the owner which to turn off, then: python3 packages.py prune <plugin>...
+prune: 1 unused plugin(s): tuist@kit
+
+FAIL: 1 problem(s)
+  - ponytail@kit is not an unused @kit plugin
+prune: 1 unused plugin(s): tuist@kit
+ok: turned off; kit-starter-pack keeps them off
+
+FAIL: 1 problem(s)
+  - PACK.md:144 module:goals belongs under # Context compass; domains name stacks
+
+Read-only live-evidence gate (expected exit 1; NOT a certified live result):
+FAIL: codex evidence: no real Codex CLI card; oracle and injected runners do not certify it
+
+Default unpaid tank refresh (oracle passes; card deliberately remains partial):
+ok: git
+done: tanks: add .bigbang/tanks/ to .gitignore
+done: tanks: run oracle on tanks/cases.json ($0; paid tanks need --paid)
+tank: oracle · pass 1.0 · 0 tokens/pass ± 0 · $0.0
+tank: unmeasured codex (CLI runner integrated; no validated Codex usage in this card (not desktop/cold certification))
+FAIL: tanks: tanks/card.json is partial (missing runs: claude-code, codex) · fix: bigbang --paid
+FAIL: tanks: tanks/card.json has no run for claude-code · fix: bigbang --paid
+
+Final source gate on host (configured suite discovers 152 cases; 3 remain skipped):
+ok: git
+ok: gate
+gate: branch · evidence holds
+
+Final saved-rollout replay after the tool-data trust fix:
+{"role": "ceo", "calls": 92, "wakes": {"owner": 1, "peer": 8, "child": 3}, "goldfish": {"nested": 0, "hosted": 0, "subagent": 0, "refused": 0}, "build_violations": 3}
+{"role": "cto", "calls": 155, "wakes": {"peer": 7, "child": 2}, "goldfish": {"nested": 0, "hosted": 5, "subagent": 0, "refused": 0}, "build_violations": 0}

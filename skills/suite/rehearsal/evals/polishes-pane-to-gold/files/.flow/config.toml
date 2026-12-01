@@ -1,0 +1,8 @@
+[project]
+stack = "swift"
+
+[build]
+command = "mkdir -p build && xcrun swiftc -D FLOW_STAGE -o build/SwiftMin Sources/*.swift"
+
+[journey]
+command = "build/SwiftMin"

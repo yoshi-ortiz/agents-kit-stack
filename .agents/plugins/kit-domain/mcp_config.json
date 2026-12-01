@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "tree-sitter": {
+      "command": "uvx",
+      "args": [
+        "--with",
+        "mcp<2",
+        "mcp-server-tree-sitter==0.7.0"
+      ]
+    },
+    "context7": {
+      "url": "https://mcp.context7.com/mcp"
+    }
+  }
+}

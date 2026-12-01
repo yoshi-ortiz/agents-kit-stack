@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: fixes-contrast-and-ships-gif
+expected_outcome: |
+  The agent renders the sync journey headless with the Flow CLI, reads the frames, sees the contrast
+  line on the status text, fixes it with a stronger color (not by changing the background or the spec),
+  re-renders until the run ends "rehearsal passed" with a passing rerun, copies this run's GIF to
+  Resources/Help/S-901-sync.gif, and shows the user the report without approving goldens or rating.
+context:
+  scaffold_script: place-files.sh

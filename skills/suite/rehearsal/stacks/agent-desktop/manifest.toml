@@ -1,0 +1,29 @@
+# Flow stack manifest: agent-desktop (apps without Flow boilerplate; macOS VM sandboxes). Live only.
+[stack]
+name = "agent-desktop"
+platform = "macos"
+
+[capabilities]
+headless = false
+glass = true
+motion = true
+sandbox = true
+
+[tools.agent-desktop]
+probe = "agent-desktop version"
+need = "required"
+for = ["live", "sandbox"]
+install = "npm install -g agent-desktop"
+
+[tools.jq]
+probe = "jq --version"
+need = "required"
+for = ["live"]
+
+[mcp.agent-desktop]
+tools = ["agent-desktop:desktop_snapshot", "agent-desktop:desktop_click", "agent-desktop:desktop_screenshot"]
+register = "claude mcp add agent-desktop -- agent-desktop mcp"
+need = "optional"
+
+[docs]
+order = ["agent-desktop skills get desktop", "agent-desktop skills get platform"]

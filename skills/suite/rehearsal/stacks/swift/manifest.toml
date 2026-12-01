@@ -1,0 +1,103 @@
+# Flow stack manifest: swift (SwiftUI and AppKit on macOS; iOS Simulator target planned).
+# A project's .flow/config.toml repeats any section here to fill or override it.
+
+[stack]
+name = "swift"
+platform = "macos"
+
+[detect]
+files = ["Package.swift", "*.xcodeproj", "*.xcworkspace"]
+
+[targets.macos]
+stage = "FlowStage: hidden borderless NSWindow, NSHostingView, cacheDisplay at 2x"
+[targets.ios-sim]
+stage = "planned: FlowStage on UIKit, launched by `xcrun simctl launch` with SIMCTL_CHILD_FLOW_* env"
+
+[build]
+command = "xcodebuild -scheme {scheme} -configuration Debug build"
+
+[journey]
+command = "{app_binary}"
+timeout = 300
+
+[tree]
+format = "accesskit"
+
+[help]
+export = "FlowStage.help, written to FLOW_OUT/help.json"
+
+[parts]
+attach = ".flowPart(\"{part}\")"
+
+[freeze]
+FLOW_NOW = "2026-01-01T09:41:00Z"
+LANG = "en_US.UTF-8"
+scale = "2x, fixed by FlowStage"
+appearance = "FLOW_APPEARANCE, forced on the stage window"
+data = "fixtures only, built in FlowSurfaces.swift"
+network = "none: surfaces take fixtures, never live data"
+
+[capabilities]
+headless = true
+glass = false
+motion = false
+sandbox = true
+
+[gate]
+inset = 8
+diff_max = 0.5
+
+[boilerplate]
+files = ["boilerplate/FlowStage.swift", "boilerplate/FlowSurfaces.swift"]
+
+[tools.swiftc]
+probe = "xcrun swiftc --version"
+need = "required"
+for = ["build"]
+install = "xcode-select --install"
+
+[tools.xcodebuild]
+probe = "xcodebuild -version"
+need = "optional"
+for = ["build", "ios-sim"]
+install = "install Xcode from the App Store, then: sudo xcode-select -s /Applications/Xcode.app"
+
+[tools.simctl]
+probe = "xcrun simctl list runtimes"
+need = "optional"
+for = ["ios-sim"]
+
+[tools.sourcekit-lsp]
+probe = "xcrun sourcekit-lsp --help"
+need = "optional"
+for = ["diagnostics"]
+
+[tools.accessibility]
+probe = "osascript -e 'tell application \"System Events\" to count processes'"
+need = "optional"
+for = ["live", "detached"]
+install = "grant Accessibility to this terminal: open 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'"
+
+[tools.python3]
+probe = "python3 --version"
+need = "required"
+for = ["flow.py"]
+
+[mcp.xcode]
+tools = ["xcode:BuildProject", "xcode:RenderPreview", "xcode:DocumentationSearch", "xcode:XcodeRefreshCodeIssuesInFile"]
+register = "claude mcp add xcode -- xcrun mcpbridge"
+need = "optional"
+
+[mcp.XcodeBuildMCP]
+tools = ["XcodeBuildMCP:build_run_macos", "XcodeBuildMCP:snapshot_ui"]
+register = "claude mcp add XcodeBuildMCP -- npx -y mobilebuildmcp@latest"
+stale_if = "xcodebuildmcp@"
+need = "optional"
+
+[mcp.agent-desktop]
+tools = ["agent-desktop:desktop_snapshot", "agent-desktop:desktop_click", "agent-desktop:desktop_screenshot"]
+register = "claude mcp add agent-desktop -- agent-desktop mcp"
+need = "optional"
+
+[docs]
+order = ["Apple HIG as Markdown: developer.apple.com/design/human-interface-guidelines/<page>.md", "xcode:DocumentationSearch", "Apple DocC JSON: developer.apple.com/tutorials/data/documentation/<path>.json", "context7"]

@@ -1,0 +1,5 @@
+$ python3 -m unittest skills/fix/scripts/pits_test.py -k RAILS_18 -v
+test_RAILS_18_goldfish_above_sonnet_low_fails (skills.fix.scripts.pits_test.PitsTests.test_RAILS_18_goldfish_above_sonnet_low_fails) ... ok
+Ran 1 test in 0.130s
+OK
+exit 0

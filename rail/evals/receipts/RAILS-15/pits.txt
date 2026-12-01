@@ -1,0 +1,5 @@
+$ python3 ~/.agents/skills/fix/scripts/pits.py <homelab CTO cto-mvp0 3b595b51>.jsonl   # in homelab-infra, [loop] swe = 3
+pits: woken by owner 3 turns 3.89M (12%), child 10 turns 18.95M (60%), peer 5 turns 8.38M (26%)
+pits: goldfish nested 5 · subagent 6 · refused starts 1
+FAIL: pits: goldfish: 5 ran as subagents without a refused session start, so the owner can't see them · fix: start each goldfish as a nested session (babysitter runbook)
+FAIL: pits: goldfish: the cto started 6 with none running while [loop] swe allows 3 · fix: start up to swe goldfish at once on tickets whose files don't overlap (babysitter runbook)

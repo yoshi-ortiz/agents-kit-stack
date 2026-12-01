@@ -1,0 +1,5 @@
+$ python3 ~/.agents/skills/fix/scripts/pits.py <homelab CTO d109f52f>.jsonl
+pits: d109f52f · 200 calls · input 45.87M · output 114.0k
+pits: pareto 1. conversation growth 45.87M (100%)
+FAIL: pits: context: 88 of 200 calls re-read over 250k tokens, 59% of the input · fix: at 250k write the handoff (state, open tickets, next step), end the turn, and let a fresh session continue (babysitter runbook)
+exit 1

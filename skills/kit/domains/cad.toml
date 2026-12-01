@@ -1,0 +1,9 @@
+name = "cad"
+kind = "code"
+summary = "CAD, cutter control, and technical CMYK printing (CMYK separation, ICC, custom dithering, and raw bitmaps to drivers)"
+names = ["cad", "cnc", "plotter", "cutter", "printcut", "technical-printing", "printing", "cmyk", "halftoning", "dithering", "icc", "raster"]
+requires = ["node>=22", "python3>=3.12"]
+
+[scaffold]
+check = "test -f Makefile || test -f package.json || test -f pyproject.toml"
+ignore = ["node_modules/", ".venv/", "dist/"]

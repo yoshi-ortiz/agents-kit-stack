@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "ask": [
+      "Edit(guardrail.toml)",
+      "Write(guardrail.toml)",
+      "Edit(HALLUCINATIONS.md)",
+      "Write(HALLUCINATIONS.md)",
+      "Edit(ROADMAP.md)",
+      "Edit(TODO.md)",
+      "Write(ROADMAP.md)",
+      "Write(TODO.md)",
+      "Edit(context/requirements.md)",
+      "Write(context/requirements.md)"
+    ]
+  }
+}

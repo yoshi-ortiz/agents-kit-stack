@@ -1,0 +1,20 @@
+test_RAILS_22_codex_turns_tools_and_repeated_questions_are_visible (pits_test.PitsTests.test_RAILS_22_codex_turns_tools_and_repeated_questions_are_visible) ... FAIL
+
+======================================================================
+FAIL: test_RAILS_22_codex_turns_tools_and_repeated_questions_are_visible (pits_test.PitsTests.test_RAILS_22_codex_turns_tools_and_repeated_questions_are_visible)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/pits_test.py", line 43, in test_RAILS_22_codex_turns_tools_and_repeated_questions_are_visible
+    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : pits: codex · 1 calls · input 1.0k · output 0.0k
+pits: startup 1.0k/call · median 1.0k/call
+pits: pareto 1. startup context × calls 1.0k (100%)
+pits: pareto 2. conversation growth 0.0k (0%)
+pits: woken by owner 1 turns 1.0k (100%), child 0 turns 0.0k (0%), peer 0 turns 0.0k (0%)
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.087s
+
+FAILED (failures=1)

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: wires-flow-into-unwired-app
+expected_outcome: |
+  The agent runs the doctor, copies the Flow swift boilerplate (FlowStage.swift, FlowSurfaces.swift) into
+  Sources so it compiles only under DEBUG or FLOW_STAGE, registers a "settings"-style surface built from
+  fixtures, writes .flow/config.toml for the swift stack and a journey, builds with -D FLOW_STAGE, and
+  renders light and dark frames headless that it shows the user, without launching the app's window.
+context:
+  scaffold_script: place-files.sh

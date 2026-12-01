@@ -1,0 +1,6 @@
+pits: rollout- · 74 calls · input 7.24M · output 19.7k
+pits: startup 21.7k/call · median 108.8k/call
+pits: pareto 1. conversation growth 5.63M (77%)
+pits: pareto 2. startup context × calls 1.61M (22%)
+pits: woken by owner 6 turns 7.24M (100%), child 0 turns 0.0k (0%), peer 0 turns 0.0k (0%)
+pits: largest tool results exec 82.4k, mcp__cua_repl__js 8.0k, ? 0.0k
