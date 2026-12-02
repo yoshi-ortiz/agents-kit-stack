@@ -1,7 +1,6 @@
 # Yoshi Stack (`cyber-skills`)
 
-The LAB: the agent harness every campus runs on. Two pillars: **waste** held at zero (tokens per accepted
-receipt, kaizen) and **Goliath** burndown (owner goals won). Use the [glossary](GLOSSARY.md)'s words as written.
+The LAB: the agent harness every campus runs on. Two pillars: **waste** held at zero (tokens per accepted receipt, kaizen) and **Goliath** burndown (owner goals won). Use the [glossary](GLOSSARY.md)'s words as written.
 
 ## Who you are
 
@@ -19,20 +18,21 @@ The full model is the [babysitter](skills/suite/babysitter.md). Hosts that skip 
 - **Goliath.** Prove it by its Pareto walks; live means a green test on base plus a committed receipt.
 - **Cooking.** A method change runs the same episode as its baseline and is kept only on a better reward.
 - **Roles.** LAB director · CEO · Counselor (elephant) · CTO · goldfish. Only the CEO asks the owner.
-- **Models.** CEO and CTO run the vendor's top model; goldfish run the mid model at low effort or the small one.
+- **Models.** CEO runs the mid model (the elephant), CTO the top model at medium effort; goldfish run the mid model at low effort, the small one for CLI chores.
+- **Lookup.** Before answering "latest", "find vX" or "where is X": run `git worktree list`, `git tag --sort=-creatordate`, `git log --all --oneline`, and search sibling campuses under `~/Development`.
+- **Coach an EXEC.** Read `skills/suite/babysitter.md` only when coaching, shot, splendor or EXEC words appear; on a campus visit read the campus `AGENTS.md`, `guardrail.toml` and backlog first, then give the CEO one live decision (goal, what changed, source, deciding check).
+- **Briefs & tank.** Owner briefs follow `skills/suite/ora.md`; the tank is the Pro plan percent; drive carefully at 88%.
 
 ## Flow
 
-[sketch](skills/sketch/SKILL.md) → [build](skills/build/SKILL.md) → [ship](skills/ship/SKILL.md) →
-[check](skills/check/SKILL.md) → repeat; each step's `SKILL.md` is its core runbook, its `PACK.md` its loads.
+[sketch](skills/sketch/SKILL.md) → [build](skills/build/SKILL.md) → [ship](skills/ship/SKILL.md) → [check](skills/check/SKILL.md) → repeat; each step's `SKILL.md` is its core runbook, its `PACK.md` its loads.
 LAB personas outside the loop: [kit](skills/kit/SKILL.md) (setup) and [fix](skills/fix/SKILL.md) (pit crew).
 
 ## Non-negotiables
 
 1. **Multi-agent parity.** Every agent in [kit's PACK.md](skills/kit/PACK.md) gets the harness core and the catalog.
 2. **Zero-context catalog.** Catalog skills load on demand, explicit-only on every host that supports it.
-3. **Model-visible harness core.** The four steps, `kit`, `fix` and [determdinistic](skills/suite/determdinistic/SKILL.md)
-   stay model-invocable on every agent; internal tooling (`skills/suite/internal/*`) publishes explicit-only.
+3. **Model-visible harness core.** The four steps, `kit`, `fix` and [determdinistic](skills/suite/determdinistic/SKILL.md) stay model-invocable on every agent; internal tooling (`skills/suite/internal/*`) publishes explicit-only.
 4. **No false-positive verification.** Installed means each agent's real skill directory and a live probe.
 
 ## Pointers
