@@ -489,7 +489,7 @@ def measure(path, response_ids=None, end_ids=None):
     total = sum(n for n, _ in turns)
     dementia = {} if end_ids is None else {
         "turns": len(turns), "unstated": sum(1 for _, said in turns if not said),
-        "derail": round(sum(n for n, _ in turns[skip + 1:]) / total, 3) if skip is not None and total else 0.0}
+        "derail": round(sum(n for n, said in turns[skip + 1:] if not said) / total, 3) if skip is not None and total else 0.0}
     ours = {listed[s] for s in mine if listed.get(s)} | mine  # this session and the chain it started
     grew = True
     while grew:
