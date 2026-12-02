@@ -141,8 +141,14 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   visible result without its screenshot is unfinished. Internal work, briefs between roles, commits and files stay in English; owner-facing messages follow the recorded owner language.
 - Executive briefs lead with the promised outcome and next move. Report risks plainly, with the evidence and recovery action. Let warmth follow naturally from the work.
 - Remote access: Remote Control makes the app refuse `start_session` on that session's turns ("the user is working
-  over Remote Control"). A chain session that must start sessions keeps it off, so its CTO and goldfish start as
-  sidebar rows. The owner turns it on for a session they follow from a phone.
+  over Remote Control"). Remote Control is on by default, so a chain session turns it off itself, first thing:
+  `set_remote_control` with `session_id: "self"` and it off, before any `start_session`. A CEO also starts its
+  CTO with it off and a CTO its goldfish, so every role shows as a nested sidebar row (cto-pc7-pc3 ran its
+  goldfish as hidden subagents on 2026-12-02 because nobody turned it off). The owner turns it on for a
+  session they follow from a phone; then the subagent fallback below applies and the brief says so.
+- The CEO stays on its campus: it reads and edits only the campus repo, its notes folder and the files the
+  shot names. The LAB's repo, notes and sessions are not its ground; a lab question goes to the owner as a
+  one-line owner step only when it is a product decision, never as a trip to the lab.
 - Keep enough model headroom to dispatch and verify delivery. When a CTO ends, parks or drifts, recover the
   goal and handoff and check the remaining budget before starting a replacement. Use the host-supported
   fallback below if a session start is refused.

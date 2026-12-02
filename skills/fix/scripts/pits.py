@@ -230,7 +230,7 @@ def measure(path, response_ids=None, end_ids=None):
     (a regex of the campus epic and ticket ids) it also measures which turns restate the end state."""
     seen, calls, wake, names = set(), [], "owner", {}
     wakes, by_wake, tools, results, output = Counter(), Counter(), Counter(), Counter(), 0
-    nested, hosted, subagent, refused, starts = 0, 0, 0, 0, set()
+    nested, hosted, subagent, refused, remote, starts = 0, 0, 0, 0, 0, set()
     duplicate_responses = 0
     asked, gates, gate_asks, unsharp, ledger_ends = {}, {}, [], [], 0
     role, built, loads, loaded, chain, armed, briefs, shots = None, [], set(), set(), 0, 0, "", set()
@@ -370,6 +370,7 @@ def measure(path, response_ids=None, end_ids=None):
                                 continue
                     if p.get("tool_use_id") in starts and any(r in json.dumps(body).lower() for r in REFUSED):
                         refused += 1
+                        remote += "remote control" in json.dumps(body).lower()
                     elif p.get("tool_use_id") in starts:
                         idle += ran > 0 and live == 0
                         live, ran = live + 1, ran + 1
@@ -510,7 +511,7 @@ def measure(path, response_ids=None, end_ids=None):
             "owner_briefs": n_briefs, "shown": shown, "owner_texts": [] if (role in ("cto", "goldfish") or sub) else owner_texts, "owner_asks": owner_asks if not (role in ("cto", "goldfish") or sub) else [],
             "serial": idle if role == "cto" else 0, "cards": cards, "heavy": heavy, "asks_up": asks_up if sub or role in ("cto", "goldfish") else [],
             "services": (services + [c for c, at in tasks.values() if sum(wakes.values()) - at >= 2]) if role else [],
-            "goldfish": {"nested": nested, "hosted": hosted, "subagent": subagent, "refused": refused}}
+            "goldfish": {"nested": nested, "hosted": hosted, "subagent": subagent, "refused": refused, "remote": remote}}
 
 
 def report(name, m):
