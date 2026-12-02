@@ -737,5 +737,54 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(railgate.brief({"cwd": tmp + "/none", "tool_input": {"recap": en}}, err=io.StringIO()), 0)
 
 
+class DeliveryTests(unittest.TestCase):
+    def load(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("delivery", ROOT / "fix/scripts/delivery.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def chain(self, ceo, cto, fish, fish_state="unread"):
+        return [
+            {"sessionId": "ceo", "name": "ceo", "state": "idle", "isRunning": False, "lastActivityAt": ceo},
+            {"sessionId": "cto", "name": "cto", "state": "idle", "isRunning": False, "startedBy": "ceo", "lastActivityAt": cto},
+            {"sessionId": "fish", "name": "fish", "state": fish_state, "isRunning": False, "startedBy": "cto", "lastActivityAt": fish},
+        ]
+
+    def test_delivery_to_an_idle_receiver_is_flagged_until_it_wakes(self):
+        delivery, now = self.load(), self.load().when("2026-12-02T05:54:00Z")
+        sessions = self.chain("2026-12-02T05:45:00Z", "2026-12-02T05:41:00Z", "2026-12-02T05:41:30Z")
+        hops = delivery.stale_hops(sessions, now)
+        self.assertEqual([(h["child"], h["receiver"]) for h in hops], [("fish", "cto")])
+        self.assertIn("read it, QA it", hops[0]["wake"])
+        woke = self.chain("2026-12-02T05:45:00Z", "2026-12-02T05:50:00Z", "2026-12-02T05:41:30Z")
+        self.assertEqual(delivery.stale_hops(woke, now), [])
+
+    def test_delivery_waits_out_the_grace_and_never_flags_a_running_receiver(self):
+        delivery = self.load()
+        sessions = self.chain("2026-12-02T05:45:00Z", "2026-12-02T05:41:00Z", "2026-12-02T05:50:00Z")
+        self.assertEqual(delivery.stale_hops(sessions, delivery.when("2026-12-02T05:53:00Z")), [])
+        self.assertEqual(len(delivery.stale_hops(sessions, delivery.when("2026-12-02T05:55:00Z"))), 1)
+        sessions[1]["state"] = "working"
+        self.assertEqual(delivery.stale_hops(sessions, delivery.when("2026-12-02T06:30:00Z")), [])
+        sessions[1]["state"], sessions[2]["isArchived"] = "idle", True
+        self.assertEqual(delivery.stale_hops(sessions, delivery.when("2026-12-02T06:30:00Z")), [])
+
+    def test_delivery_cli_exits_one_and_names_the_receiver_to_wake(self):
+        import io
+        delivery = self.load()
+        sessions = self.chain("2026-12-02T05:45:00Z", "2026-12-02T05:41:00Z", "2026-12-02T05:41:30Z")
+        lines = []
+        code = delivery.main(["--now", "2026-12-02T05:54:00Z"], stdin=io.StringIO(json.dumps(sessions)), out=lines.append)
+        self.assertEqual((code, len(lines)), (1, 1))
+        self.assertIn("SendMessage cto:", lines[0])
+        young = self.chain("2026-12-02T05:45:00Z", "2026-12-02T05:41:00Z", "2026-12-02T05:51:00Z")
+        lines.clear()
+        self.assertEqual(delivery.main(["--now", "2026-12-02T05:53:00Z"], stdin=io.StringIO(json.dumps(young)), out=lines.append), 0)
+        self.assertEqual(lines, ["recheck: 181 s"])
+        self.assertEqual(delivery.main(["--bogus"], stdin=io.StringIO("[]"), out=lines.append), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -89,19 +89,26 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
 | --- | --- | --- | --- |
 | CEO: the owner's session, co-CEO with the owner | the elephant, always the vendor's mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon), never the top one (owner, 2026-12-01: "CEO must be a sonnet elephant and CTO opus medium") | `bigbang ledger start cto <name> <id>`, then one CTO with `cto:` at the top model; reviews each QA delivery against the burndown; owner-safe approvals; the only role that asks the owner for anything | a brief to the owner, and a question only for the owner's one step |
 | CTO | the vendor's top model (Claude: Opus; Codex: GPT-6.2 Sol or GPT-6.2 Astra; Gemini: Gemini 4 Neon), medium | steps 1–3 and 7–9; writes the red test of step 4; starts every goldfish; QA on each delivery | a QA delivery to the CEO: `bigbang brief`, test results, the receipt walk, screenshots attached |
-| Mini genius, fresh domain expert per ticket | design and code: the vendor's mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon); boilerplate and CLI chores only: the small model (Claude: Haiku; Codex: GPT-6 Luna; Gemini: Gemini 3.8 Flash); low | step 4's `TODO(<id>)` skeleton against the CTO's red test, and steps 5–6 | a report to its CTO: sha, test result, receipt path, blockers |
+| Mini genius, fresh domain expert per ticket | design and code: the vendor's mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon); boilerplate and CLI chores only: the small model (Claude: Haiku; Codex: GPT-6 Luna; Gemini: Gemini 3.8 Flash); low | step 4's `TODO(<id>)` skeleton against the CTO's red test, and steps 5–6 | its delivery to its CTO: sha, test result, receipt path, blockers |
 
 - Models: the CEO runs the mid model, the CTO the top model (Claude: Opus) at medium effort, goldfish the mid
   model at low effort, and the small model (Claude: Haiku) for CLI chores. A host starts a session at the same
   model or lower, so `start_session` silently gives the CTO the CEO's model. The CEO then calls `set_session_model` (Opus) and
   `set_session_effort` (medium) on the CTO, which raises the approval card in the chat. The owner clicks it once
   per CTO; that click is the only owner step in a re-rail, and the CEO keeps directing the rest meanwhile.
-  Goldfish stay under the CTO: only the CTO starts them, and they report to it.
-- Reports go upstream, every turn: a goldfish's last act is its report to the CTO, then
-  `bigbang ledger end <name> <sha>` (or `park <name>` when blocked). The CTO's last act is its QA delivery to the
-  CEO. A session that ends its turn without reporting up has not finished.
+  Goldfish stay under the CTO: only the CTO starts them, and they deliver to it.
+- Delivery goes up the chain, every turn: a goldfish's last act is its delivery to the CTO (sha, test, receipt path,
+  blocker), then `bigbang ledger end <name> <sha>` (or `park <name>` when blocked). The CTO's last act is its QA
+  delivery to the CEO, and the CEO's is its brief to the owner. A session that ends its turn without delivering to
+  the role that started it has not finished, and a delivery counts only once its receiver has woken on it: a send
+  into an idle session is not a delivery. The receiver QAs it before passing it on.
+- The keeper enforces that. Each pass pipes `list_sessions` into `skills/fix/scripts/delivery.py`; a finished session
+  whose starter has not run for five minutes is a stale hop, and the keeper wakes that receiver with the one
+  pointer line the script prints (a pointer, never an instruction: the LAB never dispatches). While a hop is
+  younger than five minutes the script prints `recheck: N s` and the keeper's next wakeup is that, not 1200 s. The hop
+  is delivered when the receiver's next turn starts.
 - QA is the CTO's main delivery to the CEO: for each ticket, the CTO reruns the tagged test, walks the receipt
-  from `entry:` to `visible:`, and sends the CEO the result. A goldfish report is never forwarded unchecked.
+  from `entry:` to `visible:`, and sends the CEO the result. A goldfish delivery is never forwarded unchecked.
 - Two CEOs: the owner and the CEO session run the company together. The owner owns the product, the money and
   every owner-owned file; the CEO session is the technical expert and speaks for the agents. Neither one is a
   rubber stamp: the CEO session pushes back with evidence when an ask would break the build or the guardrail.
@@ -250,7 +257,7 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   the timer is the fallback, and a timer wake with no new delivery and no silent child ends at once with no message.
   When it wakes to a silent child, it reads the child's transcript, finds the stalled step, and sends the step
   again.
-- Goldfish brief: the ticket line, its red test path, the files the test touches, and where to send the report
+- Goldfish brief: the ticket line, its red test path, the files the test touches, and where to send the delivery
   (the CTO's pane or session id). History stays with the CTO.
 - Ledger: `bigbang ledger start swe <name> <id> <ticket>` before a goldfish starts; `bigbang ledger end <name> <sha>` when
   it reports; `bigbang ledger park <name>` when it is blocked. An entry silent past `[loop] stale_hours` stops

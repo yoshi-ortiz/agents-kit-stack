@@ -223,13 +223,21 @@ One run of the chain on a checkout, started by a `shot:` prompt. A **cold shot**
 _Avoid_: run, session (a shot spans several sessions)
 
 **Delivery**:
-A **CTO**'s report of one **ticket** to the **CEO**: sha, test, **receipt**, blocker, as one JSON line.
-_Avoid_: update, status report
+A role's hand-up of one **ticket** to the role that started it, at every hop of the **chain**: **goldfish** to
+**CTO**, CTO to **CEO**, CEO to the **owner**. It carries sha, test, **receipt** and blocker, and each receiver QAs it
+before passing it on. It is delivered only once the receiver has woken on it; sending into an idle session is not
+delivering.
+_Avoid_: report (a hop's delivery, not a second thing), update, status report
 
 **Brief**:
-What a role sends the next one down, or the **CEO** sends the **owner**. Owner briefs are at most five
+What a role sends the next one down; the CEO's **delivery** to the **owner** is an owner brief, at most five
 one-line bullets.
 _Avoid_: summary, recap
+
+**Chain**:
+The **CEO**, its **CTOs** and their **goldfish** in one **shot**, nested by who started whom. **Deliveries** run up it
+and **briefs** run down it.
+_Avoid_: team, org, hierarchy
 
 **Wake**:
 One turn of a session started by a message, a child's report or the **owner**. Each wake costs a full
