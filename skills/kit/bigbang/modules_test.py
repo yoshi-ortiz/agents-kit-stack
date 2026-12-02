@@ -723,6 +723,18 @@ class LedgerTests(Repo):
         self.assertEqual(L.ledger_main(a, ["park", "a"], out.append, t0), 0)
         self.assertEqual(L.unsaved(self.root, 3, later), [])
 
+    def test_RAILS_37_a_dirty_main_checkout_with_no_live_owner_is_unsaved_work(self):
+        a = self.wt("a")
+        t0 = datetime(2026, 11, 27, 10, tzinfo=timezone.utc)
+        (self.root / "lab.md").write_text("owner edit\n")
+        self.assertEqual(L.unsaved(self.root, 3, t0), [])  # the gate over linked worktrees is unchanged
+        self.assertEqual(L.main_unowned(self.root, 3, t0), 1)
+        out = []
+        L.graph(self.root, 3, out.append, t0)
+        self.assertIn("main checkout holds 1 uncommitted file(s)", out[0])
+        self.assertEqual(L.ledger_main(self.root, ["start", "ceo", "c", "s0"], out.append, t0), 0)
+        self.assertEqual(L.main_unowned(self.root, 3, t0), 0)  # a live CEO in the main checkout owns it
+
     def test_worktree_graph_one_writer_per_worktree(self):
         a = self.wt("a")
         t0 = datetime(2026, 11, 27, 10, tzinfo=timezone.utc)

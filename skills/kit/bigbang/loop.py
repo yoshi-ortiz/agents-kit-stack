@@ -195,14 +195,25 @@ def dirty(path):
 
 
 def unsaved(root, hours, moment=None):
-    """(path, files) for worktrees holding uncommitted work that no live session owns: progress at risk."""
+    """(path, files) for linked worktrees holding uncommitted work that no live session owns: progress at risk."""
     owned = {e.get("worktree") for e in live(root, hours, moment).values()}
     return [(p, len(d)) for p, _ in worktrees(root) if str(p) not in owned and (d := dirty(p))]
+
+
+def main_unowned(root, hours, moment=None):
+    """Uncommitted files in the main checkout when no live session works there: where the owner's and the LAB's own
+    edits sit. A note on the graph, never a gate: a fresh campus is dirty by design until its first commit."""
+    root = Path(root).resolve()
+    if str(root) in {e.get("worktree") for e in live(root, hours, moment).values()}:
+        return 0
+    return len([l for l in dirty(root) if not l[3:].startswith((".worktrees/", f"{STATE}/"))])
 
 
 def graph(root, hours, out, moment=None):
     """`bigbang ledger graph`: each live session, its role, ticket, worktree and branch."""
     running = live(root, hours, moment)
+    if lost := main_unowned(root, hours, moment):
+        out(f"graph: main checkout holds {lost} uncommitted file(s) and no live session owns it · commit or hand it over before any checkout")
     if not running:
         out("graph: no live sessions")
         return 0
