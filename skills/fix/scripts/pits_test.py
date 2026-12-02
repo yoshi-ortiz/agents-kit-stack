@@ -718,6 +718,24 @@ class PitsTests(unittest.TestCase):
             trail.write_text(use("mcp__ccd_turn__wrap_up") + "\n")
             self.assertEqual(receiptgate.attach(again, err=io.StringIO()), 0)  # a first send passes
 
+    def test_RAILS_35_rail_gate_refuses_a_decided_ask_and_the_wrong_language(self):
+        import io
+        import railgate
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "notes.md").write_text("Owner briefs are in Spanish.")
+            Path(tmp, "guardrail.toml").write_text('[loop]\nnotes = "notes.md"\n')
+            es = "El lote quedó en dev y el burndown pasó de 21 a 24 de 33, pero la pasada en vivo está pendiente."
+            en = "The batch landed on dev and the burndown moved from 21 to 24 of 33, but the live pass is parked."
+            self.assertEqual(railgate.brief({"cwd": tmp, "tool_input": {"recap": es}}, err=io.StringIO()), 0)
+            self.assertEqual(railgate.brief({"cwd": tmp, "tool_input": {"recap": en}}, err=io.StringIO()), 2)
+            err = io.StringIO()
+            ask = {"cwd": tmp, "tool_input": {"recap": es, "ask": "Approve the live pass?"}}
+            self.assertEqual(railgate.brief(ask, err=err), 2)
+            self.assertIn("already decided", err.getvalue())
+            choice = {"cwd": tmp, "tool_input": {"recap": es, "ask": "¿Qué título prefieres?"}}
+            self.assertEqual(railgate.brief(choice, err=io.StringIO()), 0)
+            self.assertEqual(railgate.brief({"cwd": tmp + "/none", "tool_input": {"recap": en}}, err=io.StringIO()), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
