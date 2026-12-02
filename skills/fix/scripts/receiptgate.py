@@ -4,7 +4,7 @@
             image from the last six hours exists, it needs a `SendUserFile` call since the previous brief.
   delivery  PreToolUse on `SendMessage` and `mcp__ccd_session_mgmt__send_message`: such a claim must name the
             receipt image path, so the receiving CEO can open it.
-A refusal (exit 2) lists the images to attach. No claim, or no image on disk, passes.
+A refusal (exit 2) lists the images not yet attached. No claim, no new image, or every image already sent, passes.
 """
 import json
 import re
@@ -23,6 +23,25 @@ def candidates(cwd, now):
         return []
     found = [p for p in root.rglob("*") if p.is_file() and IMAGE.search(p.name) and now - p.stat().st_mtime < WINDOW]
     return sorted(found, key=lambda p: -p.stat().st_mtime)[:3]
+
+
+def sent_before(transcript):
+    """Paths already attached with SendUserFile anywhere in this transcript, so a screenshot goes out once."""
+    done = set()
+    try:
+        lines = Path(transcript).read_text(errors="ignore").splitlines()
+    except OSError:
+        return done
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        content = (row.get("message") or {}).get("content")
+        for part in content if isinstance(content, list) else []:
+            if part.get("type") == "tool_use" and part.get("name") == "SendUserFile":
+                done.update(str(Path(f).resolve()) for f in (part.get("input") or {}).get("files", []))
+    return done
 
 
 def attached_since_last_brief(transcript):
@@ -55,11 +74,12 @@ def check(mode, payload, now=None, err=sys.stderr):
     text = text_of(payload.get("tool_input") or {})
     if not CLAIM.search(text):
         return 0
-    images = candidates(payload.get("cwd") or ".", now)
+    sent = sent_before(payload.get("transcript_path", ""))
+    images = [p for p in candidates(payload.get("cwd") or ".", now) if str(p.resolve()) not in sent]
     if not images:
         return 0
     names = ", ".join(str(p) for p in images)
-    if mode == "brief" and not attached_since_last_brief(payload.get("transcript_path", "")):
+    if mode == "brief" and not attached_since_last_brief(payload.get("transcript_path", "")):  # new images only
         print(f"receipt gate: this brief claims a result but attaches no screenshot. Open each receipt image with the "
               f"file reader, attach it with SendUserFile, then retry the brief: {names}", file=err)
         return 2

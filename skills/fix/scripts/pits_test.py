@@ -708,6 +708,10 @@ class PitsTests(unittest.TestCase):
             named = {"cwd": tmp, "tool_input": {"message": "PC-2 is live; screenshot receipts/PC-2/live.png"}}
             self.assertEqual(receiptgate.check("delivery", named, err=io.StringIO()), 0)
             self.assertEqual(receiptgate.check("brief", {"cwd": tmp + "/none", "tool_input": {"recap": "live"}}, err=io.StringIO()), 0)
+            sent = json.dumps({"message": {"content": [{"type": "tool_use", "name": "SendUserFile",
+                                                        "input": {"files": [str(Path(tmp, "receipts/PC-2/live.png"))]}}]}})
+            trail.write_text(sent + "\n" + use("mcp__ccd_turn__wrap_up") + "\n")
+            self.assertEqual(receiptgate.check("brief", brief, err=io.StringIO()), 0)  # already attached once: no loop
 
 
 if __name__ == "__main__":
