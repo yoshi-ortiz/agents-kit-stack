@@ -703,13 +703,15 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(receiptgate.check("brief", {**brief, "tool_input": {"recap": "Working on it"}}, err=io.StringIO()), 0)
             bare = {"cwd": tmp, "tool_input": {"message": "PC-2 is live on dev"}}
             self.assertEqual(receiptgate.check("delivery", bare, err=io.StringIO()), 2)
-            named = {"cwd": tmp, "tool_input": {"message": "PC-2 is live; screenshot receipts/PC-2/live.png"}}
+            named = {"cwd": tmp, "tool_input": {"message": "PC-2 is live; receipts/PC-2/live.png says \"Took control of windows\""}}
             self.assertEqual(receiptgate.check("delivery", named, err=io.StringIO()), 0)
             self.assertEqual(receiptgate.check("brief", {"cwd": tmp + "/none", "tool_input": {"recap": "live"}}, err=io.StringIO()), 0)
             sent = json.dumps({"message": {"content": [{"type": "tool_use", "name": "SendUserFile",
                                                         "input": {"files": [str(Path(tmp, "receipts/PC-2/live.png"))]}}]}})
             trail.write_text(sent + "\n" + use("mcp__ccd_turn__wrap_up") + "\n")
-            self.assertEqual(receiptgate.check("brief", brief, err=io.StringIO()), 0)  # already attached once: no loop
+            self.assertEqual(receiptgate.check("brief", brief, err=io.StringIO()), 2)  # sent, but no words about it
+            said = {**brief, "tool_input": {"recap": "PC-2 quedó en vivo: «Took control of windows» cumple el visible"}}
+            self.assertEqual(receiptgate.check("brief", said, err=io.StringIO()), 0)  # attached once and quoted: no loop
             again = {"cwd": tmp, "transcript_path": str(trail), "tool_use_id": "now",
                      "tool_input": {"files": [str(Path(tmp, "receipts/PC-2/live.png"))]}}
             self.assertEqual(receiptgate.attach(again, err=io.StringIO()), 2)  # a second send is refused

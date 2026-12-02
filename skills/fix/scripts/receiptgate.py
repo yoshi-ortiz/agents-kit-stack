@@ -16,6 +16,7 @@ from pathlib import Path
 
 CLAIM = re.compile(r"\b(en vivo|live|recibo|receipt|entreg\w*|deliver\w*|funciona|works|quedó|landed|merged|mergeado)\b", re.I)
 IMAGE = re.compile(r"\.(png|jpe?g|gif|webp)$", re.I)
+QUOTE = re.compile(r"[«\"“][^»\"”]{8,}[»\"”]")
 WINDOW = 6 * 3600
 
 
@@ -78,17 +79,23 @@ def check(mode, payload, now=None, err=sys.stderr):
     if not CLAIM.search(text):
         return 0
     sent = sent_before(payload.get("transcript_path", ""))
-    images = [p for p in candidates(payload.get("cwd") or ".", now) if str(p.resolve()) not in sent]
-    if not images:
+    every = candidates(payload.get("cwd") or ".", now)
+    images = [p for p in every if str(p.resolve()) not in sent]
+    if not every:
         return 0
     names = ", ".join(str(p) for p in images)
-    if mode == "brief":  # only images never sent before are listed; a denied retry cannot loop
+    if mode == "brief" and images:  # only images never sent before are listed; a denied retry cannot loop
         print(f"receipt gate: this brief claims a result but attaches no screenshot. Open each receipt image with the "
               f"file reader, attach it with SendUserFile, then retry the brief: {names}", file=err)
         return 2
-    if mode == "delivery" and not re.search(r"receipts/\S+\.(png|jpe?g|gif|webp)", text, re.I):
+    if mode == "delivery" and images and not re.search(r"receipts/\S+\.(png|jpe?g|gif|webp)", text, re.I):
         print(f"receipt gate: this delivery claims a result but names no receipt image path. Add the path so the CEO "
               f"can open it: {names}", file=err)
+        return 2
+    if not QUOTE.search(text):  # the images are in order; now the words: what does the screenshot say?
+        print("receipt gate: quote what the screenshot shows in «…» and say whether it meets the ticket's `visible:` "
+              "line. A refusal, a non-answer, an empty state or a truncated prompt is slop: flag it and keep the "
+              f"ticket open. Images: {', '.join(str(p) for p in images) or 'already attached'}", file=err)
         return 2
     return 0
 
