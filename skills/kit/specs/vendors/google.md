@@ -1,6 +1,6 @@
 # Spec: Google vendor (Antigravity / `agy`) — V1
 
-Status: implemented except the cold run (agy individual quota exhausted 2026-11-30, resets ~2026-12-03).
+Status: cold runs passed on 2026-12-01 (`b3a7cb52` lookup found `homelab-infra` `f13e5b5a` with -35% gross input; `9558f429` EXEC coaching passed cold; cooking record `rail/evals/cooking/2026-12-01-agy-layer.md` kept in `1d326cd`). Babysitting surface (`invoke_subagent` + `send_message`, `/swarm`, `ConversationService` limits) documented in `skills/suite/shots.md#on-antigravity-agy` (provisional until a full CEO → CTO → goldfish campus shot runs on agy).
 
 ## Decisions (owner, 2026-11-30)
 
@@ -44,7 +44,7 @@ Success is measured by a cold run, not by file presence.
 ```
 Verify:      python3 skills/kit/packages.py
 Sync:        python3 skills/kit/packages.py dev-sync
-Unit tests:  python3 -m unittest skills/kit/packages_test.py skills/suite/determdinistic/determdinistic_test.py skills/suite/determdinistic/determdinistic_cli_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py
+Unit tests:  python3 -m unittest skills/kit/packages_test.py skills/suite/determdinistic/determdinistic_test.py skills/suite/determdinistic/context_test.py skills/suite/determdinistic/root_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py
 Skill check: ls -la ~/.gemini/config/skills | grep -c cyber
 Cold run:    agy   # fresh session in repo root; prompt: "coach the CEO of campus X"
 ```

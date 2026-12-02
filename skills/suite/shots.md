@@ -87,12 +87,16 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
 
 | Role | Model / effort (relative) | Runs | Ends its turn with |
 | --- | --- | --- | --- |
-| CEO: the owner's session, co-CEO with the owner | opens at the vendor's top model (Claude: Opus; Codex: GPT-6.2 Sol or GPT-6.2 Astra; Gemini: Gemini 4 Neon), low; may drop to a mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon) once its CTO is live | `bigbang ledger start cto <name> <id>`, then one CTO with `cto:` at the top model; reviews each QA delivery against the burndown; owner-safe approvals; the only role that asks the owner for anything | a brief to the owner, and a question only for the owner's one step |
-| CTO | the top model, medium | steps 1–3 and 7–9; writes the red test of step 4; starts every goldfish; QA on each delivery | a QA delivery to the CEO: `bigbang brief`, test results, the receipt walk, screenshots attached |
+| CEO: the owner's session, co-CEO with the owner | the elephant, always the vendor's mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon), never the top one (owner, 2026-12-01: "CEO must be a sonnet elephant and CTO opus medium") | `bigbang ledger start cto <name> <id>`, then one CTO with `cto:` at the top model; reviews each QA delivery against the burndown; owner-safe approvals; the only role that asks the owner for anything | a brief to the owner, and a question only for the owner's one step |
+| CTO | the vendor's top model (Claude: Opus; Codex: GPT-6.2 Sol or GPT-6.2 Astra; Gemini: Gemini 4 Neon), medium | steps 1–3 and 7–9; writes the red test of step 4; starts every goldfish; QA on each delivery | a QA delivery to the CEO: `bigbang brief`, test results, the receipt walk, screenshots attached |
 | Mini genius, fresh domain expert per ticket | design and code: the vendor's mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon); boilerplate and CLI chores only: the small model (Claude: Haiku; Codex: GPT-6 Luna; Gemini: Gemini 3.8 Flash); low | step 4's `TODO(<id>)` skeleton against the CTO's red test, and steps 5–6 | a report to its CTO: sha, test result, receipt path, blockers |
 
-- Relative models: a host starts sessions at the same model and effort or lower. So the CEO starts the CTO
-  before it drops a model, and goldfish stay under the CTO: only the CTO starts them, and they report to it.
+- Models: the CEO runs the mid model, the CTO the top model (Claude: Opus) at medium effort, goldfish the mid
+  model at low effort, and the small model (Claude: Haiku) for CLI chores. A host starts a session at the same
+  model or lower, so `start_session` silently gives the CTO the CEO's model. The CEO then calls `set_session_model` (Opus) and
+  `set_session_effort` (medium) on the CTO, which raises the approval card in the chat. The owner clicks it once
+  per CTO; that click is the only owner step in a re-rail, and the CEO keeps directing the rest meanwhile.
+  Goldfish stay under the CTO: only the CTO starts them, and they report to it.
 - Reports go upstream, every turn: a goldfish's last act is its report to the CTO, then
   `bigbang ledger end <name> <sha>` (or `park <name>` when blocked). The CTO's last act is its QA delivery to the
   CEO. A session that ends its turn without reporting up has not finished.
@@ -110,7 +114,7 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   In Spanish, write naturally and keep the campus's established domain terms and loanwords, along with exact
   UI labels, commands and identifiers. Use the terminology in the product, handoff and recent campus receipts.
   Example: «El merge quedó en `dev`. El smoke test pasó».
-- The CEO briefs the owner in the owner's language, plain as `pstack:bro` and short as `ponytail`: 2–5
+- The CEO briefs the owner by the [ora runbook](ora.md), in the owner's language, plain as `pstack:bro` and short as `ponytail`: 2–5
   bullets, one fact each (result, sha, test, blocker), result first, no preamble, no internal role slang, no recap of the
   process; then at most one question. Reports between roles (JSON lines, shas, paths) never reach the owner
   as they are: the CEO turns each into one bullet in the owner's words. Token or cost numbers come only from the
@@ -123,8 +127,9 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   delivery or `.bigbang/status/`) with the host's file tool (Claude: `SendUserFile`); a brief that claims a
   visible result without its screenshot is unfinished. Internal work, briefs between roles, commits and files stay in English; owner-facing messages follow the recorded owner language.
 - Executive briefs lead with the promised outcome and next move. Report risks plainly, with the evidence and recovery action. Let warmth follow naturally from the work.
-- Remote access: a session started for the owner turns on its host's remote access right after it starts
-  (Claude Code: send `/remote-control`), so an owner on the web or phone sees every session, not only the CEO.
+- Remote access: Remote Control makes the app refuse `start_session` on that session's turns ("the user is working
+  over Remote Control"). A chain session that must start sessions keeps it off, so its CTO and goldfish start as
+  sidebar rows. The owner turns it on for a session they follow from a phone.
 - Keep enough model headroom to dispatch and verify delivery. When a CTO ends, parks or drifts, recover the
   goal and handoff and check the remaining budget before starting a replacement. Use the host-supported
   fallback below if a session start is refused.
@@ -138,6 +143,9 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
     deleting data, sending a message outside the chain), money, a physical step, a sign-in, a permission
     prompt, and product direction. Even then, the CEO asks once, parks that ticket
     (`bigbang ledger park`), and the chain takes the next unblocked ticket in the same turn.
+  - **Widgets trigger.** An owner widget (a `wrap_up` action, an approval card) is a button that fires one named,
+    pre-decided action. Its label is the action and it carries no question. The CEO decides the plan, parks the
+    ticket the button unblocks, and keeps directing independent tickets in the same turn.
   - **Route around prompts.** When a step trips a permission prompt, prefer a path inside the repo and its
     allowed commands. If there is none, the step is an owner step: park it, list its exact command in the
     brief, move on.
@@ -178,8 +186,8 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   CEO starts a fresh CTO; a goldfish reports and ends. Never carry a long chain in one session. `fix pits` fails it.
 - Only the CEO talks to the owner. A CTO or goldfish never sets an owner question (Claude desktop: no `ask` in
   `wrap_up`); it proceeds on reversible work and puts owner-only steps in its report up the chain.
-- One chain per campus. A cold CEO shot first archives the earlier shot's sessions (`archive_session` on its old
-  CEO; finished side sessions follow) and ends their ledger entries, so a dead chain never wakes. Services
+- One chain per campus. A cold CEO shot first stops the earlier shot's sessions and ends their ledger entries, so a dead
+  chain never wakes. Sessions are never archived (owner, 2026-12-01: "sessions should not be archived"). Services
   (tunnels, dev servers, watchers) run through the campus task runner, never as a session's background task:
   one that outlives its turn wakes its session when it dies, even a day later.
   `fix pits` fails a subordinate's owner ask and a background task that outlives two wakes.
@@ -273,6 +281,28 @@ that campus chain. LAB coaches the CEO and repairs shared methods.
   specialists may run concurrently when their files do not overlap.
 - Use bounded `wait_threads` calls with cursors for real threads. Review existing
   evidence; avoid repeated full transcript reads, list polling and idle wakes.
+
+## On Antigravity (agy)
+
+Trigger: the host is Antigravity 2.0 desktop or `agy` CLI.
+
+Start the campus **CEO** as a top-level conversation inside the **campus project** in the sidebar (never from
+`cyber-skills`), so every child inherits that campus workspace and appears in its tree.
+
+- **Nested sessions + reactive messaging:** inside the campus project, use `invoke_subagent` + `send_message` +
+  `manage_subagents`. Each child gets its own `conversationId`, clean context, and `Workspace: "share"` (git
+  worktree) for writers (`"inherit"` for readers/verifiers). Children appear nested in the **Auxiliary Pane →
+  Subagents** (`Alt+J` in CLI), where the owner can watch or message them directly. `send_message` wakes parent,
+  child and peers reactively — never poll in a loop; end the turn and wait for wakeup.
+- **Swarm board (`/swarm` / `/teamwork`):** when the owner invokes `/swarm` or `/teamwork`, the CEO coordinates
+  named workers (`@cto`, `@goldfish-*`, `@verifier`) with `workspace: "share"` on `/swarm board` (`Alt+S`).
+  Idle workers stay in `waiting` (0 tokens) until `@mention`ed.
+- **Cross-project & CLI limits:** `ConversationService/CreateConversation` can open a top-level sidebar chat in
+  another `projectId`, but has no `SendMessage` RPC between independent top-level chats. `agy -p` CLI sessions
+  run under `~/.gemini/antigravity-cli` and do not appear in the desktop sidebar; use them for cold evals/tanks,
+  not interactive babysitting.
+- **Models:** CEO = Gemini 4 Carbon (mid); CTO = Gemini 4 Neon (top, medium); goldfish = Gemini 4 Carbon (low)
+  or Gemini 3.8 Flash (small, CLI chores only). Never transplant Claude or Codex model names.
 
 ## On a Rex terminal
 
