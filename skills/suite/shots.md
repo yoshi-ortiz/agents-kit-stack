@@ -107,6 +107,12 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   pointer line the script prints (a pointer, never an instruction: the LAB never dispatches). While a hop is
   younger than five minutes the script prints `recheck: N s` and the keeper's next wakeup is that, not 1200 s. The hop
   is delivered when the receiver's next turn starts.
+- A shot is cooked in checkpoints, not at its end. Every QA delivery (about each 20 minutes, `[budget] checkpoint_minutes`,
+  or each ticket, whichever first) is a checkpoint: the CTO's delivery names sha, ticket, the benchmark number against
+  its baseline and the receipt path, and the cooking record gets one `Checkpoint:` line for it (format in
+  `skills/fix/scripts/cooking.py`). A pass longer than the budget with no checkpoint fails `cooking.py --audit`. A
+  checkpoint that burns more reverts only its own slice. A checkpoint whose record verdict and slices are all kept is
+  main-eligible (`cooking.py --main <record>`); the push to main is outward, so it runs only with the owner's typed yes.
 - QA is the CTO's main delivery to the CEO: for each ticket, the CTO reruns the tagged test, walks the receipt
   from `entry:` to `visible:`, and sends the CEO the result. A goldfish delivery is never forwarded unchecked.
 - Two CEOs: the owner and the CEO session run the company together. The owner owns the product, the money and

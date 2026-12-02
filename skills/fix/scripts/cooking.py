@@ -7,6 +7,13 @@ A record holds these lines:
   Waste: <n> -> <n>            lower is better (startup share of input, percent)
   Goliath burn: <n> -> <n>     tokens per newly live ticket, lower is better, `inf` when none went live
   Breach: none | <what>        Verdict: kept | reverted | provisional      Expires: YYYY-MM-DD (provisional only)
+A shot of more than one slice also carries its checkpoints, one per CTO QA delivery, and its span:
+  Shot: HH:MM-HH:MM
+  Checkpoint: HH:MM <sha> <ticket> waste <n> -> <n> burn <n> -> <n> receipt <path> kept|reverted
+Each kept checkpoint follows the same rule as the whole record; a reverted one only names its slice. The start, the
+checkpoints and the end of a `Shot:` may sit at most `[budget] checkpoint_minutes` apart (default 20), so a long shot
+cannot hide a regression until its last minute. `--main <record>` exits 0 only when the verdict and every checkpoint
+are kept: that is main-eligible, and the outward push still needs the owner's typed yes.
 The verdict must follow the Cooking rule in skills/suite/babysitter.md: a breach reverts; less burn keeps; equal
 burn keeps only on less waste. Anything else kept is rotten food.
 """
@@ -38,7 +45,7 @@ def fields(text):
     return found
 
 
-def judge(text):
+def judge(text, limit=20):
     """[problem] a cooking record carries; empty when it is valid and its verdict follows the rule."""
     f = fields(text)
     missing = [k for k in ("Baseline", "Change", "Waste", "Goliath burn", "Breach", "Verdict") if k not in f]
@@ -47,12 +54,53 @@ def judge(text):
     if f["Verdict"] not in ("kept", "reverted", "provisional"):
         return [f"verdict `{f['Verdict']}` is not kept, reverted or provisional"]
     burn, waste = f["Goliath burn"], f["Waste"]
+    slices = judge_checkpoints(text, limit)
     better = f["Breach"].lower() == "none" and (burn[1] < burn[0] or (burn[1] == burn[0] and waste[1] < waste[0]))
     if f["Verdict"] == "kept" and not better:
-        return ["rotten food: the change is kept without a better reward or with a breach; the verdict must be reverted"]
+        return ["rotten food: the change is kept without a better reward or with a breach; the verdict must be reverted"] + slices
     if f["Verdict"] == "provisional" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", f.get("Expires", "")):
-        return ["a provisional verdict needs `Expires: YYYY-MM-DD`"]
-    return []
+        return ["a provisional verdict needs `Expires: YYYY-MM-DD`"] + slices
+    return slices
+
+
+CHECKPOINT = re.compile(rf"^Checkpoint:\s*(\d{{1,2}}):(\d{{2}})\s+(\S+)\s+(\S+)\s+waste\s+{NUM}\s*->\s*{NUM}\s+burn\s+{NUM}\s*->\s*{NUM}\s+receipt\s+(\S+)\s+(kept|reverted)\s*$", re.M)
+SHOT = re.compile(r"^Shot:\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$", re.M)
+
+
+def checkpoints(text):
+    """[(minute of day, sha, ticket, waste, burn, receipt, verdict)] in file order."""
+    return [(int(m[1]) * 60 + int(m[2]), m[3], m[4], (num(m[5]), num(m[6])), (num(m[7]), num(m[8])), m[9], m[10])
+            for m in CHECKPOINT.finditer(text)]
+
+
+def slice_limit(root=Path(".")):
+    try:
+        import tomllib
+        return int(tomllib.loads((Path(root) / "guardrail.toml").read_text()).get("budget", {}).get("checkpoint_minutes", 20))
+    except (OSError, ValueError):
+        return 20
+
+
+def judge_checkpoints(text, limit=20):
+    """[problem] a record's checkpoints carry; empty with none declared and no `Shot:` line."""
+    shot, points, problems = SHOT.search(text), checkpoints(text), []
+    if shot and not points:
+        return ["a shot with a `Shot:` span has no `Checkpoint:` line"]
+    for minute, sha, ticket, waste, burn, receipt, verdict in points:
+        if verdict == "kept" and not (burn[1] < burn[0] or (burn[1] == burn[0] and waste[1] < waste[0])):
+            problems.append(f"checkpoint {sha} {ticket} is kept without a better reward: mark it reverted")
+    if shot:
+        start, end = int(shot[1]) * 60 + int(shot[2]), int(shot[3]) * 60 + int(shot[4])
+        marks = [start] + sorted(p[0] for p in points) + [end]
+        for before, after in zip(marks, marks[1:]):
+            if after - before > limit:
+                problems.append(f"{after - before} min pass between {before // 60:02d}:{before % 60:02d} and "
+                                f"{after // 60:02d}:{after % 60:02d} with no checkpoint (limit {limit})")
+    return problems
+
+
+def main_eligible(text):
+    return judge(text) == [] and fields(text).get("Verdict") == "kept" and all(p[6] == "kept" for p in checkpoints(text))
 
 
 def git(*args):
@@ -69,7 +117,7 @@ def check(changed, root=Path(".")):
         return [f"method change ({', '.join(methods[:3])}) carries no cooking record under {RECORDS}"]
     problems = []
     for record in records:
-        problems += [f"{record}: {p}" for p in judge((Path(root) / record).read_text())]
+        problems += [f"{record}: {p}" for p in judge((Path(root) / record).read_text(), slice_limit(root))]
     return problems
 
 
@@ -86,12 +134,15 @@ def audit(root=Path("."), today=None):
 def main(argv, out=print):
     if argv[:1] == ["--audit"]:
         problems = audit()
+    elif argv[:1] == ["--main"] and len(argv) == 2:
+        text = Path(argv[1]).read_text()
+        problems = [] if main_eligible(text) else ["record is not main-eligible: needs verdict kept and every checkpoint kept"]
     elif argv[:1] == ["--staged"]:
         problems = check(git("diff", "--cached", "--name-only").split())
     elif argv[:1] == ["--range"] and len(argv) == 2:
         problems = check(git("diff", "--name-only", argv[1]).split())
     else:
-        out("usage: cooking.py --staged | --range A..B | --audit")
+        out("usage: cooking.py --staged | --range A..B | --audit | --main <record>")
         return 2
     for problem in problems:
         out(f"FAIL: cooking: {problem}")

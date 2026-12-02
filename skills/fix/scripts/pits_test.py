@@ -666,6 +666,26 @@ class PitsTests(unittest.TestCase):
             later = datetime.now(timezone.utc) + timedelta(hours=2)
             self.assertIn("no reading", spend.dispatch_tank(tmp, budget, later)[0])
 
+    def test_cooking_checkpoints_cap_a_shot_and_gate_main(self):
+        import cooking
+        head = ("Baseline: a\nChange: b\nWaste: 40 -> 30\nGoliath burn: inf -> 18\nBreach: none\nVerdict: kept\n")
+        point = lambda at, verdict="kept", burn="9 -> 7": f"Checkpoint: {at} abc1234 PC-3 waste 40 -> 30 burn {burn} receipt receipts/PC-3/a.md {verdict}\n"
+        ok = head + "Shot: 06:00-06:50\n" + point("06:15") + point("06:35") + point("06:50")
+        self.assertEqual(cooking.judge(ok), [])
+        self.assertTrue(cooking.main_eligible(ok))
+        long = head + "Shot: 06:00-07:00\n" + point("06:15") + point("07:00")
+        self.assertIn("45 min pass", " ".join(cooking.judge(long)))
+        self.assertIn("no `Checkpoint:` line", cooking.judge(head + "Shot: 06:00-06:30\n")[0])
+        self.assertIn("kept without a better reward", cooking.judge(head + point("06:15", burn="7 -> 9"))[0])
+        slice_reverted = head + "Shot: 06:00-06:30\n" + point("06:15", "reverted", "7 -> 9") + point("06:30")
+        self.assertEqual(cooking.judge(slice_reverted), [])
+        self.assertFalse(cooking.main_eligible(slice_reverted))
+        self.assertEqual(cooking.judge(head), [])  # a record with no shot span is unchanged
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(cooking.slice_limit(tmp), 20)
+            Path(tmp, "guardrail.toml").write_text("[budget]\ncheckpoint_minutes = 10\n")
+            self.assertEqual(cooking.slice_limit(tmp), 10)
+
     def test_RAILS_33_tank_gate_refuses_new_sessions_past_careful(self):
         import io
         import os
@@ -673,7 +693,7 @@ class PitsTests(unittest.TestCase):
         usage = {"plan": {"status": "ok", "plan": "Pro", "windows": [
             {"label": "5-hour limit", "percentUsed": 92}, {"label": "Weekly \u00b7 all models", "percentUsed": 61}]}}
         with tempfile.TemporaryDirectory() as tmp:
-            tankgate.FILE = Path(tmp, "tank.json")
+            tankgate.FILE, tankgate.ALERTS = Path(tmp, "tank.json"), Path(tmp, "alerts.log")
             err = io.StringIO()
             self.assertEqual(tankgate.gate({}, now=1000, err=err), 2)  # no reading: ask once
             self.assertIn("get_usage", err.getvalue())
