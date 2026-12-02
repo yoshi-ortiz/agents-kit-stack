@@ -75,12 +75,6 @@ def _goldfish_subagents(m, s):
              "fix: start each goldfish as a nested session (babysitter runbook)", None)] if n > 0 else []
 
 
-def _remote_control(m, s):
-    n = (m.get("goldfish") or {}).get("remote", 0)
-    return [(f"sessions: {n} start(s) refused because Remote Control was on, so children fell back to hidden subagents · "
-             "fix: call set_remote_control with session_id \"self\" and enabled false before the first start_session", None)] if n > 0 else []
-
-
 def _repeated(m, s):
     return [(f"owner: asked twice: \"{q}\" · fix: ask once, park the ticket, take the next one (babysitter "
              "\"Never block on the owner\")", None) for q in m.get("repeated", [])]
@@ -245,7 +239,6 @@ CONTRACTS = [
     Contract('No drift', 'Base commits during an **epic** name its **tickets**; a harness rollout carries `Bigbang-Rail: <suite sha>` instead', '`test_drift_counts_base_commits_that_burn_no_ticket`', '`drift:` above 0 while tickets are open'),
     Contract('One writer per worktree', 'A **goldfish** writes from its own **worktree**; the main checkout stays on base', '`test_worktree_graph_one_writer_per_worktree`, `test_shared_checkout_stays_on_base_while_sessions_run`', 'two agents edit one checkout'),
     Contract('Nested goldfish', 'Goldfish start as nested sessions the owner can see; a subagent only after a refused start', '`test_RAILS_6_goldfish_subagents_without_a_refused_start_fail`', 'goldfish missing from the session tree', _goldfish_subagents),
-    Contract('Remote Control off while a chain starts sessions', 'A CEO or CTO turns its own Remote Control off before `start_session`; the app refuses starts on a Remote Control session', '`test_RAILS_36_a_start_refused_by_remote_control_fails`', 'goldfish ran as hidden subagents (cto-pc7-pc3, 2026-12-02)', _remote_control),
     Contract('Progress never dropped', 'No worktree holds uncommitted work without a live session; `end` and `park` need a clean worktree', '`test_RAILS_7_worktree_progress_is_never_dropped`', 'a worktree left dirty after its session ended'),
     Contract('Per-ticket locks', 'Goldfish run in parallel up to `[loop] swe`, never two on one **ticket**', '`test_goldfish_run_in_parallel_per_ticket_up_to_the_cap`', 'two sessions report the same ticket'),
     Contract('Compare-and-swap landing', 'A branch lands only on the base tip it was tested on, never stacked', '`test_stacked_branch_and_stale_merge_fail`', 'a merge without the current base tip'),

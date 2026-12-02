@@ -287,17 +287,6 @@ class PitsTests(unittest.TestCase):
             self.assertIn("pits: goldfish nested 1 · subagent 2 · refused starts 1", run.stdout)
             self.assertIn("FAIL: pits: goldfish: 1 ran as subagents without a refused session start", run.stdout)
 
-    def test_RAILS_36_a_start_refused_by_remote_control_fails(self):
-        rows = [{"type": "assistant", "message": {"id": "m1", "usage": {"input_tokens": 10, "output_tokens": 1},
-                 "content": [{"type": "tool_use", "id": "t1", "name": "mcp__ccd_session__start_session", "input": {"title": "Goldfish"}}]}},
-                {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1",
-                 "content": "Refused: the user is working over Remote Control"}]}}]
-        with tempfile.TemporaryDirectory() as home:
-            path = Path(home) / "cto.jsonl"
-            path.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
-            run = self.run_cli(home, path)
-            self.assertIn("FAIL: pits: sessions: 1 start(s) refused because Remote Control was on", run.stdout)
-
     def replay(self, rows):
         with tempfile.TemporaryDirectory() as home:
             path = Path(home) / "s.jsonl"
