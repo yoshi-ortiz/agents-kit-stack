@@ -49,6 +49,7 @@ SCHEMA = {
     "tools": ("a table", False, None), "tools.mcp": (STRS, False, None), "tools.cli": (STRS, False, None),
     "budget": ("a table", False, None), "cured": ("a table", False, None), "cured.window": (INT, False, ">=1"),
     "budget.per_live_ticket": (INT, False, ">=1"), "budget.flat_stop": (INT, False, ">=1"),
+    "budget.careful_five_hour": (INT, False, ">=1"), "budget.careful_week": (INT, False, ">=1"),
     "roadmap": (STR, False, None), "receipts": ("a table", False, None), "receipts.dir": (STR, False, None), "receipts.required": (BOOL, False, None),
     "context": ("a table", False, None),  # determdinistic context: leading words and the index tree
     "context.root": (STR, False, None), "context.depth": (INT, False, ">=1"), "context.files": (STRS, False, None),
@@ -223,8 +224,11 @@ def hooks_state(root):
 CLAUDE_SETTINGS = ".claude/settings.json"
 ANTIGRAVITY_HOOKS = ".agents/hooks.json"
 ANTIGRAVITY_GUARD = f"{HOOKS}/antigravity-owner-guard.py"
+ANTIGRAVITY_DRIFT_GATE = f"{HOOKS}/antigravity-drift-gate.py"
 ANTIGRAVITY_HOOK_NAME = "bigbang-owner-guard"
+ANTIGRAVITY_DRIFT_HOOK_NAME = "bigbang-drift-gate"
 ANTIGRAVITY_EDIT_MATCHER = "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file"
+ANTIGRAVITY_DRIFT_MATCHER = f"{ANTIGRAVITY_EDIT_MATCHER}|run_command"
 
 
 def antigravity_guard_script(paths):
@@ -260,6 +264,30 @@ def antigravity_guard_script(paths):
     )
 
 
+def antigravity_drift_gate_script():
+    return (
+        "#!/usr/bin/env python3\n"
+        '"""Antigravity PreToolUse hook: deny edits/commands when the session drifts past the drift gate."""\n'
+        "import json, subprocess, sys\n"
+        "from pathlib import Path\n\n"
+        "ROOT = Path(__file__).resolve().parents[2]\n"
+        "CANDIDATES = (\n"
+        "    ROOT / 'skills/fix/scripts/drift_gate.py',\n"
+        "    Path.home() / '.agents/skills/fix/scripts/drift_gate.py',\n"
+        ")\n\n"
+        "def main():\n"
+        "    raw = sys.stdin.read()\n"
+        "    script = next((p for p in CANDIDATES if p.is_file()), None)\n"
+        "    if script is None:\n"
+        "        print(json.dumps({'decision': 'allow'}))\n"
+        "        return\n"
+        "    done = subprocess.run([sys.executable, str(script), '--hook', '--root', str(ROOT)], input=raw, text=True, capture_output=True)\n"
+        "    print(done.stdout.strip() or json.dumps({'decision': 'allow'}))\n\n"
+        "if __name__ == '__main__':\n"
+        "    main()\n"
+    )
+
+
 def antigravity_hook_config():
     return {
         ANTIGRAVITY_HOOK_NAME: {
@@ -269,7 +297,15 @@ def antigravity_hook_config():
                     "hooks": [{"type": "command", "command": f"../{ANTIGRAVITY_GUARD}", "timeout": 10}],
                 }
             ]
-        }
+        },
+        ANTIGRAVITY_DRIFT_HOOK_NAME: {
+            "PreToolUse": [
+                {
+                    "matcher": ANTIGRAVITY_DRIFT_MATCHER,
+                    "hooks": [{"type": "command", "command": f"../{ANTIGRAVITY_DRIFT_GATE}", "timeout": 10}],
+                }
+            ]
+        },
     }
 
 
@@ -360,9 +396,13 @@ class Guardrail(Module):
                 actions.append((f"write {ANTIGRAVITY_GUARD}",
                                 lambda: write_new(root / ANTIGRAVITY_GUARD,
                                                   antigravity_guard_script(owner_owned(ctx)), 0o755)))
+            if not (root / ANTIGRAVITY_DRIFT_GATE).is_file():
+                actions.append((f"write {ANTIGRAVITY_DRIFT_GATE}",
+                                lambda: write_new(root / ANTIGRAVITY_DRIFT_GATE,
+                                                  antigravity_drift_gate_script(), 0o755)))
             agy_missing, agy_exists = antigravity_hook_missing(ctx)
             if agy_missing and not agy_exists:
-                actions.append((f"write {ANTIGRAVITY_HOOKS} with owner-owned PreToolUse guard",
+                actions.append((f"write {ANTIGRAVITY_HOOKS} with owner-owned and drift PreToolUse guards",
                                 lambda: write_new(root / ANTIGRAVITY_HOOKS,
                                                   json.dumps(antigravity_hook_config(), indent=2) + "\n")))
         return actions

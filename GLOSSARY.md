@@ -84,6 +84,10 @@ Clearing a session's polluted context by starting fresh from the stamped runbook
 by pasting the old transcript back.
 _Avoid_: reset, cleanup
 
+**Quantum jump cure**:
+Curing **dementia** instantly by abandoning the drifting session and spawning a fresh session inside a proper rail (the campus project, `ROADMAP.md`, `guardrail.toml`, and `shot ROADMAP.md`) instead of trying to coach or patch the polluted context in place.
+_Avoid_: prompting through drift, pasting old history into a new chat
+
 ## MERCH STORE
 
 **MERCH STORE**:
@@ -154,6 +158,7 @@ Preserve established domain terms, loanwords and exact product labels when they 
 | dementia | the assistant lost the goal or campus context, or kept repeating a flagged mistake |
 | kaizen | measured improvement |
 | decontamination | a clean restart |
+| quantum jump cure | starting fresh on a clean rail instead of salvaging a drifting chat |
 | Goliath | the big goal |
 | Pareto walk (*curve) | a key acceptance check |
 | waste | wasted tokens on dementia or no goal progress |
