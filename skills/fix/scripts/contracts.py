@@ -187,6 +187,43 @@ def _asks_up(m, s):
             for a in m.get("asks_up", [])]
 
 
+DECIDED = re.compile(r"\b(approve|apruebas?|allow|permit|autoriza|should i|ok to|lanzo|corro|arranco|run the)\b", re.I)
+
+
+def _unshown(m, s):
+    if not m.get("capped_role") and m.get("owner_briefs", 0) >= 1 and not m.get("shown"):
+        return [(f"brief: {m['owner_briefs']} owner brief(s) and 0 receipt screenshots attached · fix: open each receipt "
+                 "screenshot, attach it with SendUserFile, and brief only what you looked at (ora runbook)", None)]
+    return []
+
+
+def _owner_asks(m, s):
+    asks = m.get("owner_asks", [])
+    return [(f"owner: the CEO asked \"{a}\" · fix: a decided or proof-budget action is the CEO's call; the owner "
+             "gets a product choice or a physical step, and a widget label is the action (ora runbook)", None)
+            for a in asks if DECIDED.search(a)] + (
+        [(f"owner: the CEO put {len(asks)} asks to the owner in one shot · fix: batch them into one, or proceed "
+          "(babysitter \"Ask once\")", None)] if len(asks) > 1 else [])
+
+
+ES = set("el la los las de del que y en un una es por con para se no su al lo como más pero sus le ya o este sí porque esta entre cuando muy sin sobre también me hasta hay donde quien desde todo nos durante todos uno les ni contra otros ese eso ante ellos e esto mí antes algunos qué unos yo otro otras otra él tanto esa estos mucho quienes nada muchos cual poco ella estar estas algunas algo nosotros pasada está sólo ahora quedó corrió falta".split())
+EN = set("the of and to in is that for it as with was on be by this are or from at an but not have has had were been will would can which their if more when also than into its only no one all other new some them these its after before because there what about out up so over then just each".split())
+
+
+def spanish_share(text):
+    words = re.findall(r"[a-záéíóúñü]+", text.lower())
+    es, en = sum(w in ES for w in words), sum(w in EN for w in words)
+    return None if es + en < 6 else es / (es + en)
+
+
+def _language(m, s):
+    if m.get("owner_lang") != "es":
+        return []
+    bad = [t for t in m.get("owner_texts", []) if (spanish_share(t) if spanish_share(t) is not None else 1.0) < 0.5]
+    return [(f"language: {len(bad)} of {len(m['owner_texts'])} owner brief(s) are not in Spanish, the owner's language · fix: "
+             "write every owner-facing message in Spanish, peer- and tool-woken turns too (ora runbook)", None)] if bad else []
+
+
 CONTRACTS = [
     Contract('Splendor', 'Every top-level path has a home, no live ticket leaves a TODO, every receipt has a capture, no drift, no worktree or branch left over once merged', '`test_RAILS_1_splendor_gate_fails_on_strays_leftovers_and_bare_receipts`, `test_tidy_fails_on_merged_worktrees_and_branches`', 'a checkout with stray files or a live ticket nobody can see'),
     Contract('Agent context spec', '`AGENTS.md` names **Cyber Yoshi**; `GLOSSARY.md` defines each method word with an `_Avoid_` line and a **plain word**', '`test_agent_context_names_the_persona_and_plain_words`', 'a session loses the persona or hands slang to an end user'),
@@ -229,6 +266,12 @@ CONTRACTS = [
     Contract('The tank is context', "A CTO or goldfish hands off to a fresh session at its role spec `context_cap` input tokens per call", '`test_RAILS_27_cto_context_past_the_cap_must_hand_off`', 'a CTO growing to 360k over 200 calls', _context),
     Contract('End state restated', 'Each turn names the epic or a ticket id from the campus `ROADMAP.md`; the derail ratio (input after the first turn that skips it) may not rise above the previous pits row of the same role', '`test_RAILS_10_dropped_end_state_prints_derail_and_breaches_only_when_it_rises`', 'a CTO polishing a logger for 100 turns while the epic waits', _derail),
     Contract('Tools before the owner', "A role asks the owner nothing while a tool the campus declares under `[tools]` never ran in that session; bigbang reports each declared tool installed or missing", '`test_RAILS_11_declared_tools_report_and_unused_tool_owner_question_fails`, `test_declared_tools_read_installed_or_missing`', 'the owner asked for a reading a declared CLI gives', _unused_tools),
+    Contract('Cooking is enforced', 'A commit that changes a method file carries a cooking record whose verdict follows the Cooking rule; a provisional verdict expires', '`test_RAILS_30_method_change_needs_a_valid_cooking_record`', 'a method change kept without a better reward', None),
+    Contract('Dementia is gated', 'A shot whose derail passes `[budget] derail_ceiling`, or whose turn names no epic or ticket id, has its next edit or command denied; a campus with no roadmap ids is gated on the ids its first prompt named; a question is never gated', '`test_campus_without_roadmap_is_gated_on_the_id_the_first_prompt_named`, `test_a_question_is_not_a_shot_and_is_never_gated`', 'the mac-toys CEO that spent 10M input at derail 93%', None),
+    Contract('Briefs in the owner language', 'When the campus notes say owner briefs are in Spanish, every wrap_up recap and ask is Spanish', '`test_RAILS_31_owner_brief_in_the_wrong_language_fails`', 'an English recap to a Spanish owner', _language),
+    Contract('The tank gates dispatch', 'With `[budget] careful_*` set, `bigbang ledger start cto|swe` is refused without a plan reading from the last hour and past the careful percent; running work finishes and hands off', '`test_RAILS_32_dispatch_needs_a_fresh_tank_below_careful`', 'a CTO window starts at 90% of the plan', None),
+    Contract('Receipts are shown', 'Each owner brief attaches the receipt screenshots the CEO opened; none is claimed unseen', '`test_RAILS_28_brief_without_screenshots_fails`', 'a CEO that briefed with no SendUserFile', _unshown),
+    Contract('The CEO decides', 'A CEO never asks the owner to approve, allow or choose a step the roadmap or proof budget already covers; at most one ask per shot', '`test_RAILS_29_ceo_asking_for_a_decided_step_fails`', 'a wrap_up ask that starts with approve, allow or should I', _owner_asks),
     Contract('Only the CEO asks the owner', 'A CTO or goldfish never sets an owner question; owner-only steps go up in its report', '`test_RAILS_21_subordinate_asking_the_owner_fails`', "the owner answers a CTO's box", _asks_up),
 ]
 

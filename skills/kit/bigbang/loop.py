@@ -249,6 +249,11 @@ def ledger_main(cwd, args, out=print, moment=None):
         if holder:
             out(f"FAIL: ledger: {holder} holds ticket {ticket} · fix: wait for its report, or end {holder}")
             return 1
+        if role in ("cto", "swe"):
+            from pits import spend as tank_ledger
+            if refusal := tank_ledger.dispatch_tank(root, rail.get("budget")):
+                out(f"FAIL: ledger: {refusal[0]} · fix: {refusal[1]}")
+                return 1
         busy = [n for n, e in running.items() if e["role"] == role]
         if role in cap and len(busy) >= cap[role]:
             what = f"the live {role}" if cap[role] == 1 else f"one of {len(busy)} live {role} ([loop] {role} = {cap[role]})"

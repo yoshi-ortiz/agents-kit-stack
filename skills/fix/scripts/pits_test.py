@@ -652,6 +652,20 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(m["derail"], 0.0)
             self.assertIn("Bash", m["tools"])
 
+    def test_RAILS_32_dispatch_needs_a_fresh_tank_below_careful(self):
+        import spend
+        from datetime import datetime, timedelta, timezone
+        budget = {"careful_five_hour": 88, "careful_week": 88}
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(spend.dispatch_tank(tmp, {}))  # no careful line, no gate
+            self.assertIn("no reading", spend.dispatch_tank(tmp, budget)[0])
+            spend.record_tank(tmp, "Pro", 40, 50)
+            self.assertIsNone(spend.dispatch_tank(tmp, budget))
+            spend.record_tank(tmp, "Pro", 92, 50)
+            self.assertIn("past its careful line (5-hour 88%)", spend.dispatch_tank(tmp, budget)[0])
+            later = datetime.now(timezone.utc) + timedelta(hours=2)
+            self.assertIn("no reading", spend.dispatch_tank(tmp, budget, later)[0])
+
 
 if __name__ == "__main__":
     unittest.main()

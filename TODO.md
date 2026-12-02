@@ -26,3 +26,11 @@ Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, RE
 - REF-18 · entry: `python3 determdinistic.py index` with `[context] trace = true` on a ticket that cites no `R` · visible: a FAIL naming the ticket and its line
 - REF-19 · entry: the vendor role-table test on `vendors.toml` and `skills/suite/shots.md` · visible: a FAIL naming a vendor tier whose name is missing from the role table
 - REF-20 · entry: `python3 determdinistic.py index` on a `vendors/<vendor>.md` with a wrong header or a malformed `verified` date · visible: a FAIL naming the file and the row; rows with no endpoint or date print as notes
+
+## LAB handoff, 2026-12-02
+
+- Done and uncommitted elsewhere: nothing; the LAB work below is committed on `lab-v2`.
+- Gates now mechanical: `cooking.py` (method commits), pits RAILS-28 to 32, `bigbang ledger start cto|swe` refused past the careful percent or with no tank reading from the last hour.
+- Owed: pits checks for a CTO below the top tier and for a goldfish with no earlier `start_session`; a context cap that stops the LAB session itself at 250k; a replay of the same roadmap with a fresh CEO to turn the provisional cooking verdict into kept or reverted (expires 2026-12-03).
+- Start the next LAB session fresh. This one ran at 470k context and spent 38% of the plan's burn.
+

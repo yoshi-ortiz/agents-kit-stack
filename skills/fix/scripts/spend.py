@@ -59,6 +59,48 @@ def line(root, live):
     return f"spend: {len(latest)} session(s) measured · input {total:,} · output {out:,}{per}{startup} (from {LEDGER})"
 
 
+def record_tank(root, plan, five, week, five_resets=None, week_resets=None, extra=False):
+    """One plan-usage reading (percent of the 5-hour and weekly limits), as `get_usage` reports it."""
+    record(root, {"kind": "tank", "ts": datetime.now().astimezone().isoformat(timespec="seconds"), "plan": plan,
+                  "five": int(five), "week": int(week), "five_resets": five_resets, "week_resets": week_resets,
+                  "extra": bool(extra)})
+
+
+def tanks(root):
+    path, rows = Path(root) / LEDGER, []
+    for text in path.read_text().splitlines() if path.is_file() else []:
+        try:
+            row = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("kind") == "tank":
+            rows.append(row)
+    return rows
+
+
+TANK_FRESH_MINUTES = 60
+
+
+def tank_line(root, now=None, budget=None):
+    """The subscription tank: percent of the plan's limits, never tokens. The plan is a hard stop without extra usage."""
+    rows, now = tanks(root), now or datetime.now().astimezone()
+    if not rows:
+        return ("tank: unmeasured · fix: read get_usage and run python3 scripts/pits.py --tank plan=<plan> 5h=<pct> "
+                "week=<pct>; never estimate the plan")
+    last = rows[-1]
+    window = [r for r in rows if r.get("week_resets") == last.get("week_resets")]
+    move = int(last["week"]) - int(window[0]["week"])
+    logged = _ts(last.get("ts"))
+    age = int((now - logged).total_seconds() // 60) if logged else None
+    when = f" · logged {age} min ago" + (" · stale: re-read get_usage" if age and age > TANK_FRESH_MINUTES else "") \
+        if age is not None else ""
+    hard = "extra usage on" if last.get("extra") else "no extra usage, the limit is a hard stop"
+    careful = tank_careful(last, budget)
+    mode = f" · DRIVE CAREFULLY past {careful}: finish the open ticket, hand off, no new CTO window" if careful else ""
+    return (f"tank: {last.get('plan')} · 5h {last['five']}% · week {last['week']}% ({move:+d} since the first log "
+            f"this weekly window) · {hard}{when}{mode}")
+
+
 def _ts(text):
     try:
         return datetime.fromisoformat(str(text).replace("Z", "+00:00"))
@@ -187,6 +229,40 @@ def transcript_input(root, since, projects=None):
     return total
 
 
+def tank_careful(row, budget):
+    """The limits (`[budget] careful_five_hour`, `careful_week`, percent of the plan) the latest reading has reached."""
+    names = {"five": ("careful_five_hour", "5-hour"), "week": ("careful_week", "weekly")}
+    hit = [f"{label} {(budget or {})[key]}%" for k, (key, label) in names.items()
+           if (budget or {}).get(key) and int(row[k]) >= budget[key]]
+    return " and ".join(hit)
+
+
+def dispatch_tank(root, budget, now=None):
+    """(problem, fix) when a new CTO or goldfish window may not start: the plan has no fresh reading, or it is at a
+    `careful_*` percent. Work already running finishes, commits and hands off; only new windows are refused."""
+    if not (budget or {}).get("careful_five_hour") and not (budget or {}).get("careful_week"):
+        return None
+    rows, now = tanks(root), now or datetime.now().astimezone()
+    logged = _ts(rows[-1].get("ts")) if rows else None
+    how = "read get_usage, then run python3 ~/.agents/skills/fix/scripts/pits.py --tank plan=<plan> 5h=<pct> week=<pct>"
+    if not logged or (now - logged).total_seconds() > TANK_FRESH_MINUTES * 60:
+        return ("the plan tank has no reading from the last hour", how)
+    hit = tank_careful(rows[-1], budget)
+    if hit:
+        return (f"the plan is past its careful line ({hit}): no new CTO or goldfish window",
+                "finish and commit the open ticket, save the handoff, and brief the reset time; start the next window after the reset")
+    return None
+
+
+def tank_fails(root, budget, now=None):
+    """A freeze only when the plan is empty: a reading at 100% of a limit. Past `careful_*` the shot drives carefully."""
+    rows = tanks(root)
+    names = {"five": "5-hour", "week": "weekly"}
+    return [(f"plan tank {names[k]} limit is at {rows[-1][k]}%, the plan has stopped",
+             "pause dispatch with the cached handoff; resume after the limit resets")
+            for k in names if rows and int(rows[-1][k]) >= 100]
+
+
 def budget_fails(root, budget, live, rise_ts):
     """[(problem, fix)] for a `[budget]` table: `per_live_ticket` and `flat_stop` are input tokens."""
     if not budget:
@@ -197,6 +273,7 @@ def budget_fails(root, budget, live, rise_ts):
     if cap and total > cap * max(live, 1):
         fails.append((f"spend {total:,} input for {live} live ticket(s), over [budget] per_live_ticket {cap:,}",
                       "stop dispatching; the CEO reports the burndown and the largest pits cost to the owner"))
+    fails += tank_fails(root, budget)
     flat = budget.get("flat_stop")
     since = _ts(rise_ts) if rise_ts else None
     try:

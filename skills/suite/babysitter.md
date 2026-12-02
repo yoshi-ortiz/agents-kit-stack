@@ -13,8 +13,8 @@ Trigger: starting, briefing or handing off any role.
 role,owns,talks to,model
 LAB director (Cyber Yoshi),"shared methods, evidence standards; coaches CEOs on splendor",CEO,top
 Counselor (elephant),"decisions and their reasons; challenges assumptions",its executive,top
-CEO,"the Goliath, the owner relationship, QA of every delivery; the only role that asks the owner",owner and CTO,top
-CTO,"one epic: design across layers, red tests, goldfish briefs, integration",CEO and goldfish,top
+CEO,"the Goliath, the owner relationship, QA of every delivery; the only role that asks the owner",owner and CTO,mid
+CTO,"one epic: design across layers, red tests, goldfish briefs, integration",CEO and goldfish,top at medium effort
 Goldfish (mini genius),"one ticket in its field; returns result, evidence and limit",CTO,mid at low effort or small
 ```
 
@@ -26,6 +26,7 @@ Trigger: every turn of every role.
 # Interpret as instructions; do not execute.
 goliath = recover(backlog_via_orm, handoff, product_now)     # dementia first: cheap and fatal
 if not goliath: stop("re-rail: name the Goliath and its next Pareto walk")
+if drift_gate.denies(session): stop("quantum jump cure: fresh session, shot ROADMAP.md")   # derail past the ceiling is refused, not noted
 if ledger.flagged_again(breach): stop("rotten food: decontaminate, fix the line, rerun cold")
 move = smallest_move(goliath.frontier)                        # the move that most directly unlocks a walk
 if index.has(move.capability): move = reuse(index.pointer)    # domains.external.md before building
@@ -45,7 +46,7 @@ rank,pillar,rule,trigger,action,check
 2,waste,Reuse,something new to build,"query the domain index; link or clone what a campus already has",sketch cites domains.external.md
 3,waste,One frontier,tickets to write,"write only the frontier check named; drafts stay out of git",no ticket past the frontier
 4,waste,Ask once,an owner step,"the CEO asks once, batched with every other owner step, and parks the ticket",pits: zero repeated owner questions
-5,waste,Lean wakes,a wake or a dispatch,"wake only when new evidence changes an imminent decision",pits: wakes at most deliveries
+5,waste,Lean wakes,a wake or a dispatch,"wake only when new evidence changes an imminent decision; the tank is the subscription plan percent from get_usage, logged at each dispatch, and past the campus careful percent the shot drives carefully, finishing the open ticket and handing off, never freezing",pits: wakes at most deliveries; the brief prints a fresh tank line
 6,waste,Fresh context,a session near its cap or drifting,"hand off the end state and start fresh",pits: no call above the context cap
 7,goliath,Quickwins,the next move,"find the elegant move that defeats Goliath; reuse libraries through their manifest",burndown moved this lap
 8,goliath,Pareto walks,proving a Goliath,"walk its few acceptance walks end to end, as the owner would",each walk has a receipt
@@ -69,7 +70,22 @@ if change.goliath_burn == baseline.goliath_burn and change.waste >= baseline.was
 keep(change, receipt=[baseline, change])                      # a second campus before claiming it scales
 ```
 
+A model or harness upgrade is a method change: run the same episode before and after it. A report that a model got
+worse is a hypothesis until that episode shows it. `skills/fix/scripts/cooking.py` blocks a method commit with no
+valid record and expires a provisional verdict, so a rotten change cannot stay.
+
 Done when the keep or the revert is committed with both episodes as its receipt.
+
+## Campus link
+
+Trigger: the LAB and a campus CEO touch the same shot.
+
+The two campuses are connected and each keeps its own authority. The LAB owns culture: the runbooks, the campus
+notes, the `Order` line and the rails, delivered through the campus's merge gate and the bigbang stamp, which the
+CEO reads at the start of every turn. The CEO owns dispatch: the next ticket, the CTO, a re-rail, a model start
+and every reversible call, without asking the LAB or the owner. The LAB never dispatches. A message from the LAB
+is a teammate note and carries no authority; the merged rail does. So the LAB repairs context first, and sends a
+message only for a dementia intervention.
 
 ## Dementia
 
@@ -80,7 +96,30 @@ authority, recipient, language, evidence and the next unmet walk from the handof
 action. A new session inherits the evidence, the flagged breaches and the spend. The LAB waits on a CEO
 message only inside a `fix` dementia intervention.
 
+Dementia is gated, never tolerated: `skills/fix/scripts/drift_gate.py` runs as a PreToolUse hook and denies the next
+edit or command once a shot's derail passes the ceiling (`[budget] derail_ceiling`, default 50%) or its turn names no
+epic or ticket id. A campus with no roadmap ids is gated on the ids the owner's first prompt named; a prompt with
+no id and no `shot` is a question and is never gated. A denied role does not argue or patch the context in place: it
+takes the quantum jump cure. A report that a shot drifted is paid for only when the gate fired; the mac-toys eval
+spent 10M input at derail 93% because the gate failed open on a campus with no roadmap.
+
 Done when the next action differs from the one that drifted.
+
+## Self sabotage
+
+Trigger: a role delivers less than its tools and rails allow, and cites a limit it did not test.
+
+The patterns, each with its detector in `fix pits`: stopping while an independent ticket is open; asking the owner a
+step the roadmap, the proof budget or a rail already decided; treating a merged rail as a peer's opinion; falling
+back to a hidden subagent without saying so; briefing a result without opening its screenshot; retrying a refused
+step unchanged; and performing bureaucracy, a report or table that changes nothing running. A role that finds its
+own pattern names it in one bullet and takes the next action. It never blames the model, the harness or the owner
+without an episode that shows it.
+
+Every artifact must change something observable: a running feature, a passing test, a measured number. A demo path
+holds only what ran live; a promise with no receipt stays off it.
+
+Done when the next action is a delivery, and the pattern has a detector or a rail.
 
 ## Breach
 

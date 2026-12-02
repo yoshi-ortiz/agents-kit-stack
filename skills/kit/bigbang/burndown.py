@@ -429,6 +429,7 @@ def brief(ctx):
     report = summary(ctx, roadmap, history)
     lines += [line for line in report if line.startswith(("burndown:", "drift:", "graph:"))]
     lines.append(LEDGER.line(ctx.root, sum(1 for t in roadmap.order if states[t] == "live")))
+    lines.append(LEDGER.tank_line(ctx.root, budget=ctx.rail.get("budget")))
     lines.append(stars(ctx, sha, [t for t in roadmap.order if states[t] == "live"]))
     lines += ["", "## Goal context", ""]
     roadmap_lines = roadmap.text.splitlines()

@@ -34,6 +34,18 @@ prove(cold_rerun(original_steps))                             # kept only if the
    fresh host context probes; a spend repair needs a comparable session whose tokens per accepted receipt
    improve beyond noise. *Done when* the evidence shows the repair, or the remaining limit is explicit.
 
-**Dementia intervention.** From the backlog, the product and the handoff, name the lost Goliath, campus
-context or repeated breach, cite the evidence, and give the CEO one question or check that changes the next
-action. One bounded wait for the CEO's next action; record the recovery as unverified if it never comes.
+**Dementia intervention.** The cause is almost always campus context, so repair the context before any message.
+From the backlog, the product and the handoff, name the lost Goliath, campus context or repeated breach, and cite
+the evidence. Name the pits number the repair should move, as the baseline. Repair through the campus's merge gate
+(a rail, the `Order` line, a runbook or the notes). Prove it cold: a fresh CEO prompted only `shot ROADMAP.md`
+reads the merged rail and the next action differs from the one that drifted. Then send the running CEO at most one
+message that cites the merged commit. A message carries no authority, so never use one as the repair. Record the
+recovery as unverified when no cold proof ran. The LAB follows never-block too: a reversible repair proceeds and
+is presented afterward, and only a setting that changes the owner's access is asked first.
+
+**Tank.** Spend is the subscription plan's percent of its 5-hour and weekly limits, never tokens alone. Read
+`get_usage`, then log it with `P --tank plan=<name> 5h=<pct> week=<pct>`; `bigbang brief` prints the `tank:` line.
+`[budget] careful_five_hour` and `careful_week` set the percent where the shot drives carefully: it finishes the
+open ticket to its receipt, writes the handoff, starts no new CTO window and keeps goldfish on Sonnet at low effort
+or Haiku. It never freezes there. The gate fails dispatch only when a limit reads 100%, because the plan has then
+stopped. With no extra usage the owner's budget is the plan itself.

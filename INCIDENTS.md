@@ -2,6 +2,60 @@
 
 Record of product value breaches where Kit failed its core promise (skills callable across every configured agent without preloading the catalog), traced to root causes and structural fixes.
 
+## 2026-12-01: Session ledger, LAB v2 lap on homelab-infra (every incident)
+
+Source: the whole LAB session transcript, the CEO and CTO transcripts, `.bigbang/pits.jsonl` and `git log` on homelab `dev`.
+"Self" marks an incident the LAB director caused. Status is `fixed`, `detector` (a check fails it now) or `owed`.
+
+| # | Symptom | Root cause | Repair | Status |
+| --- | --- | --- | --- | --- |
+| 1 | The CEO called a second `shot ROADMAP.md` a duplicate and asked the owner about a reversible re-rail. | It compared message text, not the roadmap that had changed. | Campus rail: a changed roadmap is a new shot; re-rails are never owner questions. | fixed |
+| 2 | The CEO took MVP-0a as next while BR-1 was the goal. | `bigbang` orders tickets by the ids on the epic `Order` line, which named no BR ids. (Self: I wrote that line.) | The `Order` line lists the goal ids; `BR`, `PC`, `AC` added to the id pattern. | fixed; lint owed |
+| 3 | The CTO sat idle and the CEO asked the owner to type `/pstack:blast-radius`. | The slash command is explicit-only, so no role can invoke it. | A named slash command is a method file the role reads and follows. | fixed |
+| 4 | The CEO refused a `shot` from the LAB as a peer message; 41% of its input came from peer wakes. | The LAB carried authority through messages, which a CEO rightly treats as a teammate note. (Self.) | The Campus link section: the LAB repairs context through the merge gate; a message carries no authority. | fixed |
+| 5 | The old chain's sessions were archived, against the owner's policy. | The cold-shot rule said to archive. | "Sessions are never archived"; the rule says stop and end the ledger entry. | fixed |
+| 6 | CTOs for BR-2, PC-1 and PC-2 ran as hidden `Agent` subagents on Sonnet. | `start_session` was refused ("working over Remote Control") and the fallback set no model. | The fallback keeps the role's model; sessions start in the first turn; chain sessions keep Remote Control off. | detector; unverified in a shot |
+| 7 | The PC-1 CTO came up on Sonnet, not Opus. | `start_session` silently ignores a model above its parent's. My rail said the start raises an approval card, which only `set_session_model` does. (Self.) | Start the CTO, then `set_session_model` Opus and `set_session_effort` medium; the card is the owner's click. | fixed; detector owed |
+| 8 | The CTO's three goldfish were `Agent` subagents, none nested in the sidebar. | It called `Agent` without calling `start_session` first. | Rail: `start_session` first, a logged refusal before any fallback. | detector owed |
+| 9 | The CEO ended turns with `wrap_up` asks: allow a task, approve a GPU pass, approve a second pass. | The roadmap held no standing yes for proof-budget passes, and widgets were used as questions. | Demo section grants up to three passes; widgets trigger; RAILS-29 fails an approval ask. | detector |
+| 10 | Eight owner briefs attached no screenshot; one said the screenshots were not opened. | Nothing counted `SendUserFile`. | `ora` "Show it" step; RAILS-28. | detector |
+| 11 | `bigbang` read BR-1, BR-2, PC-1 and PC-2 as open: live stayed 19 of 33 while 91M input was spent, so `flat_stop` would stop a productive shot. | Receipts sat in `receipts/blast-radius-N/` and no test carried a ticket tag. (Self: the roadmap named those paths.) | Receipts renamed `receipts/<id>/`; tagged tests; live went 24 of 33. | fixed |
+| 12 | The campus checkout held a half-finished v2 migration for hours; `bigbang` failed the loop gate and a cold CEO read deleted runbooks. | `AGENTS.md` and five deleted runbooks stayed uncommitted; `shot_test.sh` asserted the old wording ("never two at once"). | Migration committed as v0.0.3; 19 legacy checks dropped. | fixed |
+| 13 | The homelab memory index told every session "`shot:` is the CTO" and "never two goldfish". | Stale memories from 2026-11 contradicted `[loop] swe = 3` and the current model. | Six memories moved to `memory-removed-2026-12-01/`. | fixed |
+| 14 | `determdinistic` and `rehearsal` were missing for every agent. | The links still pointed at the pre-refactor path `skills/determdinistic`. | Links repointed to `skills/suite/`. | fixed |
+| 15 | My `shots.md` edit dropped Opus from the role table and failed `test_REF_19`. (Self.) | I rewrote the CEO row and lost the vendor top-model names. | Restored in the CTO row; the bigbang suite passes 89 of 89. | fixed |
+| 16 | Method changes landed with no baseline episode, so nothing showed whether they helped. (Self.) | The Cooking rule had no enforcement. | `cooking.py` and a local pre-commit hook; a provisional verdict expires. | detector |
+| 17 | The Pro plan's 5-hour window went from 33% to 92% in about 5 hours. (Self.) | No tank log existed. The LAB session ran 440k context with repeated suite runs, a 14k-token test dump and CEO wakes. | The tank is the plan percent; drive carefully at 88; no new window or suite past 92. | fixed; cap for the LAB owed |
+| 18 | A CEO session nested under the LAB session instead of its campus. (Self.) | `start_session` makes a child of the starter. | Detach the CEO after starting it. | fixed |
+| 19 | The BR-2 outline check went red when PC-2 added `desk_actions.py`. | A new file with no module row. | The tags branch added the row. | fixed |
+| 20 | Seven of eight CEO owner briefs were English for a Spanish owner. | The notes said Spanish, but nothing checked the recap text. | `ora` first checks the owner language; RAILS-31 fails an English brief. | detector |
+| 21 | The chain was cut when the 5-hour window emptied; the campus stopped with the demo path unproven. | The tank was advice, not a gate: a CTO window started at 83% and goldfish followed. | `bigbang ledger start cto\|swe` is now refused without a plan reading from the last hour and past the careful percent (RAILS-32); running work finishes and hands off. | detector |
+| 22 | The LAB session used 67M input against the campus's 109M since 21:20 UTC, 38% of the plan's burn. (Self.) | I ran at 440k to 470k context, so every call re-read the whole history, plus repeated suite runs and one 14k-token test dump. | The 250k context cap now covers the LAB director: hand off, never carry a long session. | fixed; detector owed |
+| 23 | The same antipatterns came back across wakes (asks, hidden subagents, English briefs, no screenshots). | Each fix was prose a Sonnet CEO could skip. | Each repeated one now has a pits check (RAILS-28 to 32) and a local gate (`cooking.py`, the dispatch gate). | detector |
+
+## 2026-12-01: The LAB gave the figma-social campus the wrong Goliath
+
+- Symptom: the campus session pushed back on the LAB's rail; it was working the owner's Figma MCP request while the roadmap named an unrelated IA.
+- Root cause: the LAB drafted epic `IA-0` from `spec/BRIEF.md`, the aesthetic test bed that shares the repo, and never read `figma-social/SPEC.md` or the session's own owner words. (Self.)
+- Repair: the epic is `FS-0`, from `figma-social/SPEC.md` and the owner's words; the LAB reads the newest owner prompt and the project the campus is named for before drafting a Goliath.
+- Detector: owed: `bigbang` should name the source of a drafted epic and fail one whose source files sit outside the campus's named folder.
+
+## 2026-12-01: Dementia was not gated, and the behavioral model tolerated it
+
+- Symptom: the `mac-toys` CEO eval `b4ea814e` (CONF-1) spent 9.98M input at derail 93%, 11 of 11 turns never naming an id, drained the 5-hour tank and delivered nothing. `fix pits` named the dementia after the fact; `drift_gate` said `ok` for the whole session.
+- Root cause: (1) the gate allowed whenever the campus had no roadmap ids, and `mac-toys` has none. (2) The Dementia section ended at "the next action differs", a note, and nothing refused the next tool call. (3) The gate also denied plain questions in a campus with a roadmap (the LAB session `99054e5b` at its second step). (4) `drift_gate_test.py` sat outside the guardrail test command.
+- Repair: the gate falls back to the ids the first prompt named, ignores a prompt with no id and no `shot`, and loads `pits` by path; the Lap gate and Dementia sections say a denied role takes the quantum jump cure; contract "Dementia is gated"; the tests join the guardrail command (owner-owned file, needs `Owner-Approved`).
+- Detector: `drift_gate_test.py`, and the replay in `rail/evals/cooking/2026-12-01-dementia-gate.md` (first deny at step 52, 78% of the input saved).
+- Verification: provisional until `mac-toys` reruns CONF-1 cold with the hook installed. Owed: the same gate for a 5-hour tank past the careful percent, and the hook on hosts other than Antigravity.
+
+## 2026-12-01: A closing lap with five self-inflicted breaches, and the LAB spent the tank on cooking
+
+- Symptom: (1) the CTO came up on Sonnet, not Opus. (2) The CTO's goldfish ran as hidden `Agent` subagents, so none shows in the sidebar. (3) Eight CEO briefs went out with 0 receipt screenshots, one saying the screenshots were not opened. (4) The CEO put 5 widget asks to the owner, 3 of them approvals the roadmap already covered. (5) The Pro plan's 5-hour window went from 33% to 92% in about 5 hours, 8% left with 3 hours to reset.
+- Root cause: (1) `start_session` ignores a model above its parent's, silently; the CEO passed `opus` from Sonnet, and the rail the LAB wrote said the start "raises an approval card", which only `set_session_model` does. (2) The CTO called `Agent` without first calling `start_session`, which the rail requires; earlier CEO turns were refused under Remote Control and fell back to subagents. (3) No check counted `SendUserFile`. (4) The roadmap held no standing yes for proof-budget GPU passes, and no check flagged an approval ask. (5) The LAB session ran 440k context with suite runs and one 14k-token test dump, and each wake of a CEO re-read its history; no cooking episode was budgeted against the plan.
+- Repair: the Opus raise is `set_session_model` plus `set_session_effort` after the start, and the approval card is the owner's click. Goldfish start with `start_session` first, with a refusal logged before any `Agent` fallback. `fix pits` now fails a CEO brief with no screenshot (RAILS-28) and an approval ask (RAILS-29). `cooking.py` blocks a method commit with no valid record (RAILS-30). The tank is the plan percent with drive-carefully at 88; the LAB session hands off at 250k context and no cooking episode starts past 88%.
+- Detector: `fix pits` RAILS-28 to 30 and the tank line in `bigbang brief`. Still owed: a pits check for a CTO started below the top tier and for an `Agent` goldfish with no preceding `start_session`.
+- Verification: the RAILS-28 and 29 checks fired on the real CEO transcript (`9defe609`); cooking rejects a made-up rotten record. A cold CEO must still show Opus CTO, nested goldfish and briefs with screenshots.
+
 ## 2026-12-01: Flat shots spent the tank without a functional receipt
 
 - Symptom: the homelab replay measured 58.9M input for zero newly live tickets. An earlier campus rule ended a session once its verified module was ready and reserved quota for wrapping up.
