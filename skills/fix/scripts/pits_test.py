@@ -687,6 +687,28 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(tankgate.gate({}, now=3100, err=io.StringIO()), 0)
             self.assertEqual(tankgate.gate({}, now=3000 + 3700, err=io.StringIO()), 2)  # stale again: one ask
 
+    def test_tank_alerts_log_each_level_once_and_rearm_below_eighty(self):
+        import io
+        import tankgate
+        def usage(five, week=50):
+            return {"plan": {"status": "ok", "plan": "Pro", "windows": [
+                {"label": "5-hour limit", "percentUsed": five}, {"label": "Weekly \u00b7 all models", "percentUsed": week}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            tankgate.FILE, tankgate.ALERTS = Path(tmp, "tank.json"), Path(tmp, "alerts.log")
+            read = lambda five, week=50: (lambda err: (tankgate.record({"tool_response": json.dumps(usage(five, week))},
+                                                                       now=1000, err=err), err.getvalue()))(io.StringIO())
+            self.assertEqual(read(79), (0, ""))
+            code, text = read(80)
+            self.assertEqual(code, 2)
+            self.assertIn("tank alert: 5-hour 80%", text)
+            self.assertEqual(read(85), (0, ""))  # the same level is reported once
+            self.assertIn("tank careful: 5-hour 88%", read(88)[1])
+            self.assertEqual(read(95), (0, ""))  # no third level: careful holds to the reset
+            self.assertIn("tank alert: weekly 81%", read(30, 81)[1])  # the 5h window fell and re-armed
+            self.assertEqual(read(30, 81), (0, ""))
+            self.assertIn("tank alert: 5-hour 80%", read(80, 81)[1])  # 5h re-armed under 80
+            self.assertEqual(len(Path(tmp, "alerts.log").read_text().splitlines()), 4)
+
     def test_RAILS_34_receipt_gate_refuses_a_claim_without_its_screenshot(self):
         import io
         import receiptgate
