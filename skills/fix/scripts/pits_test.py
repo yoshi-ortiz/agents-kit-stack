@@ -666,6 +666,49 @@ class PitsTests(unittest.TestCase):
             later = datetime.now(timezone.utc) + timedelta(hours=2)
             self.assertIn("no reading", spend.dispatch_tank(tmp, budget, later)[0])
 
+    def test_RAILS_33_tank_gate_refuses_new_sessions_past_careful(self):
+        import io
+        import os
+        import tankgate
+        usage = {"plan": {"status": "ok", "plan": "Pro", "windows": [
+            {"label": "5-hour limit", "percentUsed": 92}, {"label": "Weekly \u00b7 all models", "percentUsed": 61}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            tankgate.FILE = Path(tmp, "tank.json")
+            err = io.StringIO()
+            self.assertEqual(tankgate.gate({}, now=1000, err=err), 2)  # no reading: ask once
+            self.assertIn("get_usage", err.getvalue())
+            self.assertEqual(tankgate.gate({}, now=1100, err=io.StringIO()), 0)  # then never freeze a session
+            tankgate.record({"tool_response": json.dumps(usage)}, now=2000)
+            err = io.StringIO()
+            self.assertEqual(tankgate.gate({}, now=2100, err=err), 2)
+            self.assertIn("5-hour 92%", err.getvalue())
+            tankgate.record({"tool_response": json.dumps({"plan": {**usage["plan"], "windows": [
+                {"label": "5-hour limit", "percentUsed": 40}, {"label": "Weekly", "percentUsed": 61}]}})}, now=3000)
+            self.assertEqual(tankgate.gate({}, now=3100, err=io.StringIO()), 0)
+            self.assertEqual(tankgate.gate({}, now=3000 + 3700, err=io.StringIO()), 2)  # stale again: one ask
+
+    def test_RAILS_34_receipt_gate_refuses_a_claim_without_its_screenshot(self):
+        import io
+        import receiptgate
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "receipts/PC-2").mkdir(parents=True)
+            Path(tmp, "receipts/PC-2/live.png").write_bytes(b"x")
+            trail = Path(tmp, "t.jsonl")
+            use = lambda name: json.dumps({"message": {"content": [{"type": "tool_use", "name": name}]}})
+            trail.write_text(use("mcp__ccd_turn__wrap_up") + "\n")
+            brief = {"cwd": tmp, "transcript_path": str(trail), "tool_input": {"recap": "PC-2 quedó en vivo"}}
+            err = io.StringIO()
+            self.assertEqual(receiptgate.check("brief", brief, err=err), 2)
+            self.assertIn("live.png", err.getvalue())
+            trail.write_text(use("mcp__ccd_turn__wrap_up") + "\n" + use("SendUserFile") + "\n")
+            self.assertEqual(receiptgate.check("brief", brief, err=io.StringIO()), 0)
+            self.assertEqual(receiptgate.check("brief", {**brief, "tool_input": {"recap": "Working on it"}}, err=io.StringIO()), 0)
+            bare = {"cwd": tmp, "tool_input": {"message": "PC-2 is live on dev"}}
+            self.assertEqual(receiptgate.check("delivery", bare, err=io.StringIO()), 2)
+            named = {"cwd": tmp, "tool_input": {"message": "PC-2 is live; screenshot receipts/PC-2/live.png"}}
+            self.assertEqual(receiptgate.check("delivery", named, err=io.StringIO()), 0)
+            self.assertEqual(receiptgate.check("brief", {"cwd": tmp + "/none", "tool_input": {"recap": "live"}}, err=io.StringIO()), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

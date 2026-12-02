@@ -32,6 +32,7 @@ Source: the whole LAB session transcript, the CEO and CTO transcripts, `.bigbang
 | 21 | The chain was cut when the 5-hour window emptied; the campus stopped with the demo path unproven. | The tank was advice, not a gate: a CTO window started at 83% and goldfish followed. | `bigbang ledger start cto\|swe` is now refused without a plan reading from the last hour and past the careful percent (RAILS-32); running work finishes and hands off. | detector |
 | 22 | The LAB session used 67M input against the campus's 109M since 21:20 UTC, 38% of the plan's burn. (Self.) | I ran at 440k to 470k context, so every call re-read the whole history, plus repeated suite runs and one 14k-token test dump. | The 250k context cap now covers the LAB director: hand off, never carry a long session. | fixed; detector owed |
 | 23 | The same antipatterns came back across wakes (asks, hidden subagents, English briefs, no screenshots). | Each fix was prose a Sonnet CEO could skip. | Each repeated one now has a pits check (RAILS-28 to 32) and a local gate (`cooking.py`, the dispatch gate). | detector |
+| 24 | PC-2's live receipt screenshot existed, yet neither the CTO's delivery nor the CEO's brief carried it (0 `SendUserFile` calls in 4 transcripts), after RAILS-28 had gone in. | RAILS-28 was an after-the-fact detector, so a Sonnet CEO could skip it. | `receiptgate.py` as two PreToolUse hooks refuses the brief and the delivery before they send (RAILS-34). | detector, gate installed |
 
 ## 2026-12-01: The LAB gave the figma-social campus the wrong Goliath
 
