@@ -143,6 +143,43 @@ def transcript_rows(rows):
                 item = merged
                 yield {"type": "assistant", "message": {"id": ident, "content": [{"type": "tool_use", "id": ident, "name": "native_started", "input": item}]}}
             continue
+        if row.get("type") in ("USER_INPUT", "SYSTEM_MESSAGE"):
+            text = re.sub(r"<ADDITIONAL_METADATA>.*?</ADDITIONAL_METADATA>|<USER_SETTINGS_CHANGE>.*?</USER_SETTINGS_CHANGE>", "", str(row.get("content") or ""), flags=re.S)
+            text = re.sub(r"</?USER_REQUEST>", "", text).strip()
+            if row.get("type") == "SYSTEM_MESSAGE" and "sender=" in text:
+                text = "[Subagent hand-back] " + text
+            yield {"type": "user", "message": {"content": [{"type": "text", "text": text}]}}
+            continue
+        if row.get("type") == "PLANNER_RESPONSE":
+            blocks = []
+            if row.get("content"):
+                blocks.append({"type": "text", "text": str(row["content"])})
+            for j, tc in enumerate(row.get("tool_calls") or []):
+                tname, raw_args = tc.get("name", ""), tc.get("args") or {}
+                parsed = {}
+                for k, v in raw_args.items():
+                    try:
+                        parsed[k] = json.loads(v) if isinstance(v, str) else v
+                    except ValueError:
+                        parsed[k] = v
+                if tname == "run_command":
+                    tname, parsed = "Bash", {"command": str(parsed.get("CommandLine", ""))}
+                blocks.append({"type": "tool_use", "id": f"agy-{row.get('step_index', number)}-{j}", "name": tname, "input": parsed})
+            usage = {}
+            if any(row.get(k) for k in ("input_tokens", "cache_read_tokens", "output_tokens")):
+                usage = {"input_tokens": row.get("input_tokens", 0), "cache_read_input_tokens": row.get("cache_read_tokens", 0),
+                         "cache_creation_input_tokens": 0, "output_tokens": row.get("output_tokens", 0)}
+            yield {"type": "assistant", "message": {"id": f"agy-{row.get('step_index', number)}", "model": row.get("model", ""),
+                   "content": blocks, "usage": usage}}
+            continue
+        if row.get("event") == "step_update":
+            su = row.get("step_update") or {}
+            if su.get("step_type") == "agent_response" and su.get("state") == "DONE" and su.get("usage"):
+                u = su["usage"]
+                yield {"type": "assistant", "message": {"id": f"agycli-{su.get('step_index', number)}", "content": [],
+                       "usage": {"input_tokens": u.get("input_tokens", 0), "cache_read_input_tokens": u.get("cache_read_tokens", 0),
+                                 "cache_creation_input_tokens": 0, "output_tokens": u.get("output_tokens", 0)}}}
+            continue
         if row.get("type") != "response_item":
             yield row
             continue
@@ -201,6 +238,7 @@ def measure(path, response_ids=None, end_ids=None):
     codex_children, codex_wakes, handled_results, message_results, native_children = set(), set(), set(), set(), set()
     bg, tasks, services = {}, {}, []  # background Bash by tool id, by task id; ones that outlived 2+ wakes
     sub, asks_up = False, []  # a session another one started; owner asks it raised in the app's box
+    n_briefs, shown, owner_asks, owner_texts = 0, 0, [], []  # wrap_up briefs, SendUserFile attachments, the asks a role put to the owner
     cards, heavy = [], []  # starts a chain role turned into an owner card; goldfish on a model above the cap
     live, ran, idle = 0, 0, 0  # goldfish running now, started so far, started while none ran (serial)
     turns = []  # [input tokens, restated the end state] per turn; a turn opens at each wake
@@ -216,7 +254,13 @@ def measure(path, response_ids=None, end_ids=None):
         if end_ids is not None and end_ids.search(text):
             spent(0)
             turns[-1][1] = True
-    rows =[json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    rows = []
+    for line in Path(path).read_text().splitlines():
+        if line.strip().startswith("{"):
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                pass
     response_ids = response_ids if response_ids is not None else set()
     usage_by_row = {id(rows[index]): usage for index, usage in spend.codex_usage(rows, response_ids)}
     for row in transcript_rows(rows):
@@ -375,8 +419,14 @@ def measure(path, response_ids=None, end_ids=None):
                     if p["name"] in ("TaskStop", "KillShell", "KillBash"):
                         for value in map(str, i.values()):
                             tasks.pop(value, None)
+                    if p["name"].endswith("wrap_up"):
+                        n_briefs += 1
+                        owner_texts.append(f"{i.get('recap', '')} {i.get('ask', '')}")
+                    if p["name"] == "SendUserFile":
+                        shown += 1
                     if p["name"].endswith("wrap_up") and i.get("ask"):
                         asks_up.append(str(i["ask"])[:100])
+                        owner_asks.append(str(i["ask"])[:100])
                     if p["name"].endswith(("request_user_input", "request_user_input_async")):
                         asks_up.extend(str(q.get("question") or q.get("title") or "owner input")[:100]
                                        for q in i.get("questions", []) if isinstance(q, dict))
@@ -457,6 +507,7 @@ def measure(path, response_ids=None, end_ids=None):
                                and s not in loaded and s not in briefs),
             "unarmed": bool(role) and chain > 0 and not armed,
             "capped_role": role in ("cto", "goldfish") or sub,
+            "owner_briefs": n_briefs, "shown": shown, "owner_texts": [] if (role in ("cto", "goldfish") or sub) else owner_texts, "owner_asks": owner_asks if not (role in ("cto", "goldfish") or sub) else [],
             "serial": idle if role == "cto" else 0, "cards": cards, "heavy": heavy, "asks_up": asks_up if sub or role in ("cto", "goldfish") else [],
             "services": (services + [c for c, at in tasks.values() if sum(wakes.values()) - at >= 2]) if role else [],
             "goldfish": {"nested": nested, "hosted": hosted, "subagent": subagent, "refused": refused}}
@@ -506,7 +557,27 @@ def campus_ids(root, rail):
     return re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, ids)) + r")(?![\w-])") if ids else None
 
 
+def tank_main(argv, out=print):
+    """`--tank plan=Pro 5h=33 week=52 [extra=on]`: log one `get_usage` reading to the pits ledger."""
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    root = Path(top.stdout.strip()) if top.returncode == 0 else Path.cwd()
+    pairs = dict(a.split("=", 1) for a in argv if "=" in a)
+    try:
+        plan, five, week = pairs["plan"], int(pairs["5h"]), int(pairs["week"])
+        if not 0 <= five <= 100 or not 0 <= week <= 100:
+            raise ValueError("percent outside 0..100")
+    except (KeyError, ValueError) as error:
+        out(f"FAIL: pits: --tank needs plan=<name> 5h=<pct> week=<pct> ({error}) · fix: copy them from get_usage")
+        return 1
+    spend.record_tank(root, plan, five, week, pairs.get("5h_resets"), pairs.get("week_resets"),
+                      pairs.get("extra") in ("on", "true", "1"))
+    out(spend.tank_line(root))
+    return 0
+
+
 def main(argv, out=print):
+    if argv and argv[0] == "--tank":
+        return tank_main(argv[1:], out)
     if not argv:
         out("FAIL: pits: name a transcript · fix: python3 scripts/pits.py <transcript.jsonl>")
         return 1
@@ -516,11 +587,14 @@ def main(argv, out=print):
     rail = tomllib.loads(guard.read_text()) if guard.is_file() else {}
     swe = (rail.get("loop") or {}).get("swe", 1)
     end_ids = campus_ids(root, rail)
+    notes = root / (rail.get("loop") or {}).get("notes", "")
+    owner_lang = "es" if notes.is_file() and re.search(r"briefs are in Spanish", notes.read_text()) else ""
     tools = rail.get("tools") if isinstance(rail.get("tools"), dict) else {}
     failed, response_ids = False, set()
     for path in argv:
         try:
             m = measure(path, response_ids, end_ids)
+            m["owner_lang"] = owner_lang
             if not m["calls"] and m["duplicate_responses"]:
                 out(f"pits: {Path(path).stem[:8]} · response usage already counted; skipped")
                 continue

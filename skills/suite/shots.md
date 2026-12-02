@@ -287,7 +287,9 @@ that campus chain. LAB coaches the CEO and repairs shared methods.
 Trigger: the host is Antigravity 2.0 desktop or `agy` CLI.
 
 Start the campus **CEO** as a top-level conversation inside the **campus project** in the sidebar (never from
-`cyber-skills`), so every child inherits that campus workspace and appears in its tree.
+`cyber-skills`), so every child inherits that campus workspace and appears in its tree. Prompt a fresh CEO with
+only `shot ROADMAP.md`: never stuff git shas, worktree paths, handoff paths or runbooks into the prompt. If
+`ROADMAP.md` + `AGENTS.md` + `guardrail.toml` cannot carry a cold CEO on their own, fix the campus context first.
 
 - **Nested sessions + reactive messaging:** inside the campus project, use `invoke_subagent` + `send_message` +
   `manage_subagents`. Each child gets its own `conversationId`, clean context, and `Workspace: "share"` (git

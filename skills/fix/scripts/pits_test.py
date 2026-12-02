@@ -556,6 +556,102 @@ class PitsTests(unittest.TestCase):
         found = contracts.breaches(m)
         self.assertEqual([t for _, t in found], [120_000, 50_000, None])
 
+    def test_RAILS_23_tank_logs_the_plan_percent_and_drives_carefully(self):
+        import spend
+        from datetime import datetime, timedelta, timezone
+        budget = {"careful_five_hour": 88, "careful_week": 88}
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIn("tank: unmeasured", spend.tank_line(tmp))
+            self.assertEqual(spend.tank_fails(tmp, budget), [])
+            spend.record_tank(tmp, "Pro", 33, 52, week_resets="w1")
+            spend.record_tank(tmp, "Pro", 40, 58, week_resets="w1")
+            line = spend.tank_line(tmp, budget=budget)
+            self.assertIn("Pro · 5h 40% · week 58% (+6 since the first log this weekly window)", line)
+            self.assertIn("no extra usage, the limit is a hard stop", line)
+            self.assertNotIn("DRIVE CAREFULLY", line)
+            spend.record_tank(tmp, "Pro", 88, 70, week_resets="w1")
+            line = spend.tank_line(tmp, budget=budget)
+            self.assertIn("DRIVE CAREFULLY past 5-hour 88%", line)
+            self.assertEqual(spend.tank_fails(tmp, budget), [])  # careful is never a freeze
+            spend.record_tank(tmp, "Pro", 88, 100, week_resets="w1")
+            self.assertIn("DRIVE CAREFULLY past 5-hour 88% and weekly 88%", spend.tank_line(tmp, budget=budget))
+            self.assertEqual(len(spend.tank_fails(tmp, budget)), 1)  # the plan itself has stopped
+            later = datetime.now(timezone.utc) + timedelta(hours=2)
+            self.assertIn("stale: re-read get_usage", spend.tank_line(tmp, later))
+        done = subprocess.run([sys.executable, str(CLI), "--tank", "plan=Pro", "5h=101", "week=1"],
+                              capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("percent outside 0..100", done.stdout)
+
+    def test_RAILS_28_brief_without_screenshots_fails(self):
+        import contracts
+        base = {"role": "ceo", "calls": [10], "owner_briefs": 3, "shown": 0, "capped_role": False}
+        self.assertTrue(any("0 receipt screenshots" in t for t, _ in contracts.breaches(base)))
+        self.assertFalse(any("screenshots" in t for t, _ in contracts.breaches({**base, "shown": 2})))
+        self.assertFalse(any("screenshots" in t for t, _ in contracts.breaches({**base, "role": "cto", "capped_role": True})))
+
+    def test_RAILS_29_ceo_asking_for_a_decided_step_fails(self):
+        import contracts
+        asks = ["Approve the one live Hermes pass on the PC GPU?"]
+        self.assertTrue(any("CEO asked" in t for t, _ in contracts.breaches({"role": "ceo", "owner_asks": asks})))
+        self.assertFalse(contracts.breaches({"role": "ceo", "owner_asks": ["Which demo order do you want?"]}))
+        two = ["Which demo order?", "Which title?"]
+        self.assertTrue(any("2 asks" in t for t, _ in contracts.breaches({"role": "ceo", "owner_asks": two})))
+
+    def test_RAILS_30_method_change_needs_a_valid_cooking_record(self):
+        import cooking
+        good = "Baseline: a\nChange: b\nWaste: 70 -> 50\nGoliath burn: inf -> 18\nBreach: none\nVerdict: kept\n"
+        self.assertEqual(cooking.judge(good), [])
+        self.assertTrue(cooking.judge(good.replace("Verdict: kept", "Verdict: kept\nBreach: x").replace("Breach: none", "Breach: rot")))
+        self.assertIn("rotten food", cooking.judge(good.replace("inf -> 18", "5 -> 9"))[0])
+        self.assertIn("lacks", cooking.judge("Baseline: a\n")[0])
+        self.assertIn("Expires", cooking.judge(good.replace("kept", "provisional"))[0])
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "rail/evals/cooking").mkdir(parents=True)
+            record = Path(tmp, "rail/evals/cooking/2026-01-01-x.md")
+            record.write_text(good)
+            self.assertEqual(cooking.check(["skills/fix/SKILL.md", "rail/evals/cooking/2026-01-01-x.md"], tmp), [])
+            self.assertIn("no cooking record", cooking.check(["skills/suite/babysitter.md"], tmp)[0])
+            self.assertEqual(cooking.check(["README.md"], tmp), [])
+            record.write_text(good.replace("Verdict: kept", "Verdict: provisional\nExpires: 2026-01-02"))
+            from datetime import date
+            self.assertEqual(cooking.audit(tmp, date(2026, 1, 1)), [])
+            self.assertIn("expired", cooking.audit(tmp, date(2026, 1, 3))[0])
+
+    def test_RAILS_31_owner_brief_in_the_wrong_language_fails(self):
+        import contracts
+        en = "The batch landed on dev and the burndown moved from 21 to 24 of 33, but the live pass is parked."
+        es = "El lote quedó en dev y el burndown pasó de 21 a 24 de 33, pero la pasada en vivo está pendiente."
+        hit = lambda texts, lang="es": [t for t, _ in contracts.breaches({"owner_lang": lang, "owner_texts": texts}) if "language:" in t]
+        self.assertTrue(hit([en, es]))
+        self.assertFalse(hit([es]))
+        self.assertFalse(hit([en], lang=""))
+
+    def test_antigravity_transcript_is_measured_and_detects_ceo_role(self):
+        import re
+        import pits
+        rows = [
+            {"type": "USER_INPUT", "content": "<USER_REQUEST>\nshot ROADMAP.md\n</USER_REQUEST>\n<ADDITIONAL_METADATA>ignored</ADDITIONAL_METADATA>"},
+            {"type": "PLANNER_RESPONSE", "step_index": 1, "model": "gemini-4-carbon-medium",
+             "input_tokens": 20000, "cache_read_tokens": 5000, "output_tokens": 300,
+             "content": "CONF-1 · visible: live demo",
+             "tool_calls": [{"name": "run_command", "args": {"CommandLine": "\"git status -sb\""}}]},
+            {"type": "SYSTEM_MESSAGE", "content": "[Message] sender=sub-1 content=done"},
+            {"type": "PLANNER_RESPONSE", "step_index": 2, "model": "gemini-4-carbon-medium",
+             "input_tokens": 4000, "cache_read_tokens": 25000, "output_tokens": 200,
+             "content": "CONF-1 · done"},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "transcript.jsonl"
+            p.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+            m = pits.measure(p, end_ids=re.compile(r"\bCONF-1\b"))
+            self.assertEqual(m["role"], "ceo")
+            self.assertEqual(m["calls"], [25000, 29000])
+            self.assertEqual(m["output"], 500)
+            self.assertEqual(m["wakes"], {"owner": 1, "child": 1})
+            self.assertEqual(m["derail"], 0.0)
+            self.assertIn("Bash", m["tools"])
+
 
 if __name__ == "__main__":
     unittest.main()
