@@ -4,6 +4,8 @@
             image from the last six hours exists, it needs a `SendUserFile` call since the previous brief.
   delivery  PreToolUse on `SendMessage` and `mcp__ccd_session_mgmt__send_message`: such a claim must name the
             receipt image path, so the receiving CEO can open it.
+  attach    PreToolUse on `SendUserFile`: refuses a file already attached earlier in this transcript, so no screenshot
+            is ever sent twice.
 A refusal (exit 2) lists the images not yet attached. No claim, no new image, or every image already sent, passes.
 """
 import json
@@ -25,8 +27,9 @@ def candidates(cwd, now):
     return sorted(found, key=lambda p: -p.stat().st_mtime)[:3]
 
 
-def sent_before(transcript):
-    """Paths already attached with SendUserFile anywhere in this transcript, so a screenshot goes out once."""
+def sent_before(transcript, current=None):
+    """Paths already attached with SendUserFile in this transcript, so a screenshot goes out once. `current` is the
+    tool_use id being checked, which the transcript may already hold."""
     done = set()
     try:
         lines = Path(transcript).read_text(errors="ignore").splitlines()
@@ -39,7 +42,7 @@ def sent_before(transcript):
             continue
         content = (row.get("message") or {}).get("content")
         for part in content if isinstance(content, list) else []:
-            if part.get("type") == "tool_use" and part.get("name") == "SendUserFile":
+            if part.get("type") == "tool_use" and part.get("name") == "SendUserFile" and (current is None or part.get("id") != current):
                 done.update(str(Path(f).resolve()) for f in (part.get("input") or {}).get("files", []))
     return done
 
@@ -79,7 +82,7 @@ def check(mode, payload, now=None, err=sys.stderr):
     if not images:
         return 0
     names = ", ".join(str(p) for p in images)
-    if mode == "brief" and not attached_since_last_brief(payload.get("transcript_path", "")):  # new images only
+    if mode == "brief":  # only images never sent before are listed; a denied retry cannot loop
         print(f"receipt gate: this brief claims a result but attaches no screenshot. Open each receipt image with the "
               f"file reader, attach it with SendUserFile, then retry the brief: {names}", file=err)
         return 2
@@ -90,11 +93,23 @@ def check(mode, payload, now=None, err=sys.stderr):
     return 0
 
 
+def attach(payload, err=sys.stderr):
+    files = [str(Path(f).resolve()) for f in (payload.get("tool_input") or {}).get("files", [])]
+    done = sent_before(payload.get("transcript_path", ""), payload.get("tool_use_id"))
+    again = [f for f in files if f in done]
+    if again:
+        print(f"receipt gate: already attached earlier in this session, do not send again: {', '.join(again)}", file=err)
+        return 2
+    return 0
+
+
 def main(argv, stdin=sys.stdin):
     try:
         payload = json.load(stdin)
     except ValueError:
         return 0
+    if argv and argv[0] == "attach":
+        return attach(payload)
     return check(argv[0], payload) if argv and argv[0] in ("brief", "delivery") else 0
 
 

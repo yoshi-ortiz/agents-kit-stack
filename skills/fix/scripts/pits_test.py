@@ -700,8 +700,6 @@ class PitsTests(unittest.TestCase):
             err = io.StringIO()
             self.assertEqual(receiptgate.check("brief", brief, err=err), 2)
             self.assertIn("live.png", err.getvalue())
-            trail.write_text(use("mcp__ccd_turn__wrap_up") + "\n" + use("SendUserFile") + "\n")
-            self.assertEqual(receiptgate.check("brief", brief, err=io.StringIO()), 0)
             self.assertEqual(receiptgate.check("brief", {**brief, "tool_input": {"recap": "Working on it"}}, err=io.StringIO()), 0)
             bare = {"cwd": tmp, "tool_input": {"message": "PC-2 is live on dev"}}
             self.assertEqual(receiptgate.check("delivery", bare, err=io.StringIO()), 2)
@@ -712,6 +710,11 @@ class PitsTests(unittest.TestCase):
                                                         "input": {"files": [str(Path(tmp, "receipts/PC-2/live.png"))]}}]}})
             trail.write_text(sent + "\n" + use("mcp__ccd_turn__wrap_up") + "\n")
             self.assertEqual(receiptgate.check("brief", brief, err=io.StringIO()), 0)  # already attached once: no loop
+            again = {"cwd": tmp, "transcript_path": str(trail), "tool_use_id": "now",
+                     "tool_input": {"files": [str(Path(tmp, "receipts/PC-2/live.png"))]}}
+            self.assertEqual(receiptgate.attach(again, err=io.StringIO()), 2)  # a second send is refused
+            trail.write_text(use("mcp__ccd_turn__wrap_up") + "\n")
+            self.assertEqual(receiptgate.attach(again, err=io.StringIO()), 0)  # a first send passes
 
 
 if __name__ == "__main__":
