@@ -159,34 +159,37 @@ CEO4 = {"sessionId": "local_64e6", "name": "ceo-demo4", "title": "CEO: homelab d
 
 
 class JumpHygieneTests(unittest.TestCase):
-    def test_REF_25_a_ceo_nested_under_the_lab_is_a_breach_naming_the_detach_and_the_campus_section(self):
-        # the 2026-12-03 listing: ceo-demo4 started by lab-keeper-2 sat under the LAB, not in homelab-infra
-        lines = jump.nesting_breaches([LAB, CEO4])
+    def test_REF_25_a_detached_newest_ceo_is_a_breach_and_a_ceo_nested_under_the_lab_is_not(self):
+        # 2026-12-03: ceo-demo5 was detached after its start and left its CTOs reporting nowhere
+        old = {"sessionId": "local_old", "name": "ceo-demo3", "title": "CEO: older", "cwd": HOME, "state": "idle", "live": True,
+               "lastActivityAt": "2026-12-02T22:21:00+00:00"}
+        new = {"sessionId": "local_new", "name": "ceo-demo5", "title": "CEO: fresh rail", "cwd": HOME, "state": "idle", "live": True,
+               "lastActivityAt": "2026-12-03T05:00:00+00:00"}
+        lines = jump.nesting_breaches([LAB, old, new], HOME)
         self.assertEqual(len(lines), 1)
-        self.assertIn("ceo-demo4 sits under lab-keeper-2", lines[0])
-        self.assertIn("detach_session local_64e6", lines[0])
-        self.assertIn("homelab-infra section", lines[0])
+        self.assertIn("ceo-demo5 is top-level, not under the LAB lab-keeper-2", lines[0])
+        self.assertIn("never detach a CEO", lines[0])
+        self.assertEqual(jump.nesting_breaches([LAB, old, {**new, "nestedUnder": "local_3da8"}], HOME), [])  # nested: right
+        self.assertEqual(jump.nesting_breaches([LAB, CEO4], HOME), [])  # the 2026-12-03 ceo-demo4 under the LAB was never the mistake
 
-    def test_REF_25_a_ceo_in_its_campus_and_roles_nested_under_a_ceo_are_not_breaches(self):
-        cto = {"sessionId": "local_c1", "name": "cto", "title": "CTO: PC-4", "cwd": HOME, "nestedUnder": "local_64e6"}
-        worktree = {"sessionId": "local_g1", "name": "g", "title": "PC-4 goldfish", "cwd": HOME + "/.claude/worktrees/x", "nestedUnder": "local_c1"}
-        ceo_free = {**CEO4, "nestedUnder": None}
-        self.assertEqual(jump.nesting_breaches([LAB, ceo_free, cto, worktree]), [])
-        self.assertEqual(jump.nesting_breaches([{**CEO4, "cwd": LAB["cwd"]}, LAB]), [])
+    def test_REF_25_no_lab_or_no_ceo_is_no_breach_and_another_campus_is_not_read(self):
+        ceo = {"sessionId": "local_new", "name": "c", "title": "CEO: x", "cwd": HOME, "live": True}
+        self.assertEqual(jump.nesting_breaches([ceo], HOME), [])
+        self.assertEqual(jump.nesting_breaches([LAB], HOME), [])
+        self.assertEqual(jump.nesting_breaches([LAB, ceo], "/elsewhere"), [])
 
-    def test_REF_25_the_cli_prints_the_breach_first_and_the_jump_line_carries_the_detach(self):
-        from datetime import datetime
-        now = "2026-12-03T05:00:00+00:00"
+    def test_REF_25_the_jump_line_starts_the_ceo_from_the_lab_and_never_detaches(self):
         idle = {"cwd": HOME, "state": "idle", "live": True, "lastActivityAt": "2026-12-03T01:00:00+00:00", "title": "CEO: x", "sessionId": "local_a"}
+        from datetime import datetime
         with tempfile.TemporaryDirectory() as d:
             tank = Path(d, "tank.json")
-            tank.write_text(json.dumps({"five": 4, "week": 40, "ts": datetime.fromisoformat(now).timestamp() - 60}))
+            tank.write_text(json.dumps({"five": 4, "week": 40, "ts": datetime.fromisoformat("2026-12-03T05:00:00+00:00").timestamp() - 60}))
             out = []
-            code = jump.main(["--cwd", HOME, "--open", "2", "--now", now, "--tank", str(tank), "--log", str(Path(d, "j"))],
-                             stdin=io.StringIO(json.dumps([LAB, {**CEO4, "state": "idle"}, idle])), out=out.append)
+            code = jump.main(["--cwd", HOME, "--open", "2", "--now", "2026-12-03T05:00:00+00:00", "--tank", str(tank), "--log", str(Path(d, "j"))],
+                             stdin=io.StringIO(json.dumps([LAB, idle])), out=out.append)
         self.assertEqual(code, 1)
-        self.assertTrue(out[0].startswith("breach: CEO ceo-demo4"))
-        self.assertIn("then detach_session on the new id and file it in its campus section", out[-1])
+        self.assertIn("from this LAB session, in the campus folder, never detached", out[-1])
+        self.assertNotIn("detach_session", out[-1])
 
     def test_REF_25_the_jump_and_the_tank_gate_name_careful_at_the_same_line(self):
         import os
@@ -221,14 +224,14 @@ class JumpHygieneTests(unittest.TestCase):
         self.assertEqual(jump.stranded([LAB, CEO4], HOME), "")  # nothing under it: nothing stranded
         self.assertEqual(jump.stranded([LAB, CEO4, cto], "/elsewhere"), "")  # another campus
 
-    def test_REF_28_the_cli_prints_the_roster_after_the_breach_and_before_the_verdict(self):
+    def test_REF_28_the_cli_prints_the_roster_before_the_verdict(self):
         cto = {"sessionId": "local_c1", "name": "cto-pc4b", "title": "CTO: PC-4", "cwd": HOME, "nestedUnder": "local_64e6", "state": "idle", "live": True,
                "lastActivityAt": "2026-12-03T01:00:00+00:00"}
         out = []
         jump.main(["--cwd", HOME, "--open", "2", "--now", "2026-12-03T05:00:00+00:00", "--tank", "/nope", "--log", "/nope"],
                   stdin=io.StringIO(json.dumps([LAB, CEO4, cto])), out=out.append)
         kinds_ = [l.split(":")[0] for l in out]
-        self.assertEqual(kinds_[:2], ["breach", "stranded"])
+        self.assertEqual(kinds_[0], "stranded")  # the CEO under the LAB is the right nesting: no breach line
 
 
 class ReplayTests(unittest.TestCase):

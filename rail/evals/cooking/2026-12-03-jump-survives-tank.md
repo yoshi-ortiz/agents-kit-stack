@@ -18,4 +18,4 @@ Waste and burn are carried from `2026-12-03-quantum-jump`, not remeasured. The h
 ## Why provisional
 
 - No fresh CEO has started through the new path; the first one is the proof, and its first commit to base within an hour is the keep.
-- Cold rerun: record the jump with `--record --ordered`, start the CEO from the printed line, detach it and file it in its campus, then read its first hour.
+- Cold rerun: record the jump with `--record --ordered`, start the CEO from the printed line, from the LAB session and never detached, then read its first hour.

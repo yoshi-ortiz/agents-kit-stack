@@ -47,7 +47,12 @@ another campus and a second start stay refused.
 
 ## Handoff
 
-The fresh CEO gets the prompt `shot ROADMAP.md` and no pasted history. Evidence, flagged breaches and spend live in the
+The fresh CEO gets the prompt `shot ROADMAP.md` and no pasted history. The LAB starts it in the campus folder and never
+detaches it: LAB, CEO, CTO and goldfish nest as they start, and reports follow the nesting
+(`test_REF_25_a_detached_newest_ceo_is_a_breach_and_a_ceo_nested_under_the_lab_is_not`,
+`test_REF_25_the_jump_line_starts_the_ceo_from_the_lab_and_never_detaches`). The sessions of the replaced CEO stay where they
+are; the jump names them (`stranded:`, `test_REF_28_a_jump_names_the_sessions_stranded_under_the_replaced_ceo`) and each is
+messaged once to report to the new CEO. Evidence, flagged breaches and spend live in the
 campus files and the ledger. Checked by `test_REF_22_the_cli_prints_one_line_records_the_jump_and_never_archives`.
 
 ## Success

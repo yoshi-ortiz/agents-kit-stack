@@ -5,9 +5,9 @@
   none: <why>   the chain is working, or no ticket is open: nothing to do
   wait: <why>   a jump is due but blocked (the owner is asked, the plan reading is unread, or one jumped within the
                 hour): do not start anything. The careful tank does not block it: one replacement CEO starts no extra work
-  jump: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`, then detach_session
-                the new id and file it in its campus section   exit 1
-  breach: <CEO> sits under <session>, not its campus   printed first, once per CEO nested under a session of another folder
+  jump: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`, from the LAB session, never
+                detached (the new CEO nests under the LAB)   exit 1
+  breach: <CEO> is top-level, not under the LAB   printed first, for the campus's newest CEO when it was detached
   stranded: N live session(s) under the replaced CEO(s): …   the CTOs and goldfish to hand to the new CEO, by message
 The chain is every live session in CAMPUS. It is stalled when none of them is working and the newest turn ended
 `--idle` minutes ago (default 10). `--open` is the open-ticket count the LAB reads from `bigbang burndown`. The fresh
@@ -90,18 +90,21 @@ def allow_start(payload, log=None, now=None):
     return False
 
 
-def nesting_breaches(sessions):
-    """Lines naming each CEO session nested under a session of another folder. `start_session` makes the new session a
-    child of its starter, so a CEO the LAB starts sits under the LAB until it is detached and filed in its campus."""
-    by_id = {s.get("sessionId"): s for s in sessions if s.get("sessionId")}
-    lines = []
-    for s in sessions:
-        parent = by_id.get(s.get("nestedUnder"))
-        if parent and str(s.get("title", "")).upper().startswith("CEO") and parent.get("cwd") != s.get("cwd"):
-            lines.append(f"breach: CEO {s.get('name') or s['sessionId']} sits under {parent.get('name') or parent['sessionId']} "
-                         f"({parent.get('cwd')}), not its campus: detach_session {s['sessionId']}, then move it to the "
-                         f"{Path(s.get('cwd', '')).name} section")
-    return lines
+def nesting_breaches(sessions, cwd=None):
+    """Lines naming the campus's newest CEO when it is top-level while a LAB session lives. The hierarchy is LAB, CEO,
+    CTO, goldfish: `start_session` nests the new CEO under the LAB that starts it, and detaching it breaks the reports
+    that follow the nesting. Older CEOs are the earlier chain and stay as they are."""
+    live = [s for s in sessions if s.get("sessionId") and s.get("live", True) and not s.get("isArchived")]
+    labs = [s for s in live if str(s.get("title", "")).upper().startswith("LAB")]
+    ceos = [s for s in live if str(s.get("title", "")).upper().startswith("CEO") and (cwd is None or s.get("cwd") == cwd)]
+    if not labs or not ceos:
+        return []
+    newest = max(ceos, key=lambda s: s.get("startedAt") or s.get("createdAt") or s.get("lastActivityAt") or "")
+    lab = max(labs, key=lambda s: s.get("lastActivityAt") or "")
+    if newest.get("nestedUnder"):
+        return []
+    return [f"breach: CEO {newest.get('name') or newest['sessionId']} is top-level, not under the LAB {lab.get('name') or lab['sessionId']}: "
+            "nest it under the LAB (drag its row) and never detach a CEO; the reports follow the nesting"]
 
 
 def stranded(sessions, cwd):
@@ -149,7 +152,7 @@ def main(argv, stdin=sys.stdin, out=print):
         pass
     raw = stdin.read()
     sessions = json.loads(raw) if raw.strip() else []
-    for line in nesting_breaches(sessions):
+    for line in nesting_breaches(sessions, opts["--cwd"]):
         out(line)
     roster = stranded(sessions, opts["--cwd"])
     if roster:
@@ -159,7 +162,7 @@ def main(argv, stdin=sys.stdin, out=print):
     if verdict != "jump":
         out(f"{verdict}: {why}")
     else:
-        out(f"jump: start_session initiation user_asked, context fresh, cwd {opts['--cwd']}, prompt `{PROMPT}`, then detach_session on the new id and file it in its campus section · {why}")
+        out(f"jump: start_session initiation user_asked, context fresh, cwd {opts['--cwd']}, prompt `{PROMPT}`, from this LAB session, in the campus folder, never detached (the CEO nests under the LAB) · {why}")
         if flags["--record"]:
             with open(opts["--log"], "a") as log:
                 log.write(json.dumps({"ts": now.timestamp(), "cwd": opts["--cwd"], "why": why}) + "\n")
