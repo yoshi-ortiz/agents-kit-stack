@@ -109,6 +109,13 @@ def gate(payload, now=None, err=sys.stderr):
     age = now - data.get("ts", 0)
     if data.get("ts") and age <= FRESH:
         hot = [f"{name} {data[k]}%" for k, name in (("five", "5-hour"), ("week", "weekly")) if data.get(k, 0) >= line]
+        if hot and str(payload.get("tool_name", "")).endswith("start_session"):
+            try:  # the quantum jump's own start: one replacement CEO, once (jump.allow_start); any error stays a refusal
+                import jump
+                if jump.allow_start(payload):
+                    return 0
+            except Exception:
+                pass
         if hot:
             print(f"tank gate: the plan is past its careful line ({' and '.join(hot)}). Start no new session or subagent; "
                   "finish and commit the open work, save the handoff, and brief the reset time.", file=err)
