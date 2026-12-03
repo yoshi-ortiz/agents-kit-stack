@@ -451,5 +451,167 @@ class ScenarioTests(unittest.TestCase):
         self.assertIn("detached, its CTOs reporting nowhere", names)  # the jump that broke the nesting
 
 
+class PushbackHealingTests(unittest.TestCase):
+    def test_REF_34_pushback_emits_cooking_stub_and_repeat_escalates_to_breach(self):
+        rows = [
+            claude("user", "no, that is wrong: the receipt names the sha"),
+            claude("assistant", "ok"),
+            claude("user", "wrong again: the receipt must name the sha"),
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            hist = Path(d, "history.jsonl")
+            t1, t2 = Path(d, "sess-1.jsonl"), Path(d, "sess-2.jsonl")
+            payload = "\n".join(json.dumps(r) for r in rows)
+            t1.write_text(payload)
+            t2.write_text(payload)
+            first = watch.report("claude-code", t1, history=hist)
+            self.assertTrue(any("stub (pushback turn 2): INCIDENTS.md" in l and "context/learnings.md" in l for l in first), first)
+            self.assertFalse(any("🔴 breach " in l for l in first), first)
+            second = watch.report("claude-code", t2, history=hist)
+            self.assertTrue(any("🔴 breach turn 2 [pushback]: repeat of pushback (first seen in sess-1)" in l for l in second), second)
+
+    def test_REF_34_railgate_refuses_patronizing_brief_and_allows_quoted_reports(self):
+        err = io.StringIO()
+        code = railgate.brief({"tool_input": {"recap": "Great question! There was just a minor hiccup.", "ask": ""}}, err=err)
+        self.assertEqual(code, 2)
+        self.assertIn("patronizing phrasing", err.getvalue())
+        quoted = io.StringIO()
+        ok_code = railgate.brief({"tool_input": {"recap": 'The audit flagged a quoted "great question" in the log.', "ask": ""}}, err=quoted)
+        self.assertEqual(ok_code, 0, quoted.getvalue())
+        owner, assistant = watch.turns([claude("user", "report"), claude("assistant", 'The fact report quoted "great question" and `minor issue`.')], "claude-code")
+        self.assertEqual(watch.findings(owner, assistant), [])
+
+    def test_REF_35_dementia_gate_five_pillars_hold(self):
+        import dementia_gate
+        repo = Path(__file__).resolve().parents[3]
+        # 1. Per-vendor harness audit passes on this aligned repo and fails when a rule file is missing
+        for agent in ("claude-code", "codex", "antigravity"):
+            self.assertTrue(dementia_gate.audit_harness(repo, agent).ok, agent)
+        with tempfile.TemporaryDirectory() as d:
+            bad = dementia_gate.audit_harness(d, "claude-code")
+            self.assertFalse(bad.ok)
+            self.assertTrue(bad.cure.startswith("quantum clean:"))
+        # 2. Tank thresholds are 85, 89, 95 and 15-min CEO report cadence + minimize-reader-load hold
+        self.assertEqual(dementia_gate.TANK_THRESHOLDS, (85, 89, 95))
+        self.assertTrue(dementia_gate.ceo_report_status(1000, now=1800, open_tickets=2).ok)
+        self.assertFalse(dementia_gate.ceo_report_status(1000, now=1900, open_tickets=2).ok)
+        good_brief = "- ✅ **REF-35:** dementia_gate.py green\n- 📉 **Burndown:** 1/1 live; tank 5h 40%, week 50%"
+        self.assertTrue(dementia_gate.check_reader_load(good_brief).ok)
+        bad_brief = "Sure thing! Great question!\n- ✅ **REF-35:** done\n  - nested layer"
+        self.assertFalse(dementia_gate.check_reader_load(bad_brief).ok)
+        # 3 & 4. Never block on human unless board: or summon:
+        self.assertTrue(dementia_gate.check_human_block("").ok)
+        self.assertTrue(dementia_gate.check_human_block("board: choose v2 scope vs budget").ok)
+        self.assertTrue(dementia_gate.check_human_block("summon: plug in the hardware key").ok)
+        self.assertFalse(dementia_gate.check_human_block("Should I run the tests?").ok)
+        self.assertFalse(dementia_gate.check_human_block("Can you check this log for me?").ok)
+        # 5. Aligned LAB slang preserved
+        self.assertEqual(dementia_gate.SLANG, ("cooking", "align", "consult", "food quality", "coach"))
+
+    def test_REF_36_blast_radius_pits_pushback_and_atomic_tankgate(self):
+        import os
+        import threading
+        import dementia_gate
+        import pits
+        import tankgate
+        usage_assistant = {
+            "type": "assistant",
+            "message": {
+                "id": "msg-1",
+                "role": "assistant",
+                "content": [{"type": "text", "text": "BR-1 on it"}],
+                "usage": {"input_tokens": 1200, "output_tokens": 80},
+            },
+        }
+        rows_1 = [
+            claude("user", "shot ROADMAP.md BR-1\nno, that is wrong: the receipt names the sha"),
+            usage_assistant,
+            claude("user", "wrong again: the receipt must name the sha"),
+        ]
+        rows_2 = [dict(rows_1[0]), {**usage_assistant, "message": {**usage_assistant["message"], "id": "msg-2"}}, dict(rows_1[2])]
+        with tempfile.TemporaryDirectory() as d:
+            subprocess_cwd = os.getcwd()
+            try:
+                os.chdir(d)
+                os.system("git init -q -b main")
+                s1, s2 = Path(d, "sess-alpha.jsonl"), Path(d, "sess-beta.jsonl")
+                s1.write_text("\n".join(json.dumps(r) for r in rows_1))
+                s2.write_text("\n".join(json.dumps(r) for r in rows_2))
+                out1 = []
+                # Fact 1: first-session pushback logs stub + JSONL row with exit 0 (no false failure on existing callers)
+                self.assertEqual(pits.main([str(s1)], out=out1.append), 0, out1)
+                self.assertTrue(any("pits: stub (pushback" in l for l in out1), out1)
+                ledger = Path(d, ".bigbang/pushback.jsonl")
+                self.assertEqual(len(ledger.read_text().splitlines()), 1)
+                # Idempotent rerun on same session: still 1 ledger row and still exit 0
+                out_idem = []
+                self.assertEqual(pits.main([str(s1)], out=out_idem.append), 0, out_idem)
+                self.assertEqual(len(ledger.read_text().splitlines()), 1)
+                # Second session repeating the mistake escalates to FAIL (exit 1)
+                out2 = []
+                self.assertEqual(pits.main([str(s2)], out=out2.append), 1, out2)
+                self.assertTrue(any("FAIL: pits: repeat breach [pushback]" in l for l in out2), out2)
+            finally:
+                os.chdir(subprocess_cwd)
+            # Fact 2: concurrent tankgate.record + tankgate.gate never observe a truncated 0-byte tank.json
+            old_file, old_alerts = tankgate.FILE, tankgate.ALERTS
+            try:
+                tankgate.FILE, tankgate.ALERTS = Path(d, "tank.json"), Path(d, "alerts.log")
+                payload = lambda pct: {"tool_response": json.dumps({"plan": {"status": "ok", "plan": "Pro", "windows": [
+                    {"label": "5-hour limit", "percentUsed": pct}, {"label": "Weekly · all models", "percentUsed": 50}]}})}
+                tankgate.record(payload(85), now=1000, err=io.StringIO())
+                errors = []
+                def writer():
+                    for i in range(60):
+                        tankgate.record(payload(85 + (i % 3)), now=1001 + i, err=io.StringIO())
+                def reader():
+                    for _ in range(60):
+                        code = tankgate.gate({}, now=1010, err=io.StringIO())
+                        if code != 0:
+                            errors.append(code)
+                threads = [threading.Thread(target=writer), threading.Thread(target=reader), threading.Thread(target=reader)]
+                for t in threads:
+                    t.start()
+                for t in threads:
+                    t.join()
+                self.assertEqual(errors, [])
+                self.assertEqual([p.name for p in Path(d).iterdir() if ".tmp." in p.name], [])
+            finally:
+                tankgate.FILE, tankgate.ALERTS = old_file, old_alerts
+            # Fact 3: closed board:/summon: topics + RAILS-35 plain choice compatibility + foreign autoMode warning
+            self.assertFalse(dementia_gate.check_human_block("board:bikeshed: pick a font").ok)
+            self.assertEqual(railgate.brief({"tool_input": {"recap": "ok", "ask": "board:bikeshed: pick a font"}}, err=io.StringIO()), 2)
+            self.assertEqual(railgate.brief({"tool_input": {"recap": "ok", "ask": "board:scope: cut V2 telemetry?"}}, err=io.StringIO()), 0)
+            self.assertEqual(railgate.brief({"tool_input": {"recap": "ok", "ask": "¿Qué título prefieres?"}}, err=io.StringIO()), 0)
+            fake_settings = Path(d, "user-settings.json")
+            fake_settings.write_text(json.dumps({"autoMode": {"environment": ["**Trusted repo**: /Users/other/cool-brew (private)"]}}))
+            repo = Path(__file__).resolve().parents[3]
+            res = dementia_gate.audit_harness(repo, "claude-code", user_settings=fake_settings)
+            self.assertTrue(res.ok)
+            self.assertEqual(len(res.warnings), 1)
+            self.assertIn("settings.local.json", res.warnings[0])
+
+    def test_REF_37_versiongate_blocks_agentic_versioning_slop(self):
+        import versiongate
+        # Branch naming: main, dev, slop, and <type>/<slug> pass; rogue agent and slop-* branches fail
+        for ok_branch in ("main", "dev", "slop", "feat/darwin-domains", "fix/tank-atomic"):
+            self.assertIsNone(versiongate.check_branch(ok_branch), ok_branch)
+        for bad_branch in ("", "HEAD", "lab-v2", "slop-behavioral", "codex/rails-23-pits", "claude/design-1a3", "wip-test"):
+            self.assertIsNotNone(versiongate.check_branch(bad_branch), bad_branch)
+        # Commit messages: Conventional Commits pass; real past slop ("WIP: ...", "LAB: ...", "fix") fails
+        self.assertEqual(versiongate.check_commit_msg("feat(fix): align dementia gate and pushback ledger\n\nBody.\n"), [])
+        self.assertEqual(versiongate.check_commit_msg("archive: snapshot past versions into slop-behavioral\n"), [])
+        for slop_msg in ("WIP: preserve Codex pits prototype", "LAB: the campus runs its own jump", "fix", "feat: trailing period."):
+            self.assertTrue(versiongate.check_commit_msg(slop_msg), slop_msg)
+        # Tags: monotonic semver and dev.<channel> pass; real past regression v1.2.0 -> v0.0.4 fails
+        existing = ("v1.0.0", "v1.2.0", "v0.8.0")
+        self.assertIsNone(versiongate.check_tag("dev.behavioral", existing))
+        self.assertIsNone(versiongate.check_tag("v1.2.1", existing))
+        self.assertIsNone(versiongate.check_tag("v2.0.0", existing))
+        self.assertIsNotNone(versiongate.check_tag("v0.0.4", existing))
+        self.assertIsNotNone(versiongate.check_tag("v1.2.0", existing))
+        self.assertIsNotNone(versiongate.check_tag("random-tag", existing))
+
+
 if __name__ == "__main__":
     unittest.main()

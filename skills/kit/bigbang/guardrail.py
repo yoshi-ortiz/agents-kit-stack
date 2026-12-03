@@ -495,7 +495,7 @@ class Gate(Module):
                 cwd, error = worktree_at(root, test_at)
                 if error:
                     return [Fail(f"could not check out {test_at[:7]}: {error}", "git worktree prune")]
-            result = sh(test, cwd, shell=True)
+            result = sh(test, cwd, shell=True, env={k: v for k, v in os.environ.items() if k != "BIGBANG_PUSH"})
             if result.returncode:
                 fails.append(Fail(f"red: `{test}` exited {result.returncode}",
                                   tail(result.stdout + result.stderr).replace("\n", " ⏎ ")[-1500:] or test))

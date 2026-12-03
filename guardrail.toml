@@ -3,7 +3,7 @@
 
 domains = ["core", "design", "vendors"]                 # the project's stack(s), from PACK.md # Domains
 compass = ["tanks", "babysitter"]                 # context compass layers beside core: goals, babysitter, tanks
-base = "lab-v2"                 # branch every change must hold: the refactor until it replaces dev
+base = "main"                   # trunk-based base branch (set at dev.behavioral; archive on slop)
 test = "python3 -m unittest skills/kit/packages_test.py skills/suite/determdinistic/determdinistic_test.py skills/suite/determdinistic/context_test.py skills/suite/determdinistic/root_test.py skills/kit/bigbang/modules_test.py skills/fix/scripts/pits_test.py skills/fix/scripts/drift_gate_test.py skills/fix/scripts/watch_test.py"  # exit code is the verdict
 spec = "context"                # holds requirements.md: the owner's words, verbatim and dated
 roadmap = "TODO.md"                 # the LAB keeps its tickets in TODO.md
