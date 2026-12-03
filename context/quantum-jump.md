@@ -180,23 +180,21 @@ role. A missing transcript prints `no transcript … unproven`. Checked by
 
 Slash-command wrappers and a phrase mid-report are not findings: `test_REF_23_slash_command_wrappers_and_mid_report_phrases_are_not_findings`.
 
-- `unproven`: precision on real transcripts. A run on the LAB's own session flagged a quoted "great question" in a
-  fact report, so the patronizing rules over-match quotations.
+- `watch.py` strips fenced blocks, inline code spans and quoted phrases before matching `PATRONIZING` rules (`test_REF_34_railgate_refuses_patronizing_brief_and_allows_quoted_reports`), and `railgate.py brief` enforces the same rules at the `wrap_up` tool boundary.
 - `unproven`: sabotage rules beyond `closing-ask` (a repeated identical tool call, a retried refused step), the
-  matching of a rule to its `INCIDENTS.md` row, over-hedging, and the patronizing list as a versioned file.
+  matching of a rule to its `INCIDENTS.md` row, over-hedging, and cold-run proof of `railgate.py brief`.
 - `unproven`: dementia by derail ceiling; `drift_gate_test.py` checks derail for the gate only.
 
 ## Zero tolerance
 
 1. The first hit is a finding: the quoted line (checked by the summary tests); the rail ticket is `unproven`.
-2. `unproven`: a repeat of the same rule in a later session is a breach, which `fix` repairs before the next shot.
+2. A repeat of the same rule in a later session escalates to `breach` via `watch.escalate(..., history, session_id)` (`jump.py --history`, checked by `test_REF_34_pushback_emits_cooking_stub_and_repeat_escalates_to_breach`).
 3. `dementia` prescribes the cure: `quantum jump cure: fresh session, shot ROADMAP.md`, checked in `test_REF_23_a_lost_goal_is_dementia`.
-4. A `pushback` prints a cooking stub: an `INCIDENTS.md` row (symptom, root cause, detector, rule, cold run), a
-   `HALLUCINATIONS.md` row when a false fact caused it, and a rail ticket. `jump.py` writes none of it.
+4. A `pushback` prints a cooking stub (`watch.cooking_stub`: `INCIDENTS.md`, `HALLUCINATIONS.md`, `context/learnings.md` CSV row and rail ticket), checked by `test_REF_34_pushback_emits_cooking_stub_and_repeat_escalates_to_breach`. `jump.py` writes none of it.
 5. The summary, checked by `test_REF_23_the_summary_puts_red_first_and_keeps_findings_one_line` and `test_REF_23_a_clean_session_has_no_findings_and_the_summary_says_so`, is one per session, one-line bullets, 🔴 first: goal, turns, derail, then each finding count and the
    gate state per agent. Raw owner quotes stay in the local ledger; only the pattern and its rule id travel.
 
-`unproven`: items 2 and 4, and the ticket in 1; no code prints a cooking stub or compares sessions.
+`unproven`: cold-run verification of repeat escalation across live campus sessions, and automatic ticket creation in 1.
 
 ## Cooked, then shared
 
@@ -213,7 +211,7 @@ Slash-command wrappers and a phrase mid-report are not findings: `test_REF_23_sl
   [2026-12-03-quantum-jump-watch](../rail/evals/cooking/2026-12-03-quantum-jump-watch.md), `provisional`.
 - `unproven`: positives for dementia, pushback and sabotage, and the question-session negatives; their transcripts are
   not saved on this machine. The frustration markers were tuned on the same positives.
-- `unproven`: `context/learnings` does not exist yet.
+- `context/learnings.md` holds the canonical CSV of cooked pushback learnings and is auto-loaded by Claude Code via `.claude/rules/learnings.md` (`test_REF_34_claude_rules_auto_import_babysitter_and_learnings`).
 
 ## First slice
 

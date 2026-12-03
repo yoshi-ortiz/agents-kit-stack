@@ -81,6 +81,26 @@ def imports_index(path):
     return path.is_file() and any(line.strip() == IMPORT for line in path.read_text().splitlines())
 
 
+def claude_rule_targets(root):
+    """[(relpath, @import line)] for Claude Code's native `.claude/rules/*.md` auto-loading convention."""
+    root = Path(root)
+    rail = read_rail(root)
+    targets = []
+    compass = rail.get("compass") if isinstance(rail.get("compass"), list) else []
+    if "babysitter" in compass:
+        local = "skills/suite/babysitter.md"
+        targets.append((".claude/rules/babysitter.md", f"@{local}" if (root / local).is_file() else "@~/.claude/skills/suite/babysitter.md"))
+    learnings = homed("docs/specs/learnings.md", rail)
+    if (root / learnings).is_file():
+        targets.append((".claude/rules/learnings.md", f"@{learnings}"))
+    return targets
+
+
+def imports_line(path, line):
+    path = Path(path)
+    return path.is_file() and any(l.strip() == line for l in path.read_text().splitlines())
+
+
 class Index(Module):
     name = "index"
 
@@ -104,6 +124,12 @@ class Index(Module):
                                   f"add a line `{IMPORT}` to {name} (or make it a symlink to {INDEX})"))
             elif not memory.exists():
                 fails.append(Fail(f"{name} missing; {agent} reads it instead of {INDEX}", f"bigbang (writes `{IMPORT}`)"))
+        if "claude-code" in ctx.pack.agents:
+            for rel, line in claude_rule_targets(root):
+                rule = root / rel
+                if not imports_line(rule, line):
+                    fails.append(Fail(f"{rel} missing `{line}`; Claude Code skips Markdown links without @-import or .claude/rules",
+                                      f"bigbang (writes `{line}` in {rel})"))
         return fails
 
     def apply(self, ctx):
@@ -122,6 +148,14 @@ class Index(Module):
             elif not memory.is_symlink() and not imports_index(memory):
                 actions.append((f"import {INDEX} at the top of {name}",
                                 lambda memory=memory: memory.write_text(IMPORT + "\n\n" + memory.read_text())))
+        if "claude-code" in ctx.pack.agents:
+            for rel, line in claude_rule_targets(root):
+                rule = root / rel
+                if not rule.exists():
+                    actions.append((f"write {rel} importing {line}", lambda rule=rule, line=line: write_new(rule, line + "\n")))
+                elif not imports_line(rule, line):
+                    actions.append((f"import {line} at the top of {rel}",
+                                    lambda rule=rule, line=line: rule.write_text(line + "\n\n" + rule.read_text())))
         return actions
 
     def report(self, ctx):

@@ -718,7 +718,7 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(tankgate.gate({}, now=3100, err=io.StringIO()), 0)
             self.assertEqual(tankgate.gate({}, now=3000 + 3700, err=io.StringIO()), 2)  # stale again: one ask
 
-    def test_tank_alerts_log_each_level_once_and_rearm_below_eighty(self):
+    def test_tank_alerts_log_each_level_once_and_rearm_below_eighty_five(self):
         import io
         import tankgate
         def usage(five, week=50):
@@ -728,17 +728,18 @@ class PitsTests(unittest.TestCase):
             tankgate.FILE, tankgate.ALERTS = Path(tmp, "tank.json"), Path(tmp, "alerts.log")
             read = lambda five, week=50: (lambda err: (tankgate.record({"tool_response": json.dumps(usage(five, week))},
                                                                        now=1000, err=err), err.getvalue()))(io.StringIO())
-            self.assertEqual(read(79), (0, ""))
-            code, text = read(80)
+            self.assertEqual(read(84), (0, ""))
+            code, text = read(85)
             self.assertEqual(code, 2)
-            self.assertIn("tank alert: 5-hour 80%", text)
-            self.assertEqual(read(85), (0, ""))  # the same level is reported once
-            self.assertIn("tank careful: 5-hour 88%", read(88)[1])
-            self.assertEqual(read(95), (0, ""))  # no third level: careful holds to the reset
-            self.assertIn("tank alert: weekly 81%", read(30, 81)[1])  # the 5h window fell and re-armed
-            self.assertEqual(read(30, 81), (0, ""))
-            self.assertIn("tank alert: 5-hour 80%", read(80, 81)[1])  # 5h re-armed under 80
-            self.assertEqual(len(Path(tmp, "alerts.log").read_text().splitlines()), 4)
+            self.assertIn("tank alert: 5-hour 85%", text)
+            self.assertEqual(read(88), (0, ""))  # the same level is reported once
+            self.assertIn("tank careful: 5-hour 89%", read(89)[1])
+            self.assertIn("tank critical: 5-hour 95%", read(95)[1])  # third level at 95
+            self.assertEqual(read(97), (0, ""))  # critical holds to reset
+            self.assertIn("tank alert: weekly 86%", read(30, 86)[1])  # the 5h window fell and re-armed
+            self.assertEqual(read(30, 86), (0, ""))
+            self.assertIn("tank alert: 5-hour 85%", read(85, 86)[1])  # 5h re-armed under 85
+            self.assertEqual(len(Path(tmp, "alerts.log").read_text().splitlines()), 5)
 
     def test_REF_31_every_test_a_contract_or_the_jump_spec_names_exists(self):
         sys.path.insert(0, str(CLI.parent))
@@ -766,13 +767,13 @@ class PitsTests(unittest.TestCase):
                 tankgate.record({"tool_response": json.dumps(usage(five, week))}, now=now, err=io.StringIO())
             rows = [json.loads(l) for l in Path(tmp, "tank-ledger.jsonl").read_text().splitlines()]
             self.assertEqual([(r["ts"], r["five"], r["week"], r["level"]) for r in rows],
-                             [(100, 4, 40, "ok"), (200, 4, 40, "ok"), (300, 4, 90, "careful"), (400, 95, 90, "careful")])  # repeats and holds are logged
-            self.assertTrue(all(r["careful"] == 88 for r in rows))
+                             [(100, 4, 40, "ok"), (200, 4, 40, "ok"), (300, 4, 90, "careful"), (400, 95, 90, "critical")])  # repeats and holds are logged
+            self.assertTrue(all(r["careful"] == 89 for r in rows))
             line = tankgate.status(now=450)
-            self.assertTrue(line.startswith("tank careful:"), line)
+            self.assertTrue(line.startswith("tank critical:"), line)
             self.assertIn("5-hour 95%", line)
             self.assertIn("weekly 90%", line)
-            self.assertIn("running work finishes", line)
+            self.assertIn("hard stop", line)
             tankgate.record({"tool_response": json.dumps(usage(4, 40))}, now=500, err=io.StringIO())
             self.assertTrue(tankgate.status(now=510).startswith("tank ok:"))
             self.assertTrue(tankgate.status(now=500 + 3700).startswith("tank unread:"))  # stale reads as unread, never as ok
@@ -786,8 +787,8 @@ class PitsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tankgate.FILE, tankgate.ALERTS = Path(tmp, "tank.json"), Path(tmp, "alerts.log")
             try:
-                for env, careful, code in (({}, 88, 2), ({"TANK_CAREFUL": "95"}, 95, 0), ({"TANK_LEVELS": "80,95"}, 95, 0),
-                                           ({"TANK_CAREFUL": "oops"}, 88, 2)):
+                for env, careful, code in (({}, 89, 2), ({"TANK_CAREFUL": "95"}, 95, 0), ({"TANK_LEVELS": "85,95,98"}, 95, 0),
+                                           ({"TANK_CAREFUL": "oops"}, 89, 2)):
                     os.environ.pop("TANK_CAREFUL", None)
                     os.environ.pop("TANK_LEVELS", None)
                     os.environ.update(env)

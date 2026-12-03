@@ -19,6 +19,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import contracts  # noqa: E402
+import dementia_gate  # noqa: E402
+import watch  # noqa: E402
 
 
 def owner_language(cwd):
@@ -81,9 +83,22 @@ def session(payload, err=sys.stderr, snapshot=None):
     return 2 if problem else 0
 
 
+def patronizing(call):
+    text = f"{call.get('recap', '')} {call.get('ask', '')}"
+    hits = watch.patronizing_hits(text)
+    if hits:
+        rule, matched = hits[0]
+        return (f'patronizing phrasing [{rule}] ("{matched}") in owner brief: speak plainly as a peer, '
+                'result first, say "broken" when it is broken, and retry')
+
+
+def invalid_topic(call):
+    return dementia_gate.prefix_topic_error(str(call.get("ask") or ""))
+
+
 def brief(payload, err=sys.stderr):
     call = payload.get("tool_input") or {}
-    problems = [p for p in (decided_ask(call), wrong_language(call, owner_language(payload.get("cwd") or "."))) if p]
+    problems = [p for p in (decided_ask(call), invalid_topic(call), wrong_language(call, owner_language(payload.get("cwd") or ".")), patronizing(call)) if p]
     for problem in problems:
         print(f"rail gate: {problem}", file=err)
     return 2 if problems else 0

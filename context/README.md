@@ -11,6 +11,8 @@ Specs, one file per topic. Read a file when its line applies.
 - [docs](../docs/README.md): authoritative industry docs on skills, cloned; third-party text only
 - [design](../design/README.md): the MERCH STORE concept and its image corpus; proposed
 - [behavioral ledger](behavioral-ledger.md): the owner's behavioural requests and what holds each
+- [learnings](learnings.md): cooked pushback learnings, detectors and tool-boundary gates (auto-loaded by Claude)
+- [dementia gate](dementia-gate.md): aligned five-pillar dementia gate spec (auto-cure, 85/89/95 tanks, 15m reports, autonomy, persona vs proof)
 - [quantum jump](quantum-jump.md): the working dementia cure, v0.0.5 spec: trigger, actor, handoff, success
 - [leading words](leading-words.csv): the words each context file front-loads, tested by
   `python3 skills/suite/determdinistic/context.py`; the root [determdinistic.py](../determdinistic.py) runs it with the

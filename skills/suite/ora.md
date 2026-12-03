@@ -4,7 +4,9 @@ The runbook for the owner brief: a clean, emoji-marked message in the owner's ow
 skill from `4a8b12b` (2026-08-21, "Latino Spanish conclusion skill") and the Spanish `bro` of `skills/funny/ora`,
 now as the format the [CEO](babysitter.md#roles) uses to brief the owner. Only the CEO writes it.
 
-Trigger: a CEO's progress or babysitting message to the owner (a delivery, a blocker, a recap, a widget label).
+Trigger: a CEO's progress or babysitting message to the owner (a delivery, a blocker, a recap, a widget label),
+at least every **15 minutes** while tickets are open (`dementia_gate.py`, `minimize-reader-load`: <30 s scan,
+zero forwarded internal layers).
 Reports between roles stay in English and never reach the owner as they are.
 
 Not a trigger: a skill running for a project spec or a context refactor (`sketch`, grilling, writing for agents, a

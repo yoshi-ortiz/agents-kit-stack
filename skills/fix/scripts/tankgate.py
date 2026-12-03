@@ -4,30 +4,33 @@
   gate    PreToolUse on `mcp__ccd_session__start_session` and `Agent`: past the careful percent a new session or
           subagent is refused (exit 2, the reason goes to the model). With no reading from the last hour it asks
           for one, once per 10 minutes, so a session that cannot read the plan is never frozen.
-Running work is never blocked. Thresholds: TANK_CAREFUL (default 88) percent of the 5-hour or weekly limit.
+Running work is never blocked. Thresholds: TANK_LEVELS (default 85,89,95) percent of the 5-hour or weekly limit.
 
 One careful line serves the alerts, the gate, the status and `jump.py`: `careful()`, which is `TANK_CAREFUL` when set, else
-the second `TANK_LEVELS` number, else 88. Every reading `record` receives is appended to `tank-ledger.jsonl` beside
+the second `TANK_LEVELS` number, else 89. Every reading `record` receives is appended to `tank-ledger.jsonl` beside
 `tank.json` (repeats and holds too), and `status` prints the same one-line state at every level from that reading, so a
 shot's next move never rests on the model's reading of a percent. A reading older than an hour reads `unread`, never `ok`.
 
-Alerts are events, never polling: each reading that `record` stores is read against two levels, alert (80) and
-careful (88). A window that rises to a higher level appends one line to the alert log
+Alerts are events, never polling: each reading that `record` stores is read against three levels, alert (85), careful (89),
+and critical (95). A window that rises to a higher level appends one line to the alert log
 (`~/.claude/tank-alerts.log`) and exits 2, so the model reads the alert in the turn that took the reading. A level is
-reported once; the window re-arms when it falls below 80. `TANK_LEVELS=80,88` overrides the numbers.
+reported once; the window re-arms when it falls below 85. `TANK_LEVELS=85,89,95` overrides the numbers.
 """
 import json
 import os
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 
 FILE = Path(os.environ.get("TANK_FILE", Path.home() / ".claude/tank.json"))
 ALERTS = Path(os.environ.get("TANK_ALERTS", Path.home() / ".claude/tank-alerts.log"))
-NAMES = ("alert", "careful")
+DEFAULT_LEVELS = (85, 89, 95)
+NAMES = ("alert", "careful", "critical")
 ADVICE = {"alert": "brief the owner once and prefer finishing open tickets to opening new ones",
-          "careful": "new sessions and subagents are refused; finish the open ticket, save the handoff and brief the reset time"}
+          "careful": "new sessions and subagents are refused; finish the open ticket, save the handoff and brief the reset time",
+          "critical": "hard stop on all new dispatch; commit immediately, save handoff and brief reset time"}
 FRESH = 3600
 ASK_EVERY = 600
 
@@ -41,18 +44,27 @@ def parse(text):
 
 
 def levels():
-    """(alert, careful): TANK_LEVELS, with TANK_CAREFUL replacing the careful number when it is a number."""
+    """(alert, careful, critical): TANK_LEVELS (defaults 85,89,95), with TANK_CAREFUL replacing the careful number."""
     try:
-        found = tuple(int(n) for n in os.environ.get("TANK_LEVELS", "80,88").split(","))
+        found = tuple(int(n) for n in os.environ.get("TANK_LEVELS", "85,89,95").split(","))
     except ValueError:
         found = ()
-    alert, careful = found if len(found) == 2 else (80, 88)
+    if len(found) == 3:
+        alert, careful_pct, critical = found
+    elif len(found) == 2:
+        alert, careful_pct, critical = found[0], found[1], max(found[1] + 6, 95)
+    else:
+        alert, careful_pct, critical = DEFAULT_LEVELS
     own = os.environ.get("TANK_CAREFUL", "")
-    return (alert, int(own)) if own.isdigit() else (alert, careful)
+    return (alert, int(own), critical) if own.isdigit() else (alert, careful_pct, critical)
 
 
 def careful():
     return levels()[1]
+
+
+def critical():
+    return levels()[2]
 
 
 def ledger():
@@ -60,7 +72,7 @@ def ledger():
 
 
 def level(pct):
-    """0 under the alert line, else 1 alert, 2 careful."""
+    """0 under alert (85), 1 alert (85), 2 careful (89), 3 critical (95)."""
     return sum(pct >= line for line in levels())
 
 
@@ -72,6 +84,25 @@ def alerts(reading, previous, now):
         if now_level > previous.get(key, 0):
             found.append((name, reading[key], NAMES[now_level - 1]))
     return found
+
+
+def atomic_write(path, text):
+    """Write via a per-thread temp file + os.replace so concurrent readers never see a truncated tank.json."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+def atomic_append(path, line):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+    try:
+        os.write(fd, line.encode("utf-8"))
+    finally:
+        os.close(fd)
 
 
 def record(payload, now=None, err=sys.stderr):
@@ -86,15 +117,13 @@ def record(payload, now=None, err=sys.stderr):
         previous = {}
     raised = alerts(reading, previous, now)
     top = max(level(reading["five"]), level(reading["week"]))
-    with ledger().open("a") as log:
-        log.write(json.dumps({"ts": now, "five": reading["five"], "week": reading["week"], "plan": reading["plan"],
-                              "level": ("ok", *NAMES)[top], "careful": careful()}) + "\n")
-    FILE.write_text(json.dumps({**reading, "ts": now, "asked": 0,
-                                "alerted": {k: level(reading[k]) for k in ("five", "week")}}))
+    atomic_append(ledger(), json.dumps({"ts": now, "five": reading["five"], "week": reading["week"], "plan": reading["plan"],
+                                        "level": ("ok", *NAMES)[top], "careful": careful()}) + "\n")
+    atomic_write(FILE, json.dumps({**reading, "ts": now, "asked": 0,
+                                   "alerted": {k: level(reading[k]) for k in ("five", "week")}}))
     for window, pct, name in raised:
         line = f"tank {name}: {window} {pct}% of the {reading['plan']} plan; {ADVICE[name]}."
-        with ALERTS.open("a") as log:
-            log.write(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now))} {line}\n")
+        atomic_append(ALERTS, f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now))} {line}\n")
         print(line, file=err)
     return 2 if raised else 0
 
@@ -123,7 +152,7 @@ def gate(payload, now=None, err=sys.stderr):
         return 0
     if now - data.get("asked", 0) < ASK_EVERY:
         return 0
-    FILE.write_text(json.dumps({**data, "asked": now}))
+    atomic_write(FILE, json.dumps({**data, "asked": now}))
     print("tank gate: no plan reading from the last hour. Call mcp__ccd_session_mgmt__get_usage once, then retry.", file=err)
     return 2
 
@@ -139,6 +168,8 @@ def status(now=None):
         return "tank unread: no plan reading from the last hour; call mcp__ccd_session_mgmt__get_usage once"
     reading = f"5-hour {data['five']}% · weekly {data['week']}%"
     top = max(level(data["five"]), level(data["week"]))
+    if top == 3:
+        return f"tank critical: {reading} (critical at {critical()}): hard stop on new dispatch; commit, hand off and brief reset time"
     if top == 2:
         return f"tank careful: {reading} (careful at {careful()}): running work finishes, no new session or subagent; commit and save the handoff first"
     return f"tank {('ok', 'alert')[top]}: {reading} (careful at {careful()})" + ("; prefer finishing open tickets" if top else "")

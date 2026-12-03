@@ -261,7 +261,7 @@ def report(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=Fal
 
 
 def main(argv, stdin=sys.stdin, out=print):
-    opts = {"--agent": "", "--transcript": "", "--lab": "", "--self": "", "--tree": "", "--handoff": "", "--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
+    opts = {"--agent": "", "--transcript": "", "--history": os.environ.get("WATCH_HISTORY", ""), "--lab": "", "--self": "", "--tree": "", "--handoff": "", "--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
     flags = {"--record": False, "--ordered": False, "--verify": False}
     i = 0
     while i < len(argv):
@@ -306,7 +306,7 @@ def main(argv, stdin=sys.stdin, out=print):
         record_tree(sessions, opts["--tree"])
     if opts["--agent"] and opts["--transcript"]:
         lab_ids = {x["sessionId"] for x in sessions if str(x.get("title", "")).upper().startswith("LAB") and x.get("sessionId")} | ({opts["--lab"]} if opts["--lab"] else set())
-        for line in watch.report(opts["--agent"], opts["--transcript"], lab_ids):
+        for line in watch.report(opts["--agent"], opts["--transcript"], lab_ids, opts["--history"] or None):
             out(line)
     return 1 if verdict == "jump" else 0
 

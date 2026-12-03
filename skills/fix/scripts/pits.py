@@ -15,8 +15,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).absolute().parent))
 import contracts  # noqa: E402  the rules, their fixes and the role spec live there
 import spend  # noqa: E402  the ledger this script appends to
+import watch  # noqa: E402  automatic session pushback and repeat-breach logging
 
 LEDGER = spend.LEDGER
+PUSHBACK_LEDGER = ".bigbang/pushback.jsonl"
 
 
 CONTEXT_CAP = contracts.context_cap("cto")  # the role spec's cap; contracts.py reads it per role
@@ -225,7 +227,7 @@ def transcript_rows(rows):
                    "tool_use_id": p.get("call_id"), "content": p.get("output", "")}]}}
 
 
-def measure(path, response_ids=None, end_ids=None):
+def measure(path, response_ids=None, end_ids=None, include_rows=False):
     """Per-call context sizes, what woke each turn, tool calls and result sizes, output tokens. With `end_ids`
     (a regex of the campus epic and ticket ids) it also measures which turns restate the end state."""
     seen, calls, wake, names = set(), [], "owner", {}
@@ -510,7 +512,8 @@ def measure(path, response_ids=None, end_ids=None):
             "owner_briefs": n_briefs, "shown": shown, "owner_texts": [] if (role in ("cto", "goldfish") or sub) else owner_texts, "owner_asks": owner_asks if not (role in ("cto", "goldfish") or sub) else [],
             "serial": idle if role == "cto" else 0, "cards": cards, "heavy": heavy, "asks_up": asks_up if sub or role in ("cto", "goldfish") else [],
             "services": (services + [c for c, at in tasks.values() if sum(wakes.values()) - at >= 2]) if role else [],
-            "goldfish": {"nested": nested, "hosted": hosted, "subagent": subagent, "refused": refused}}
+            "goldfish": {"nested": nested, "hosted": hosted, "subagent": subagent, "refused": refused},
+            **({"_rows": rows} if include_rows else {})}
 
 
 def report(name, m):
@@ -593,7 +596,8 @@ def main(argv, out=print):
     failed, response_ids = False, set()
     for path in argv:
         try:
-            m = measure(path, response_ids, end_ids)
+            m = measure(path, response_ids, end_ids, include_rows=True)
+            raw_rows = m.pop("_rows", ())
             m["owner_lang"] = owner_lang
             if not m["calls"] and m["duplicate_responses"]:
                 out(f"pits: {Path(path).stem[:8]} · response usage already counted; skipped")
@@ -605,7 +609,10 @@ def main(argv, out=print):
             return 1
         for line in report(Path(path).stem[:8], m):
             out(line)
-        broken = breaches(m, swe, spend.previous(root, "derail", role=m["role"]), tools)  # a goldfish is no CTO baseline
+        watch_notes, watch_breaches = watch.audit_rows(raw_rows, Path(path).stem, root / PUSHBACK_LEDGER)
+        for note in watch_notes:
+            out(f"pits: {note}")
+        broken = breaches(m, swe, spend.previous(root, "derail", role=m["role"]), tools) + watch_breaches  # a goldfish is no CTO baseline
         for problem in broken:
             out(f"FAIL: pits: {problem}")
         spend.record(root, {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "session": Path(path).stem,

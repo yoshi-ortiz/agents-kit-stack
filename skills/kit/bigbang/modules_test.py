@@ -1093,6 +1093,23 @@ class IndexTests(Repo):
         self.assertIn("done: index: import AGENTS.md at the top of CLAUDE.md", lines)
         self.assertEqual((self.root / "CLAUDE.md").read_text(), "@AGENTS.md\n\n# Claude notes\n")
 
+    def test_REF_34_claude_rules_auto_import_babysitter_and_learnings(self):
+        self.git("init", "-q", "-b", "main")
+        self.write("skills/suite/babysitter.md", "# Babysitter\n")
+        self.write("docs/specs/learnings.md", "# Learnings\n")
+        code, lines = self.bigbang("web", "--compass", "babysitter")
+        self.assertEqual(code, 0, lines)
+        self.assertEqual((self.root / ".claude/rules/babysitter.md").read_text(), "@skills/suite/babysitter.md\n")
+        self.assertEqual((self.root / ".claude/rules/learnings.md").read_text(), "@docs/specs/learnings.md\n")
+        # Deleting the rule makes dry-run name the missing Claude Code @-import and re-applying restores it
+        (self.root / ".claude/rules/learnings.md").unlink()
+        code, lines = self.bigbang("--dry-run")
+        self.assertEqual(code, 0, lines)
+        self.assertIn("would: index: write .claude/rules/learnings.md importing @docs/specs/learnings.md", lines)
+        code, lines = self.bigbang()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual((self.root / ".claude/rules/learnings.md").read_text(), "@docs/specs/learnings.md\n")
+
     def test_REF_11_a_campus_keeps_no_runbook_copies(self):
         self.git("init", "-q", "-b", "main")
         code, lines = self.bigbang("web", "--compass", "babysitter")
