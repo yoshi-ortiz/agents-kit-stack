@@ -152,6 +152,64 @@ class WatchTests(unittest.TestCase):
         self.assertTrue(any("no transcript" in l for l in out))
 
 
+HOME = "/Users/bebote-pro/Development/homelab-infra"
+LAB = {"sessionId": "local_3da8", "name": "lab-keeper-2", "title": "LAB: keep homelab running (fresh)", "cwd": "/Users/bebote-pro/Development/cyber-skills"}
+CEO4 = {"sessionId": "local_64e6", "name": "ceo-demo4", "title": "CEO: homelab demo path (quantum jump, PC-4 on)", "cwd": HOME, "nestedUnder": "local_3da8",
+        "state": "needs_input", "live": True, "lastActivityAt": "2026-12-03T02:04:25.167Z"}
+
+
+class JumpHygieneTests(unittest.TestCase):
+    def test_REF_25_a_ceo_nested_under_the_lab_is_a_breach_naming_the_detach_and_the_campus_section(self):
+        # the 2026-12-03 listing: ceo-demo4 started by lab-keeper-2 sat under the LAB, not in homelab-infra
+        lines = jump.nesting_breaches([LAB, CEO4])
+        self.assertEqual(len(lines), 1)
+        self.assertIn("ceo-demo4 sits under lab-keeper-2", lines[0])
+        self.assertIn("detach_session local_64e6", lines[0])
+        self.assertIn("homelab-infra section", lines[0])
+
+    def test_REF_25_a_ceo_in_its_campus_and_roles_nested_under_a_ceo_are_not_breaches(self):
+        cto = {"sessionId": "local_c1", "name": "cto", "title": "CTO: PC-4", "cwd": HOME, "nestedUnder": "local_64e6"}
+        worktree = {"sessionId": "local_g1", "name": "g", "title": "PC-4 goldfish", "cwd": HOME + "/.claude/worktrees/x", "nestedUnder": "local_c1"}
+        ceo_free = {**CEO4, "nestedUnder": None}
+        self.assertEqual(jump.nesting_breaches([LAB, ceo_free, cto, worktree]), [])
+        self.assertEqual(jump.nesting_breaches([{**CEO4, "cwd": LAB["cwd"]}, LAB]), [])
+
+    def test_REF_25_the_cli_prints_the_breach_first_and_the_jump_line_carries_the_detach(self):
+        from datetime import datetime
+        now = "2026-12-03T05:00:00+00:00"
+        idle = {"cwd": HOME, "state": "idle", "live": True, "lastActivityAt": "2026-12-03T01:00:00+00:00", "title": "CEO: x", "sessionId": "local_a"}
+        with tempfile.TemporaryDirectory() as d:
+            tank = Path(d, "tank.json")
+            tank.write_text(json.dumps({"five": 4, "week": 40, "ts": datetime.fromisoformat(now).timestamp() - 60}))
+            out = []
+            code = jump.main(["--cwd", HOME, "--open", "2", "--now", now, "--tank", str(tank), "--log", str(Path(d, "j"))],
+                             stdin=io.StringIO(json.dumps([LAB, {**CEO4, "state": "idle"}, idle])), out=out.append)
+        self.assertEqual(code, 1)
+        self.assertTrue(out[0].startswith("breach: CEO ceo-demo4"))
+        self.assertIn("then detach_session on the new id and file it in its campus section", out[-1])
+
+    def test_REF_25_the_jump_and_the_tank_gate_wait_at_the_same_line(self):
+        import importlib
+        import os
+        import tankgate
+        now = datetime_now = 1796275000.0
+        with tempfile.TemporaryDirectory() as d:
+            tankgate.FILE = Path(d, "tank.json")
+            tankgate.FILE.write_text(json.dumps({"five": 4, "week": 90, "ts": now - 60}))
+            for careful, gate_code in (("88", 2), ("95", 0)):
+                os.environ["TANK_CAREFUL"] = careful
+                try:
+                    importlib.reload(jump)
+                    self.assertEqual(tankgate.gate({}, now=now, err=io.StringIO()), gate_code)
+                    verdict = jump.decide([{**CEO4, "cwd": "/c", "state": "idle", "live": True, "lastActivityAt": "2026-12-03T01:00:00+00:00"}],
+                                          "/c", 2, {"five": 4, "week": 90, "ts": now - 60},
+                                          jump.when("2026-12-03T05:00:00+00:00"), [])[0]
+                    self.assertEqual(verdict, "wait" if gate_code else "jump", careful)
+                finally:
+                    os.environ.pop("TANK_CAREFUL", None)
+                    importlib.reload(jump)
+
+
 class ReplayTests(unittest.TestCase):
     def manifest(self, d, rows, positives, negatives):
         Path(d, "t.jsonl").write_text("\n".join(json.dumps(r) for r in rows))

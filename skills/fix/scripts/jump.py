@@ -5,7 +5,9 @@
   none: <why>   the chain is working, or no ticket is open: nothing to do
   wait: <why>   a jump is due but blocked (the owner is asked, the tank is at the careful level or unread, or one
                 jumped within the hour): do not start anything
-  jump: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`   exit 1
+  jump: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`, then detach_session
+                the new id and file it in its campus section   exit 1
+  breach: <CEO> sits under <session>, not its campus   printed first, once per CEO nested under a session of another folder
 The chain is every live session in CAMPUS. It is stalled when none of them is working and the newest turn ended
 `--idle` minutes ago (default 10). `--open` is the open-ticket count the LAB reads from `bigbang burndown`. The fresh
 CEO gets that one prompt and nothing else; the earlier sessions are left alive, never archived. `--record` appends the
@@ -25,7 +27,7 @@ import watch  # noqa: E402
 
 IDLE = 10  # minutes without a turn before a stalled chain is a stall
 HOUR = 3600
-CAREFUL = 88  # percent of the 5-hour or weekly plan: the tank gate's own line
+CAREFUL = int(os.environ.get("TANK_CAREFUL", "88"))  # percent of the 5-hour or weekly plan: the tank gate's own knob, one name for both
 FRESH = 3600
 LOG = Path(os.environ.get("JUMP_LOG", Path.home() / ".claude/jumps.jsonl"))
 TANK = Path(os.environ.get("TANK_FILE", Path.home() / ".claude/tank.json"))
@@ -58,10 +60,24 @@ def decide(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE):
     if not tank or now.timestamp() - tank.get("ts", 0) > FRESH:
         return "wait", "no plan reading from the last hour: call get_usage once, then decide again"
     if max(tank.get("five", 0), tank.get("week", 0)) >= CAREFUL:
-        return "wait", f"the tank is at the careful level ({CAREFUL}%): finish by hand, do not start a session"
+        return "wait", f"the tank is at the careful level ({CAREFUL}%, the gate's TANK_CAREFUL): finish by hand, do not start a session"
     if any(j.get("cwd") == cwd and now.timestamp() - j.get("ts", 0) < HOUR for j in jumps):
         return "wait", "this campus jumped within the hour: judge that CEO's first turns first"
     return "jump", f"stalled {quiet:.0f} min with {open_tickets} ticket(s) open"
+
+
+def nesting_breaches(sessions):
+    """Lines naming each CEO session nested under a session of another folder. `start_session` makes the new session a
+    child of its starter, so a CEO the LAB starts sits under the LAB until it is detached and filed in its campus."""
+    by_id = {s.get("sessionId"): s for s in sessions if s.get("sessionId")}
+    lines = []
+    for s in sessions:
+        parent = by_id.get(s.get("nestedUnder"))
+        if parent and str(s.get("title", "")).upper().startswith("CEO") and parent.get("cwd") != s.get("cwd"):
+            lines.append(f"breach: CEO {s.get('name') or s['sessionId']} sits under {parent.get('name') or parent['sessionId']} "
+                         f"({parent.get('cwd')}), not its campus: detach_session {s['sessionId']}, then move it to the "
+                         f"{Path(s.get('cwd', '')).name} section")
+    return lines
 
 
 def read_jsonl(path):
@@ -92,12 +108,15 @@ def main(argv, stdin=sys.stdin, out=print):
     except (OSError, ValueError):
         pass
     raw = stdin.read()
-    verdict, why = decide(json.loads(raw) if raw.strip() else [], opts["--cwd"], int(opts["--open"]), tank, now,
+    sessions = json.loads(raw) if raw.strip() else []
+    for line in nesting_breaches(sessions):
+        out(line)
+    verdict, why = decide(sessions, opts["--cwd"], int(opts["--open"]), tank, now,
                           read_jsonl(opts["--log"]), int(opts["--idle"]))
     if verdict != "jump":
         out(f"{verdict}: {why}")
     else:
-        out(f"jump: start_session initiation user_asked, context fresh, cwd {opts['--cwd']}, prompt `{PROMPT}` · {why}")
+        out(f"jump: start_session initiation user_asked, context fresh, cwd {opts['--cwd']}, prompt `{PROMPT}`, then detach_session on the new id and file it in its campus section · {why}")
         if flags["--record"]:
             with open(opts["--log"], "a") as log:
                 log.write(json.dumps({"ts": now.timestamp(), "cwd": opts["--cwd"], "why": why}) + "\n")
