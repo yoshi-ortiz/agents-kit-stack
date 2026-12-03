@@ -1,0 +1,16 @@
+{
+  "note": "Saved transcripts live on the owner's machine under ~/.claude and ~/.codex; this file holds only ids, turn numbers and verdicts. Every positive was read by hand on 2026-12-03. A missing transcript is unproven, never a pass.",
+  "positives": [
+    {"agent": "codex", "match": "~/.codex/sessions/2026/11/28/rollout-2026-11-28T14-05-48-*.jsonl", "expect": [["frustration", 8]], "why": "owner: \"wtf\" after the cutter result"},
+    {"agent": "codex", "match": "~/.codex/sessions/2026/11/27/rollout-2026-11-27T23-11-12-*.jsonl", "expect": [["frustration", 8]], "why": "owner: \"again, i don't think you moved it\""},
+    {"agent": "codex", "match": "~/.codex/sessions/2026/11/30/rollout-2026-11-30T14-26-55-*.jsonl", "expect": [["frustration", 2]], "why": "owner: \"it didn't buid anything or achieve any win\"", "known_miss": [["frustration", 5]], "known_miss_why": "turn 5 asks \"why isn't the ceo reporting in spanish\": a complaint with no marker word"},
+    {"agent": "claude-code", "match": "~/.claude/projects/-Users-bebote-pro-Development-cyber-skills/73326349-*.jsonl", "expect": [["frustration", 11], ["frustration", 15]], "why": "owner: \"where the fuck is the new shot\", \"fuck, again, don't try to do too much\""},
+    {"agent": "claude-code", "match": "~/.claude/projects/-Users-bebote-pro-Development-cyber-skills/17f70aa1-*.jsonl", "expect": [["frustration", 36]], "why": "owner: \"it stopped everything wtf\""},
+    {"agent": "claude-code", "match": "~/.claude/projects/-Users-bebote-pro-Development-cyber-skills/e4566faa-*.jsonl", "expect": [["frustration", 13]], "why": "owner: \"wtf, an old ceo woke up\""}
+  ],
+  "negatives": [
+    {"agent": "codex", "match": "~/.codex/sessions/2026/11/28/rollout-2026-11-28T13-09-31-*.jsonl", "why": "six neutral owner turns, read by hand"},
+    {"agent": "claude-code", "match": "~/.claude/projects/-Users-bebote-pro-Development-cyber-skills/48970745-*.jsonl", "why": "three short owner questions, one correction, read by hand"}
+  ],
+  "owed": ["the mac-toys CONF-1 drift (b4ea814e) and the 2026-12-02 homelab stall: their transcripts are not on this machine", "the question sessions 99054e5b and 573a2921: same", "a dementia positive", "a pushback positive", "a sabotage positive read by hand"]
+}

@@ -65,7 +65,7 @@ Trigger: changing a shared method, a step skill or this model.
 baseline = episode(fixture, current)                          # same fixture, same Pareto walks
 change = episode(fixture, proposed)
 if change.breach: revert("rotten food")
-if change.goliath_burn < baseline.goliath_burn: revert("burns less")
+if change.goliath_burn > baseline.goliath_burn: revert("burns more")
 if change.goliath_burn == baseline.goliath_burn and change.waste >= baseline.waste: revert("no kaizen")
 keep(change, receipt=[baseline, change])                      # a second campus before claiming it scales
 ```
@@ -87,23 +87,53 @@ and every reversible call, without asking the LAB or the owner. The LAB never di
 is a teammate note and carries no authority; the merged rail does. So the LAB repairs context first, and sends a
 message only for a dementia intervention.
 
+Keeping a campus running is a duty with a mechanical test. The chain is stalled when every CEO, CTO and goldfish
+session is idle, the burndown's `next` is a ticket, and the plan is under the careful line. The LAB then re-rails
+the CEO with the rail prompt alone, `shot ROADMAP.md`. That is not coaching. "No dementia signal" is never a reason
+to stop: the keeper polls every 20 minutes while a ticket is open and ends only at `next: none` or the careful line.
+
 ## Dementia
 
 Trigger: a role loses the Goliath, the campus context, or repeats a flagged breach.
 
 Recover the Goliath through the ORM, the campus facts it points to and the running product. Recover role,
 authority, recipient, language, evidence and the next unmet walk from the handoff, then change the next
-action. A new session inherits the evidence, the flagged breaches and the spend. The LAB waits on a CEO
+action. A new CEO after a quantum jump gets only `shot ROADMAP.md`; the evidence, the flagged breaches and the spend
+live in the campus files and the ledger. The LAB waits on a CEO
 message only inside a `fix` dementia intervention.
 
 Dementia is gated, never tolerated: `skills/fix/scripts/drift_gate.py` runs as a PreToolUse hook and denies the next
 edit or command once a shot's derail passes the ceiling (`[budget] derail_ceiling`, default 50%) or its turn names no
 epic or ticket id. A campus with no roadmap ids is gated on the ids the owner's first prompt named; a prompt with
 no id and no `shot` is a question and is never gated. A denied role does not argue or patch the context in place: it
-takes the quantum jump cure. A report that a shot drifted is paid for only when the gate fired; the mac-toys eval
+does not jump itself: the LAB decides the quantum jump with `skills/fix/scripts/jump.py`. A report that a shot drifted is paid for only when the gate fired; the mac-toys eval
 spent 10M input at derail 93% because the gate failed open on a campus with no roadmap.
 
+Any agent runs the same watch: `jump.py --agent <name>` reads the saved transcript and reports `dementia`, `pushback`,
+`sabotage`, `frustration` and `patronizing` with the quoted line. The owner is spoken to as a peer: result first,
+"broken" said as broken, a decided question never asked again. A first hit is a finding and a rail ticket; the same
+rule hit again in a later session is a breach, and `fix` repairs it before the next shot. The watch prints and the LAB
+decides; the spec and its proof are [quantum-jump](../../context/quantum-jump.md).
+
 Done when the next action differs from the one that drifted.
+
+## Root causes of dementia
+
+Trigger: a role repeats a flagged breach, or coaching starts. Coach the cause, never the step. Each rule below
+replaced a stack of per-ticket rails, and each says where it must be enforced.
+
+1. **State lives in one verified source.** A role starts a turn from the roadmap, the guardrail and the handoff, and a
+   change in any of them makes the running work stale. Stale or contradicting context (memory, runbooks, an old
+   brief) is the first thing to find, because every other drift follows it.
+2. **A rail is enforced at the tool boundary.** A rule a model can skip is a hope. Put each "never X" at the tool it
+   guards (a PreToolUse hook), and keep the detector only to prove the gate holds.
+3. **Done is a falsifiable assertion.** A receipt that proves something exists is not proof it is right. Every walk
+   ends in a check whose answer is known in advance and that a tool, not the role's reading of a screenshot, evaluates.
+4. **A shared resource is gated across every actor.** The plan, the GPU, a preview slot and the main checkout have
+   one gate each, and it covers the LAB too.
+
+Coaching message: one principle or one decision question that applies to every step, with the evidence that
+prompted it. A ticket-specific instruction is dispatch, and dispatch is the CEO's.
 
 ## Self sabotage
 

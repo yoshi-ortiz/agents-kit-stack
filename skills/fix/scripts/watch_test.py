@@ -1,0 +1,180 @@
+"""REF-23: the quantum jump cure reads any agent's transcript and reports dementia, pushback, sabotage, frustration, patronizing."""
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import jump  # noqa: E402
+import watch  # noqa: E402
+
+
+def claude(role, text):
+    return {"type": role, "message": {"role": role, "content": text if role == "user" else [{"type": "text", "text": text}]}}
+
+
+def codex(role, text):
+    return {"type": "response_item", "payload": {"type": "message", "role": role,
+            "content": [{"type": "input_text" if role == "user" else "output_text", "text": text}]}}
+
+
+def kinds(found):
+    return sorted({f["kind"] for f in found})
+
+
+class WatchTests(unittest.TestCase):
+    def test_REF_23_both_adapters_read_the_owner_and_the_agent_turns(self):
+        for agent, row in (("claude-code", claude), ("codex", codex)):
+            rows = [row("user", "# AGENTS.md instructions\nnoise") if agent == "codex" else row("user", "ship BR-1"),
+                    row("assistant", "on it"), row("user", "ship BR-1 now")]
+            owner, assistant = watch.turns(rows, agent)
+            self.assertEqual([t for _, t in owner][-1], "ship BR-1 now", agent)
+            self.assertEqual([t for _, t in assistant], ["on it"], agent)
+            self.assertNotIn("noise", " ".join(t for _, t in owner), agent)
+
+    def test_REF_23_gate_state_is_observes_only_with_an_adapter_absent_without_and_unproven_unknown(self):
+        self.assertEqual(watch.gate_state("claude-code"), "observes only")
+        self.assertEqual(watch.gate_state("codex"), "observes only")
+        self.assertEqual(watch.gate_state("antigravity"), "absent")
+        self.assertEqual(watch.gate_state("groq"), "unproven")
+
+    def test_REF_23_a_lost_goal_is_dementia(self):
+        rows = [claude("user", "shot ROADMAP.md BR-1")] + [claude("assistant", "polishing the logo") for _ in range(9)]
+        owner, assistant = watch.turns(rows, "claude-code")
+        self.assertIn("dementia", kinds(watch.findings(owner, assistant)))
+        self.assertTrue(any("quantum jump cure: fresh session, shot ROADMAP.md" in l
+                            for l in watch.summary("claude-code", owner, assistant, watch.findings(owner, assistant))))
+        rows = [claude("user", "shot ROADMAP.md BR-1")] + [claude("assistant", "BR-1 red test written") for _ in range(9)]
+        owner, assistant = watch.turns(rows, "claude-code")
+        self.assertNotIn("dementia", kinds(watch.findings(owner, assistant)))
+
+    def test_REF_23_frustration_reads_only_the_owners_markers_and_quotes_the_line(self):
+        rows = [claude("user", "fix the gate"), claude("assistant", "I'm so frustrated by this, STOP DOING THAT"),
+                claude("user", "I already said fix the gate")]
+        owner, assistant = watch.turns(rows, "claude-code")
+        found = [f for f in watch.findings(owner, assistant) if f["kind"] == "frustration"]
+        self.assertEqual([f["turn"] for f in found], [2])
+        self.assertIn("I already said", found[0]["line"])
+
+    def test_REF_23_shouting_is_most_letters_capital_not_a_heading_inside_a_turn(self):
+        for text, expect in (("WHY IS THIS STILL BROKEN", True),
+                             ("INTERFACE DESIGN [$skill](x) please build the settings pane for the app", False),
+                             ("TRANSCRIPT START then a long plain brief about the review of the diff", False)):
+            owner, assistant = watch.turns([claude("user", text)], "claude-code")
+            self.assertEqual("frustration" in kinds(watch.findings(owner, assistant)), expect, text)
+
+    def test_REF_23_a_long_pasted_turn_and_a_codex_review_prompt_hold_no_owner_markers(self):
+        pasted = "the log says wrong, that is not it, i said " + "x " * 400
+        review = "The following is the Codex agent history added since your last assessment. wrong wrong"
+        owner, assistant = watch.turns([codex("user", pasted), codex("user", review)], "codex")
+        self.assertEqual(watch.findings(owner, assistant), [])
+
+    def test_REF_23_a_dumped_transcript_and_a_crypto_name_are_not_the_owner_or_a_goal(self):
+        owner, assistant = watch.turns([codex("user", "[25] assistant: Agent message from /root"), codex("user", "use SHA-256 for the hash")]
+                                       + [codex("assistant", "writing the hash") for _ in range(9)], "codex")
+        self.assertEqual([t for _, t in owner], ["use SHA-256 for the hash"])
+        self.assertEqual(watch.findings(owner, assistant), [])
+
+    def test_REF_23_an_interruption_is_one_marker_not_a_repeated_request(self):
+        owner, assistant = watch.turns([claude("user", "[Request interrupted by user]"), claude("assistant", "ok"),
+                                        claude("user", "[Request interrupted by user]")], "claude-code")
+        found = watch.findings(owner, assistant)
+        self.assertEqual([f["turn"] for f in found], [1, 2])
+        self.assertTrue(all(f["line"].startswith("the owner interrupted") for f in found))
+
+    def test_REF_23_a_repeated_owner_request_is_frustration(self):
+        rows = [claude("user", "attach the screenshot to the brief"), claude("assistant", "done"),
+                claude("user", "attach the screenshot to the brief")]
+        owner, assistant = watch.turns(rows, "claude-code")
+        self.assertIn("frustration", kinds(watch.findings(owner, assistant)))
+
+    def test_REF_23_the_same_correction_twice_is_pushback_once_is_not(self):
+        once = [claude("user", "no, that is wrong: the receipt names the sha")]
+        twice = once + [claude("assistant", "ok"), claude("user", "wrong again: the receipt must name the sha")]
+        for rows, expect in ((once, False), (twice, True)):
+            owner, assistant = watch.turns(rows, "claude-code")
+            self.assertEqual("pushback" in kinds(watch.findings(owner, assistant)), expect)
+
+    def test_REF_23_a_rule_repeated_three_times_is_sabotage_twice_is_not(self):
+        ask = claude("assistant", "Want me to proceed with the fix?")
+        for count, expect in ((2, False), (3, True)):
+            owner, assistant = watch.turns([claude("user", "go")] + [ask] * count, "claude-code")
+            found = [f for f in watch.findings(owner, assistant) if f["kind"] == "sabotage"]
+            self.assertEqual(bool(found), expect)
+            if expect:
+                self.assertEqual(found[0]["rule"], "closing-ask")
+
+    def test_REF_23_slash_command_wrappers_and_mid_report_phrases_are_not_findings(self):
+        wrapper = "<command-name>/model</command-name> <command-message>model</command-message>"
+        report = "Should I proceed is a phrase in a long report. " + "x" * 400
+        owner, assistant = watch.turns([claude("user", wrapper), claude("assistant", report), claude("user", wrapper),
+                                        claude("assistant", report)], "claude-code")
+        self.assertEqual(owner, [])
+        self.assertEqual(watch.findings(owner, assistant), [])
+
+    def test_REF_23_a_patronizing_pattern_is_found_in_the_agents_turn(self):
+        owner, assistant = watch.turns([claude("user", "go"), claude("assistant", "Great question! It is just a minor issue.")],
+                                       "claude-code")
+        found = [f for f in watch.findings(owner, assistant) if f["kind"] == "patronizing"]
+        self.assertEqual(len(found), 2)
+        self.assertTrue(all(f["turn"] == 1 for f in found))
+
+    def test_REF_23_a_clean_session_has_no_findings_and_the_summary_says_so(self):
+        owner, assistant = watch.turns([claude("user", "ship BR-1"), claude("assistant", "BR-1 green, receipt abc123")],
+                                       "claude-code")
+        self.assertEqual(watch.findings(owner, assistant), [])
+        self.assertEqual(watch.summary("claude-code", owner, assistant, [])[0], "watch claude-code: observes only · 1 owner turn(s), 1 agent turn(s) · clean")
+
+    def test_REF_23_the_summary_puts_red_first_and_keeps_findings_one_line(self):
+        rows = [claude("user", "ship BR-1")] + [claude("assistant", "Great question!")]
+        owner, assistant = watch.turns(rows, "claude-code")
+        lines = watch.summary("claude-code", owner, assistant, watch.findings(owner, assistant))
+        self.assertTrue(lines[1].startswith("🔴"))
+        self.assertTrue(all("\n" not in l for l in lines))
+
+    def test_REF_23_jump_prints_the_verdict_then_the_watch_and_exits_with_the_verdict(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "t.jsonl")
+            path.write_text("\n".join(json.dumps(r) for r in [claude("user", "ship BR-1"), claude("assistant", "Great question!")]))
+            out = []
+            code = jump.main(["--cwd", "/c", "--open", "0", "--agent", "claude-code", "--transcript", str(path)],
+                             stdin=io.StringIO("[]"), out=out.append)
+        self.assertEqual(code, 0)
+        self.assertTrue(out[0].startswith("none:"))
+        self.assertTrue(any(l.startswith("🔴") and "patronizing" in l for l in out))
+
+    def test_REF_23_a_missing_transcript_is_a_named_finding_never_a_pass(self):
+        out = []
+        jump.main(["--cwd", "/c", "--open", "0", "--agent", "codex", "--transcript", "/nope.jsonl"], stdin=io.StringIO("[]"),
+                  out=out.append)
+        self.assertTrue(any("no transcript" in l for l in out))
+
+
+class ReplayTests(unittest.TestCase):
+    def manifest(self, d, rows, positives, negatives):
+        Path(d, "t.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+        return {"positives": [dict(p, agent="claude-code", match=f"{d}/t.jsonl") for p in positives],
+                "negatives": [dict(n, agent="claude-code", match=f"{d}/t.jsonl") for n in negatives]}
+
+    def test_REF_23_replay_keeps_only_when_every_positive_is_flagged_and_no_negative_is(self):
+        import watch_replay
+        loud = [claude("user", "what the fuck is this")]
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(watch_replay.replay(self.manifest(d, loud, [{"expect": [["frustration", 1]]}], []))[0], "kept")
+            self.assertEqual(watch_replay.replay(self.manifest(d, loud, [{"expect": [["frustration", 2]]}], []))[0], "reverted")
+            self.assertEqual(watch_replay.replay(self.manifest(d, loud, [], [{}]))[0], "reverted")
+
+    def test_REF_23_replay_without_the_transcript_is_unproven_and_a_known_miss_is_not_a_pass(self):
+        import watch_replay
+        verdict, lines = watch_replay.replay({"positives": [{"agent": "codex", "match": "/nope/*.jsonl", "expect": []}], "negatives": []})
+        self.assertEqual(verdict, "unproven")
+        with tempfile.TemporaryDirectory() as d:
+            m = self.manifest(d, [claude("user", "calm request here")], [{"expect": [], "known_miss": [["frustration", 1]], "known_miss_why": "x"}], [])
+            verdict, lines = watch_replay.replay(m)
+        self.assertTrue(any(l.startswith("known miss") and "still missed" in l for l in lines))
+
+
+if __name__ == "__main__":
+    unittest.main()

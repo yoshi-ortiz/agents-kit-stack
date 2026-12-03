@@ -1090,8 +1090,8 @@ class IndexTests(Repo):
         self.assertIn("[pkg/AGENTS.md](pkg/AGENTS.md)", (self.root / "AGENTS.md").read_text())
         self.write("CLAUDE.md", "# Claude notes\n")
         code, lines = self.bigbang()
-        self.assertTrue(any("CLAUDE.md does not import AGENTS.md" in l for l in lines), lines)
-        self.assertEqual((self.root / "CLAUDE.md").read_text(), "# Claude notes\n")
+        self.assertIn("done: index: import AGENTS.md at the top of CLAUDE.md", lines)
+        self.assertEqual((self.root / "CLAUDE.md").read_text(), "@AGENTS.md\n\n# Claude notes\n")
 
     def test_REF_11_a_campus_keeps_no_runbook_copies(self):
         self.git("init", "-q", "-b", "main")

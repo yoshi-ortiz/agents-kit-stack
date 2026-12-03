@@ -114,8 +114,14 @@ class Index(Module):
         elif current_block(path.read_text()) != block(root):
             actions.append((f"refresh the index block in {INDEX}", lambda: path.write_text(with_block(path.read_text(), block(root)))))
         for agent, name in MEMORY.items():
-            if agent in ctx.pack.agents and not (root / name).exists():
+            memory = root / name
+            if agent not in ctx.pack.agents:
+                continue
+            if not memory.exists():
                 actions.append((f"write {name} importing {INDEX}", lambda name=name: write_new(root / name, IMPORT + "\n")))
+            elif not memory.is_symlink() and not imports_index(memory):
+                actions.append((f"import {INDEX} at the top of {name}",
+                                lambda memory=memory: memory.write_text(IMPORT + "\n\n" + memory.read_text())))
         return actions
 
     def report(self, ctx):

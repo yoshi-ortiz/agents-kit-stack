@@ -841,12 +841,17 @@ def agent_coverage(pack):
                 if missing_p:
                     problems.append(f"codex: missing @kit plugins in {cfg}: {', '.join(missing_p)}. "
                                     "Run: python3 packages.py kit-starter-pack")
-                codex_cache = Path(os.environ.get("CODEX_HOME") or HOME / ".codex") / "plugins/cache" / MARKET_NAME
-                leaked_codex = [
-                    p for p in codex_cache.glob("*/*/skills/*/agents/openai.yaml")
-                    if not re.search(r"^\s*allow_implicit_invocation:\s*false\s*$",
-                                     p.read_text(errors="ignore"), re.MULTILINE)
-                ] if codex_cache.is_dir() else []
+                cached = codex_catalog_cache(cfg.parent)
+                expected = {f"{p['name']}:{skill.parent.name}" for p in plugins_meta
+                            for skill in (MARKET / p["source"] / "skills").glob("*/SKILL.md")}
+                if missing_skills := expected - cached.keys():
+                    problems.append(f"codex: {len(missing_skills)} @kit skills missing from the plugin cache. "
+                                    "Run: python3 packages.py kit-starter-pack")
+                leaked_codex = [name for name, manifests in cached.items() if name in expected
+                                and any(not policy.is_file() or not re.search(
+                                    r"^\s*allow_implicit_invocation:\s*false\s*$",
+                                    policy.read_text(errors="ignore"), re.MULTILINE)
+                                        for policy in (skill.parent / "agents/openai.yaml" for skill in manifests))]
                 if leaked_codex:
                     problems.append(f"codex: {len(leaked_codex)} cached @kit skills are not explicit-only "
                                     "(allow_implicit_invocation: false). Run: python3 packages.py kit-starter-pack")
@@ -980,22 +985,30 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def explicit_policy(path, implicit=False):
+def explicit_policy(path, implicit=False, products=None):
     flag = "true" if implicit else "false"
     yaml = path.read_text() if path.exists() else ""
     block = re.search(r"^policy:[ \t]*(?:#[^\n]*)?\n(?:[ \t]+[^\n]*\n?)*", yaml, re.MULTILINE)
     if block:
         text = block[0].rstrip("\n")
+        indent = re.search(r"^[ \t]+(?=\w)", text, re.MULTILINE)
+        indent = indent[0] if indent else "  "
         key = r"^([ \t]+)allow_implicit_invocation:.*$"
         if re.search(key, text, re.MULTILINE):
             text = re.sub(key, r"\1allow_implicit_invocation: " + flag, text, flags=re.MULTILINE)
         else:
-            indent = re.search(r"^[ \t]+(?=\w)", text, re.MULTILINE)
-            text += "\n" + (indent[0] if indent else "  ") + "allow_implicit_invocation: " + flag
+            text += f"\n{indent}allow_implicit_invocation: {flag}"
+        if products:
+            # Replace either a flow list or an indented sequence from the source skill.
+            product_key = rf"(?m)^{indent}products:[^\n]*(?:\n{indent}[ \t]*-[ \t]+[^\n]*)*\n?"
+            text = re.sub(product_key, "", text).rstrip("\n")
+            text += f"\n{indent}products: {json.dumps(products)}"
         yaml = yaml[:block.start()] + text + "\n" + yaml[block.end():]
     else:
         gate([f"{path}: expected a block-style policy"] if re.search(r"^policy:", yaml, re.MULTILINE) else [])
         yaml = (yaml.rstrip("\n") + "\n" if yaml else "") + f"policy:\n  allow_implicit_invocation: {flag}\n"
+        if products:
+            yaml += f"  products: {json.dumps(products)}\n"
     path.write_text(yaml)
 
 
@@ -1021,7 +1034,7 @@ def write_skill(d, src, publisher, repo, source_url=None):
     agents.mkdir(exist_ok=True)
     policy = agents / "openai.yaml"
     gate([f"{policy}: expected a regular file"] if policy.is_symlink() else [])
-    explicit_policy(policy, implicit=False)
+    explicit_policy(policy, products=["CODEX"])
     skill = d / "SKILL.md"
     skill.write_text("\n".join(["---", "disable-model-invocation: true", *fm, *lines[end:]]))
     stamp(skill, {"publisher": publisher, "source": repo, "source-url": source_url or f"https://github.com/{repo}"}, True)
@@ -1049,6 +1062,16 @@ def local_groups():
     return groups
 
 
+def write_plugin_manifests(base, meta):
+    for folder, manifest in (
+        (base, {"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", **meta}),
+        (base / ".claude-plugin", meta),
+        (base / ".codex-plugin", {**meta, "skills": "./skills"}),
+    ):
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "plugin.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+
 def build_market(pack, offered):
     """One plugin per publisher, so every skill is /publisher:skill in Claude Code and $publisher:skill in Codex."""
     if MARKET.exists():
@@ -1064,10 +1087,7 @@ def build_market(pack, offered):
         meta = {"name": name, "version": "1.0.0",
                 "description": f"{made} explicit-only {publisher} skills from github.com/{repo}.",
                 "author": {"name": publisher}, "repository": f"https://github.com/{repo}"}
-        (base / ".claude-plugin").mkdir(parents=True)
-        (base / ".claude-plugin/plugin.json").write_text(json.dumps(meta, indent=2))
-        (base / ".codex-plugin").mkdir()
-        (base / ".codex-plugin/plugin.json").write_text(json.dumps({**meta, "skills": "./skills"}, indent=2))
+        write_plugin_manifests(base, meta)
         plugins.append({"name": name, "source": f"./plugins/{name}", "description": meta["description"], "_count": made})
     for group, skills in local_groups().items():
         name, base = slug(group), MARKET / "plugins" / slug(group)
@@ -1076,10 +1096,7 @@ def build_market(pack, offered):
                    for n, path in skills.items())
         meta = {"name": name, "version": "1.0.0", "description": f"{made} explicit-only internal {group} skills.",
                 "author": {"name": "kit"}}
-        (base / ".claude-plugin").mkdir(parents=True)
-        (base / ".claude-plugin/plugin.json").write_text(json.dumps(meta, indent=2))
-        (base / ".codex-plugin").mkdir()
-        (base / ".codex-plugin/plugin.json").write_text(json.dumps({**meta, "skills": "./skills"}, indent=2))
+        write_plugin_manifests(base, meta)
         plugins.append({"name": name, "source": f"./plugins/{name}", "description": meta["description"], "_count": made})
     (MARKET / ".claude-plugin").mkdir(parents=True, exist_ok=True)
     (MARKET / ".claude-plugin/marketplace.json").write_text(json.dumps(
@@ -1160,7 +1177,17 @@ def portable():
     dedupe_codex()
 
 
-def dedupe_codex():
+def codex_catalog_cache(codex_home):
+    cache = codex_home / "plugins/cache" / MARKET_NAME
+    cached = {}
+    for skill in cache.glob("*/*/skills/*/SKILL.md"):
+        publisher, _, _, name, _ = skill.relative_to(cache).parts
+        if skill.is_file():
+            cached.setdefault(f"{publisher}:{name}", []).append(skill)
+    return cached
+
+
+def dedupe_codex(restore_aliases=False):
     """Hide only Kit's shared shortcuts that have an enabled native Codex equivalent."""
     if not shutil.which("codex"):
         return
@@ -1171,27 +1198,33 @@ def dedupe_codex():
         return
     original = config.read_text()
     start, end = "# BEGIN kit portable duplicates", "# END kit portable duplicates"
-    managed = re.compile(rf"(?m)^{re.escape(start)}\n.*?^{re.escape(end)}\n?", re.DOTALL)
+    entry = r'\[\[skills\.config\]\]\npath = "(?:[^"\\\n]|\\.)*"\nenabled = false\n\n'
+    managed = re.compile(rf"(?m)^{re.escape(start)}\n(?:{entry})*{re.escape(end)}\n?")
     base, blocks = managed.subn("", original)
     gate([f"{config}: invalid Kit block; no settings were changed"]
          if blocks > 1 or start in base or end in base else [])
     settings = tomllib.loads(base)
-    manual = {Path(item["path"]).expanduser() for item in settings.get("skills", {}).get("config", [])
+    manual = {Path(item["path"]).expanduser().resolve() for item in settings.get("skills", {}).get("config", [])
               if "path" in item}
     market = settings.get("marketplaces", {}).get(MARKET_NAME, {})
     duplicates = set()
-    if market.get("source") == str(MARKET) and market.get("source_type") == "local":
+    source = market.get("source")
+    if (not restore_aliases and source and market.get("source_type") == "local"
+            and Path(source).expanduser().resolve() == MARKET.resolve()):
+        cached = codex_catalog_cache(config.parent)
         for key, plugin in settings.get("plugins", {}).items():
             publisher, _, marketplace = key.partition("@")
             if marketplace != MARKET_NAME or publisher != slug(publisher) or plugin.get("enabled") is not True:
                 continue
             for skill in (MARKET / "plugins" / publisher / "skills").glob("*/SKILL.md"):
+                if f"{publisher}:{skill.parent.name}" not in cached:
+                    continue
                 folder = HOME / ".agents/skills" / f"{publisher}-{skill.parent.name}"
                 marker, shortcut = folder / ".kit-stub", folder / "SKILL.md"
                 if (not folder.is_symlink() and marker.is_file() and marker.read_text() == "kit-portable-v1\n"
-                        and shortcut.is_file() and shortcut not in manual
+                        and shortcut.is_file() and shortcut.resolve() not in manual
                         and f"`~/{skill.relative_to(HOME)}`" in shortcut.read_text()):
-                    duplicates.add(shortcut)
+                    duplicates.add(shortcut.resolve())
     block = "".join(f"[[skills.config]]\npath = {json.dumps(str(path), ensure_ascii=False)}\nenabled = false\n\n"
                     for path in sorted(duplicates))
     updated = base
@@ -1209,7 +1242,8 @@ def dedupe_codex():
                 temp_path.replace(config)
             finally:
                 temp_path.unlink(missing_ok=True)
-    print(f"Codex: hid {len(duplicates)} duplicate Kit shortcuts")
+    if not restore_aliases:
+        print(f"Codex: hid {len(duplicates)} duplicate Kit shortcuts")
 
 
 def publish(pack, offered):
@@ -1227,6 +1261,9 @@ def publish(pack, offered):
         if not shutil.which(cli):
             print(f"skipped {cli}: not on PATH")
             continue
+        if cli == "codex":
+            # Codex can move the trailing comment when rewriting TOML tables during refresh.
+            dedupe_codex(restore_aliases=True)
         for p in plugins:
             run([cli, *uninstall, f"{p['name']}@{MARKET_NAME}"], capture_output=True)
         run([cli, *remove_market], capture_output=True)

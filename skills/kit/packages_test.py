@@ -36,10 +36,17 @@ class KitTest(unittest.TestCase):
         src = self.h / "src/s/SKILL.md"
         src.parent.mkdir(parents=True)
         src.write_text("---\nname: s\ndescription: d\n---\nbody\n")
+        (src.parent / "agents").mkdir()
+        policy = "interface:\n  display_name: Sample\npolicy:\n  products:\n    - CHAT\n  allow_implicit_invocation: true\n"
+        (src.parent / "agents/openai.yaml").write_text(policy)
+        (src.parent / "reference.md").write_text("Reference content.\n")
         with mock.patch.object(K, "stamp"):
             K.write_skill(self.h / "out/b", src, "P", "o/r")
         self.assertIn("disable-model-invocation: true", (self.h / "out/b/SKILL.md").read_text())
-        self.assertIn("allow_implicit_invocation: false", (self.h / "out/b/agents/openai.yaml").read_text())
+        self.assertEqual((self.h / "out/b/agents/openai.yaml").read_text(),
+                         'interface:\n  display_name: Sample\npolicy:\n  allow_implicit_invocation: false\n  products: ["CODEX"]\n')
+        self.assertEqual((src.parent / "agents/openai.yaml").read_text(), policy)
+        self.assertEqual((self.h / "out/b/reference.md").read_text(), "Reference content.\n")
 
     def test_model_visible_catalog_install_fails_verify(self):
         store = self.h / ".agents/skills"
@@ -87,6 +94,11 @@ class KitTest(unittest.TestCase):
         with mock.patch.object(K, "local_groups", return_value={"internal": {"ota-ci": src / "SKILL.md"}}):
             plugins = K.build_market(pack, {})
         self.assertEqual([p["name"] for p in plugins], ["internal"])
+        plugin = K.MARKET / "plugins/internal"
+        portable = json.loads((plugin / "plugin.json").read_text())
+        self.assertEqual(portable["name"], "internal")
+        self.assertEqual(portable["$schema"], "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json")
+        self.assertEqual(json.loads((plugin / ".codex-plugin/plugin.json").read_text())["skills"], "./skills")
         skill = K.MARKET / "plugins/internal/skills/ota-ci"
         text = (skill / "SKILL.md").read_text()
         self.assertIn("disable-model-invocation: true", text)
@@ -226,14 +238,20 @@ class KitTest(unittest.TestCase):
         home = self.h / "codex"
         home.mkdir()
         config = home / "config.toml"
-        base = (f'[marketplaces.kit]\nsource_type = "local"\nsource = "{K.MARKET}"\n'
+        market_alias = self.h / "canonical-market"
+        market_alias.symlink_to(K.MARKET, target_is_directory=True)
+        base = (f'[marketplaces.kit]\nsource_type = "local"\nsource = "{market_alias}"\n'
                 '[plugins."pub@kit"]\nenabled = true\n')
         manual = self.h / ".agents/skills/pub-manual/SKILL.md"
         config.write_text(base + f'[[skills.config]]\npath = "{manual}"\nenabled = true\n')
-        for name in ("owned", "manual", "foreign"):
+        for name in ("owned", "manual", "foreign", "uncached"):
             source = K.MARKET / "plugins/pub/skills" / name / "SKILL.md"
             source.parent.mkdir(parents=True)
             source.touch()
+            if name != "uncached":
+                installed = home / "plugins/cache/kit/pub/local/skills" / name / "SKILL.md"
+                installed.parent.mkdir(parents=True)
+                installed.touch()
             shortcut = self.h / ".agents/skills" / f"pub-{name}" / "SKILL.md"
             shortcut.parent.mkdir(parents=True)
             shortcut.write_text(f"Open `~/{source.relative_to(self.h)}`.")
@@ -247,11 +265,41 @@ class KitTest(unittest.TestCase):
                              [("pub-manual", True), ("pub-owned", False)])
             K.dedupe_codex()
             self.assertEqual(config.read_text(), first)
+            K.dedupe_codex(restore_aliases=True)
+            self.assertEqual(tomllib.loads(config.read_text())["skills"]["config"],
+                             [{"path": str(manual), "enabled": True}])
+            self.assertTrue(tomllib.loads(config.read_text())["plugins"]["pub@kit"]["enabled"])
+            K.dedupe_codex()
             config.write_text(first.replace('[plugins."pub@kit"]\nenabled = true',
                                             '[plugins."pub@kit"]\nenabled = false'))
             K.dedupe_codex()
             self.assertEqual(tomllib.loads(config.read_text())["skills"]["config"],
                              [{"path": str(manual), "enabled": True}])
+
+    def test_codex_coverage_checks_installed_skill_and_policy(self):
+        manifest = K.MARKET / ".claude-plugin/marketplace.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps({"plugins": [{"name": "pub", "source": "./plugins/pub"}]}))
+        source = K.MARKET / "plugins/pub/skills/demo/SKILL.md"
+        source.parent.mkdir(parents=True)
+        source.write_text("---\nname: demo\ndescription: Demo skill.\n---\n")
+        home = self.h / "codex"
+        home.mkdir()
+        (home / "config.toml").write_text('[plugins."pub@kit"]\nenabled = true\n')
+        cached = home / "plugins/cache/kit/pub/local/skills/demo/SKILL.md"
+        pack = mock.Mock(agents=["codex"], rows={})
+        with (mock.patch.dict(K.os.environ, {"CODEX_HOME": str(home)}),
+              mock.patch.object(K, "repository_skills", return_value={}),
+              mock.patch.object(K, "reference_dirs", return_value={}),
+              mock.patch.object(K.shutil, "which", return_value="codex")):
+            self.assertIn("missing from the plugin cache", K.agent_coverage(pack)[0][0])
+            cached.parent.mkdir(parents=True)
+            cached.write_text(source.read_text())
+            self.assertIn("not explicit-only", K.agent_coverage(pack)[0][0])
+            policy = cached.parent / "agents/openai.yaml"
+            policy.parent.mkdir()
+            policy.write_text("policy:\n  allow_implicit_invocation: false\n")
+            self.assertEqual(K.agent_coverage(pack)[0], [])
 
     def test_dev_sync_pushes_only_an_allowed_branch_and_links_after_push(self):
         repo, remote = self.h / "repo", self.h / "remote.git"

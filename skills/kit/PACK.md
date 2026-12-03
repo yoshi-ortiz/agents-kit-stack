@@ -293,6 +293,7 @@ They load only in that project. Format: `1. name url` or `1. name command args`.
 3. tree-sitter uvx --with mcp<2 mcp-server-tree-sitter==0.7.0
 4. context7 https://mcp.context7.com/mcp
 5. chrome-devtools npx -y chrome-devtools-mcp@1.12.0 --isolated --headless
+6. figma npx -y figma-developer-mcp@0.13.2 --stdio
 
 Not added yet, reference only: [WebMCP](https://developer.chrome.com/docs/ai/webmcp?hl=es-419),
 playwright.

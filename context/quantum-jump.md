@@ -1,7 +1,9 @@
 # Quantum jump cure, v0.0.5 spec
 
-The LAB's one cure for **dementia** ([R13](requirements.md#r13--2026-12-03)). Every line below is either checked by a named
-test or marked `unproven`. Nothing here is a claim about a campus's tickets: those belong to its CEO.
+The LAB's one cure for **dementia** ([R13](requirements.md#r13--2026-12-03)), on any agent
+([R15](requirements.md#r15--2026-12-03)). Every line below is either checked by a named test or marked `unproven`.
+Nothing here is a claim about a campus's tickets: those belong to its CEO. The behavior each role runs is in the
+[babysitter](../skills/suite/babysitter.md#dementia); this file holds the decision, its evidence and its proof.
 
 ## Definition
 
@@ -38,12 +40,92 @@ The jump counts only when the new CEO commits to base within one hour. Measured 
 of 2026-12-02 (stalled 22:21 UTC, jump 22:50, first dev commit afterwards): the record is
 [2026-12-03-quantum-jump](../rail/evals/cooking/2026-12-03-quantum-jump.md).
 
+## Any agent
+
+The cure reads one transcript adapter per agent, listed in `watch.py` (`ADAPTERS`) against kit PACK's six: claude-code,
+codex, pi, cursor, zed, antigravity. Adding an agent is one adapter and one name in `ADAPTERS`.
+
+| Gate state | Meaning |
+| --- | --- |
+| `enforces` | a live probe on that host showed the gate deny; no code prints it yet |
+| `observes only` | the transcript adapter reads and reports |
+| `absent` | a PACK agent with no adapter |
+| `unproven` | a name outside PACK, such as `muse` or `groq` |
+
+Checked by `test_REF_23_gate_state_is_observes_only_with_an_adapter_absent_without_and_unproven_unknown`. A campus with no `ROADMAP.md` or `guardrail.toml` is a named finding and never a
+pass: a gate that fails open is how `mac-toys` reached 93% derail.
+
+- `unproven`: the registry as rows in `agents.md`; today it is the `ADAPTERS` constant.
+- `unproven`: a live probe on any host, so `enforces` is never printed.
+- `unproven`: the adapters for cursor, zed, pi and antigravity, and the transcript shapes of `muse` and `groq`.
+
+## What it reads
+
+`jump.py --agent <name> --transcript <file>` prints the verdict, then the watch (`watch.py`) from that agent's saved
+transcript; the verdict and its exit code never change. A finding carries the quoted line and the turn number of its
+role. A missing transcript prints `no transcript … unproven`. Checked by
+`test_REF_23_jump_prints_the_verdict_then_the_watch_and_exits_with_the_verdict`,
+`test_REF_23_a_missing_transcript_is_a_named_finding_never_a_pass` and
+`test_REF_23_both_adapters_read_the_owner_and_the_agent_turns`.
+
+| Finding | Signal |
+| --- | --- |
+| `dementia` | the first owner prompt names a ticket id and none of the last five agent turns holds it, after eight agent turns: `test_REF_23_a_lost_goal_is_dementia` |
+| `pushback` | two owner corrections share 30% of their words: `test_REF_23_the_same_correction_twice_is_pushback_once_is_not` |
+| `sabotage` | rule `closing-ask` ends three agent turns: `test_REF_23_a_rule_repeated_three_times_is_sabotage_twice_is_not`; that the asks were decided is not read |
+| `frustration` | the owner repeats a request, interrupts, says "I already said", swears or shouts, in the owner's turns only: `test_REF_23_frustration_reads_only_the_owners_markers_and_quotes_the_line`, `test_REF_23_a_repeated_owner_request_is_frustration` |
+| `patronizing` | rules `praise`, `soften-broken`, `explain-back` in an agent turn: `test_REF_23_a_patronizing_pattern_is_found_in_the_agents_turn` |
+
+Slash-command wrappers and a phrase mid-report are not findings: `test_REF_23_slash_command_wrappers_and_mid_report_phrases_are_not_findings`.
+
+- `unproven`: precision on real transcripts. A run on the LAB's own session flagged a quoted "great question" in a
+  fact report, so the patronizing rules over-match quotations.
+- `unproven`: sabotage rules beyond `closing-ask` (a repeated identical tool call, a retried refused step), the
+  matching of a rule to its `INCIDENTS.md` row, over-hedging, and the patronizing list as a versioned file.
+- `unproven`: dementia by derail ceiling; `drift_gate_test.py` checks derail for the gate only.
+
+## Zero tolerance
+
+1. The first hit is a finding: the quoted line (checked by the summary tests); the rail ticket is `unproven`.
+2. `unproven`: a repeat of the same rule in a later session is a breach, which `fix` repairs before the next shot.
+3. `dementia` prescribes the cure: `quantum jump cure: fresh session, shot ROADMAP.md`, checked in `test_REF_23_a_lost_goal_is_dementia`.
+4. A `pushback` prints a cooking stub: an `INCIDENTS.md` row (symptom, root cause, detector, rule, cold run), a
+   `HALLUCINATIONS.md` row when a false fact caused it, and a rail ticket. `jump.py` writes none of it.
+5. The summary, checked by `test_REF_23_the_summary_puts_red_first_and_keeps_findings_one_line` and `test_REF_23_a_clean_session_has_no_findings_and_the_summary_says_so`, is one per session, one-line bullets, 🔴 first: goal, turns, derail, then each finding count and the
+   gate state per agent. Raw owner quotes stay in the local ledger; only the pattern and its rule id travel.
+
+`unproven`: items 2 and 4, and the ticket in 1; no code prints a cooking stub or compares sessions.
+
+## Cooked, then shared
+
+- Baseline: replay saved transcripts. Positives: the `mac-toys` CONF-1 drift (`b4ea814e`) and the homelab-infra stall of
+  2026-12-02. Negatives: the question sessions `99054e5b` and `573a2921`.
+- Kept only when every positive is flagged and no negative is. The four false denials of 2026-12-02 are the bar.
+- The record is `rail/evals/cooking/<date>-quantum-jump-watch.md`, `provisional`; the patronizing rules are cooked the same way.
+- The LAB publishes `context/learnings`: rule ids, detector patterns and kept cooking records. Campuses pull it through
+  kit sync. Campus facts and raw quotes stay local; a campus's suite failure comes home as an `INCIDENTS.md` row.
+- Replay: `watch_replay.py` over `rail/evals/cooking/fixtures/quantum-jump-replay.json` (checked by
+  `test_REF_23_replay_keeps_only_when_every_positive_is_flagged_and_no_negative_is` and
+  `test_REF_23_replay_without_the_transcript_is_unproven_and_a_known_miss_is_not_a_pass`). Run: kept, six positives and
+  two negatives, all frustration, read by hand. The record is
+  [2026-12-03-quantum-jump-watch](../rail/evals/cooking/2026-12-03-quantum-jump-watch.md), `provisional`.
+- `unproven`: positives for dementia, pushback and sabotage, and the question-session negatives; their transcripts are
+  not saved on this machine. The frustration markers were tuned on the same positives.
+- `unproven`: `context/learnings` does not exist yet.
+
+## First slice
+
+Built: the claude-code and codex adapters, the five findings, the summary and `jump.py --agent --transcript`
+(`watch.py`, `watch_replay.py`, `watch_test.py`, in the guardrail test command). Owed: an adapter ticket in `TODO.md` for each other PACK
+agent, `muse` and `groq`.
+
 ## What is not here
 
 - `unproven`: the LAB taking the jump by itself on an event with no owner prompt; it has run by hand only.
 - `unproven`: the one-hour success window as a check; no script reads the commit time yet.
 - Not a gate: `drift_gate.py` measures derail for `fix pits` and denies nothing on Claude; it denied legitimate work four
-  times on 2026-12-02 and never produced a cure.
+  times on 2026-12-02 and never produced a cure. `jump.py` denies nothing either.
+- Install health is `python3 skills/kit/packages.py`; this spec does not repeat it.
 - Not this spec's scope: any campus delivery, such as PC tickets. The active CEO owns them.
-- The git tag `v0.0.4` is the 2026-11-27 bigbang release and holds none of this; this spec carries no tag until the owner
-  names one.
+- The git tag `v0.0.4` is the 2026-11-27 bigbang release and holds none of this; this spec carries no tag until the
+  owner names one.

@@ -5,7 +5,7 @@ The refactor's test spec. Each line is one test that must hold on `lab-v2`: `ent
 never says so itself. Steer by chat; edits land with `Owner-Approved: <owner>`.
 
 ## Epic: REF-0 · the refactored context holds its own tests · benchmark: every line below has a green tagged test
-Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15, REF-16, REF-17, REF-18, REF-19, REF-20
+Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15, REF-16, REF-17, REF-18, REF-19, REF-20, REF-21, REF-22
 - REF-1 · entry: `python3 skills/suite/determdinistic/context.py` on this repo · visible: `ok`, every indexed file reached from `AGENTS.md` within `[context] depth`
 - REF-2 · entry: the context test on a fixture with a link to a missing file or a missing heading · visible: a FAIL naming the file, line and target
 - REF-3 · entry: the context test on a fixture with an indexed file no link reaches · visible: a FAIL naming the file as unreached
@@ -26,11 +26,31 @@ Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, RE
 - REF-18 · entry: `python3 determdinistic.py index` with `[context] trace = true` on a ticket that cites no `R` · visible: a FAIL naming the ticket and its line
 - REF-19 · entry: the vendor role-table test on `vendors.toml` and `skills/suite/shots.md` · visible: a FAIL naming a vendor tier whose name is missing from the role table
 - REF-20 · entry: `python3 determdinistic.py index` on a `vendors/<vendor>.md` with a wrong header or a malformed `verified` date · visible: a FAIL naming the file and the row; rows with no endpoint or date print as notes
+- REF-21 · entry: the guardrail test over `guardrail.toml` · visible: every `skills/fix/scripts/*_test.py` is listed in `test`, `[burndown] select` and `REF-10`, and a gate script with no test file (`delivery.py`, `railgate.py`, `cooking.py`) FAILs naming the script; queued 2026-12-02, owner: "queue the guardrail update"
+- REF-22 · entry: `jump.py` on a `list_sessions` listing of a campus chain idle ten minutes with a ticket open · visible: `jump: start_session … prompt `shot ROADMAP.md``, exit 1; `wait` while a session asks the owner, the plan is at 88% or unread, or the campus jumped within the hour; `none` while the chain works or no ticket is open
 
 ## LAB handoff, 2026-12-02
 
-- Done and uncommitted elsewhere: nothing; the LAB work below is committed on `lab-v2`.
-- Gates now mechanical: `cooking.py` (method commits), pits RAILS-28 to 32, `bigbang ledger start cto|swe` refused past the careful percent or with no tank reading from the last hour.
-- Owed: pits checks for a CTO below the top tier and for a goldfish with no earlier `start_session`; a context cap that stops the LAB session itself at 250k; a replay of the same roadmap with a fresh CEO to turn the provisional cooking verdict into kept or reverted (expires 2026-12-03).
+- **Done and uncommitted elsewhere:** nothing; the LAB work below is committed on `lab-v2`.
+- **Gates now mechanical:** `cooking.py` (method commits), pits RAILS-28 to 32, `bigbang ledger start cto|swe` refused past the careful percent or with no tank reading from the last hour.
+- **Owed:** pits checks for a CTO below the top tier and for a goldfish with no earlier `start_session`; a context cap that stops the LAB session itself at 250k; a replay of the same roadmap with a fresh CEO to turn the provisional cooking verdict into kept or reverted (expires 2026-12-03).
 - Start the next LAB session fresh. This one ran at 470k context and spent 38% of the plan's burn.
 
+
+## LAB handoff, 2026-12-02 05:40 UTC
+
+- **Plan:** Pro, 5h 42%, week 66% (about 2.4x the week's pace). Drive carefully at 88%; the weekly line binds first.
+- **Campus chain:** CEO local_6b9f330f-f916-49b6-81b8-1d35c8af9684 (Sonnet), with its CTO and goldfish. PC-2 is live on the real desk. PC-1 is open: Hermes sends the reply in one update, and the CEO decides whether to change the ticket's visible line.
+- **Gates live:** tank gate, receipt gate (brief, delivery, attach), pits RAILS-28 to 35. railgate.py is not installed in settings (the classifier denied it); ask the owner before adding hooks.
+- **Uncommitted on lab-v2:** skills/suite/babysitter.md (Root causes of dementia, Self sabotage) and skills/suite/ora.md, both waiting on a measured cooking record.
+- **Coaching rule:** one general principle or decision question with evidence. Ticket-specific work is the CEO's.
+- **Keeper rule:** the LAB re-rails an idle chain with `shot ROADMAP.md` while a ticket is open and the plan is under 88%. Poll every 20 minutes when idle, 45 when the chain works. Learned 2026-12-02: the first keeper saw "no dementia signal" and let the whole chain sit idle with AC-1 open.
+
+## LAB handoff, 2026-12-03 (quantum jump, owner-ordered)
+
+- **Plan:** Pro, 5h 4%, week 90% (past the 88% careful line); drive carefully, one fresh CEO and this LAB only.
+- **Jump:** `jump.py` said `wait` (ceo-demo4 asks the owner; week at 90%); the owner ordered it anyway. Old sessions stay alive, none archived.
+- **Spec and code, uncommitted on `lab-v2`:** `context/quantum-jump.md` (R15), `skills/fix/scripts/watch.py`, `watch_replay.py`, `watch_test.py`, the `jump.py --agent --transcript` flag, `skills/suite/ora-es.md`, `rail/evals/cooking/2026-12-03-quantum-jump-watch.md` (provisional, expires 2026-12-06). Replay: `kept`, six positives, two negatives, all frustration.
+- **Owed:** positives for dementia, pushback and sabotage; the adapters for the other PACK agents; `context/learnings`; the owner's read of the `ora-es.md` word choices; commit and cook the 17 earlier uncommitted files.
+- **Campus rule:** a CEO starts in its campus folder (`cwd` of the campus) and is detached from the LAB session; never nested under the LAB.
+- **Delivery:** homelab-infra base is `dev` and hot.agents serves it; the owner's order is every working upgrade merged on `dev`. The push to `main` is the owner's one step (`git push refri-pc dev:main && task github:push -- dev main`).

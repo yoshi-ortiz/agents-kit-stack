@@ -627,6 +627,17 @@ class PitsTests(unittest.TestCase):
         self.assertFalse(hit([es]))
         self.assertFalse(hit([en], lang=""))
 
+    def test_REF_24_the_spanish_brief_is_scoped_and_speaks_office_spanish_with_loanwords(self):
+        import contracts
+        ora = (ROOT / "suite/ora.md").read_text()
+        self.assertIn("Not a trigger: a skill running for a project spec or a context refactor", ora)
+        self.assertIn("(ora-es.md)", ora)
+        lexicon = (ROOT / "suite/ora-es.md").read_text()
+        for loan in ("deploy", "backlog", "ticket", "sprint", "rollback"):
+            self.assertIn(loan, lexicon)
+        brief = "El deploy a staging quedó bien, el ticket BR-2 ya está en dev y el backlog tiene 4 bugs abiertos para el sprint."
+        self.assertGreaterEqual(contracts.spanish_share(brief), 0.5)
+
     def test_antigravity_transcript_is_measured_and_detects_ceo_role(self):
         import re
         import pits

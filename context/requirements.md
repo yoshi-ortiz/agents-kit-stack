@@ -54,3 +54,6 @@ features, and its source). `D<n> · <date> · <area> · req: R<n>` holds a decis
 
 ## R14 · 2026-12-03
 > just stop with the context hallucinations. clear the working quantum jump dementia cure to v0.0.5-spec
+
+## R15 · 2026-12-03
+> gate agents under this codebase and our own `babysitting` skill mode, to be a universal alternative to claude's `doctor`. it must be defined under our eat your own food doctrine: we cook our pushback context learnings to have clear agent context and share our methods with other campuses. it works for any agent (codex, antigravity, muse, groq), summarizes the session transcript to log user frustration and repeating agent sabotage, and never tolerates dementia or patronizing the owner. it should not be doctor: one grill compliant quantum-jump.md spec and its behavioral logic.

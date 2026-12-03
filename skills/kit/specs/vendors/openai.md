@@ -18,11 +18,14 @@ Status: tier names and role table landed; the cold Codex run and the usage adapt
 | Vendor index with endpoints and verified dates | `vendors/openai.md` | `python3 determdinistic.py index` (REF-20) |
 | Codex tank adapter and usage parser | `skills/kit/bigbang/tokens.py` | `modules_test.py` Codex tests |
 
-## Compatibility facts (read 2026-12-01)
+## Compatibility facts
 
-1. `codex debug models` lists, with context windows: gpt-6.2-sol 500k, gpt-6.2-astra 272k, gpt-6.1-terra 500k, gpt-6-luna 272k
-   (also gpt-6.1-sol, gpt-6-astra, gpt-6-sol, gpt-5.6-sol, -terra, -luna; hidden: gpt-reserve, codex-auto-review).
-2. Every window is above the 250k CTO and goldfish handoff cap, so the cap holds on Codex without a per-vendor value.
+The [OpenAI vendor index](../../../../vendors/openai.md) records dated desktop and CLI model catalogs,
+startup probes, and harness conventions. Apply the 250k CTO and goldfish handoff cap to the active run.
+
+1. Re-read `codex debug models` per run; the dated catalogs are in the vendor index.
+2. Every catalog window seen on 2026-12-01 (272k to 500k) is above the 250k CTO and goldfish handoff cap, so the cap
+   holds on Codex without a per-vendor value. Re-check it when a catalog row drops below 250k.
 3. Codex reads `AGENTS.md` and does not follow its links, like Antigravity: the behavioural digest stays inline.
 4. Skills publish through `agents/openai.yaml`; `allow_implicit_invocation: false` keeps a catalog skill explicit-only.
 5. Docs map: `https://learn.chatgpt.com/docs/llms.txt`; every page has a Markdown twin at `/docs/<slug>.md`.
@@ -40,5 +43,5 @@ Status: tier names and role table landed; the cold Codex run and the usage adapt
 
 ## Open
 
-1. Fetch each listed endpoint once and keep the clone in `docs/openai/`.
+1. Save the indexed documents in `docs/openai/`.
 2. Promote the Codex tank from unmeasured after one passing saved paid run.

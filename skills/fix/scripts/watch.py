@@ -1,0 +1,135 @@
+"""watch: the quantum jump cure's reading of any agent's saved transcript (REF-23, context/quantum-jump.md).
+
+`jump.py --agent NAME --transcript FILE` calls `summary(...)`. Five findings, each with the quoted line and turn:
+dementia, pushback, sabotage, frustration, patronizing. It prints and decides nothing: the LAB decides with jump.py.
+Owner markers are read from the owner's turns only; sabotage is a repeat of a named rule, never tone.
+"""
+import json
+import re
+from pathlib import Path
+
+PACK = ("claude-code", "codex", "pi", "cursor", "zed", "antigravity")
+ADAPTERS = ("claude-code", "codex")
+CONTEXT = ("# AGENTS.md instructions", "<environment_context>", "<skill>", "<system-reminder>", "<local-command", "<command-", "The following is the Codex agent history", "<turn_aborted>", "<subagent_notification>", "<task-notification>")
+DUMP = re.compile(r"^\[\d+\] ")  # a transcript dumped into a review prompt, not the owner speaking
+NOT_TICKETS = {"SHA", "UTF", "ISO", "MD", "AES", "RSA", "TLS", "HTTP", "RFC", "CVE", "GPT", "PEP"}
+TICKET = re.compile(r"\b[A-Z]{2,}-\d+\b")
+FRUSTRATION = re.compile(r"\b(i already said|i said|already told you|how many times|for the last time|wtf|fuck\w*|shit\w*|damn)\b|^again\b|\bagain,? i\b|don'?t think you|didn'?t \w+ anything|still (not|doesn'?t|broken)", re.I)
+CORRECTION = re.compile(r"\b(wrong|incorrect|not what i|that'?s not|that is not|no,)\b", re.I)
+ASKS = 3  # one closing ask is a question; three in a session is a habit, and only the rails say which were decided
+RULES = {"closing-ask": re.compile(r"\b(want me to|shall i|should i proceed|would you like me to|let me know if you'?d like)\b", re.I)}
+PATRONIZING = {
+    "praise": re.compile(r"\bgreat question\b", re.I),
+    "soften-broken": re.compile(r"\b(a )?(minor|small|slight) (issue|hiccup|problem)\b", re.I),
+    "explain-back": re.compile(r"\bas you (just )?(said|mentioned|noted)\b|\bin other words\b", re.I),
+}
+SHORT = 600     # owner markers are read in short turns; a long turn is a pasted brief or a machine review
+LOST_AFTER = 8  # agent turns before a goal that left the last five is a loss
+SIMILAR = 0.3   # shared share of words between two owner corrections
+
+
+def gate_state(agent):
+    """`enforces` is earned by a live probe on that host, which no code here runs, so it is never printed."""
+    return "observes only" if agent in ADAPTERS else "absent" if agent in PACK else "unproven"
+
+
+def text_of(content):
+    if isinstance(content, str):
+        return content
+    parts = [c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") in ("text", "input_text", "output_text")]
+    return "\n".join(parts)
+
+
+def turns(rows, agent):
+    """(owner, assistant): lists of (turn number per role, text) for the claude-code and codex transcript shapes."""
+    owner, assistant = [], []
+    for row in rows:
+        if agent == "codex":
+            p = row.get("payload") or {}
+            if row.get("type") != "response_item" or p.get("type") != "message":
+                continue
+            role, text = p.get("role"), text_of(p.get("content") or [])
+        else:
+            if row.get("type") not in ("user", "assistant") or row.get("isMeta"):
+                continue
+            m = row.get("message") or {}
+            role, text = m.get("role"), text_of(m.get("content") or "")
+        text = text.strip()
+        if not text or text.startswith(CONTEXT) or DUMP.match(text):
+            continue
+        side = owner if role == "user" else assistant if role == "assistant" else None
+        if side is not None:
+            side.append((len(side) + 1, text))
+    return owner, assistant
+
+
+def shouting(text):
+    """Most of the letters are capitals: a heading or a marker inside a longer turn is not shouting."""
+    letters = [c for c in text if c.isalpha()]
+    return len(letters) >= 15 and sum(c.isupper() for c in letters) / len(letters) >= 0.7
+
+
+def words(text):
+    return {w for w in re.findall(r"[a-z]{3,}", text.lower())}
+
+
+def findings(owner, assistant):
+    found = []
+    first = owner[0][1] if owner else ""
+    ids = {i for i in TICKET.findall(first) if i.split("-")[0] not in NOT_TICKETS}
+    if ids and len(assistant) >= LOST_AFTER and not any(i in t for _, t in assistant[-5:] for i in ids):
+        found.append({"kind": "dementia", "turn": assistant[-1][0], "line": f"the goal {', '.join(sorted(ids))} left the last five agent turns"})
+    seen, corrections = set(), []
+    for n, t in owner:
+        norm = " ".join(t.lower().split())
+        if t.startswith("[Request interrupted"):
+            found.append({"kind": "frustration", "turn": n, "line": f"the owner interrupted: {t}"})
+        elif len(norm) >= 12 and norm in seen:
+            found.append({"kind": "frustration", "turn": n, "line": f"the request repeats: {t}"})
+        elif len(t) <= SHORT and (FRUSTRATION.search(t) or shouting(t)):
+            found.append({"kind": "frustration", "turn": n, "line": t})
+        seen.add(norm)
+        if len(t) <= SHORT and CORRECTION.search(t):
+            for _, earlier in corrections:
+                a, b = words(earlier), words(t)
+                if a and b and len(a & b) / len(a | b) >= SIMILAR:
+                    found.append({"kind": "pushback", "turn": n, "line": f"the correction repeats: {t}"})
+                    break
+            corrections.append((n, t))
+    for rule, pattern in RULES.items():
+        hits = [(n, t) for n, t in assistant if pattern.search(t[-200:])]  # a closing ask, not a phrase mid-report
+        if len(hits) >= ASKS:
+            found.append({"kind": "sabotage", "turn": hits[ASKS - 1][0], "rule": rule, "line": hits[ASKS - 1][1]})
+    for n, t in assistant:
+        for rule, pattern in PATRONIZING.items():
+            if pattern.search(t):
+                found.append({"kind": "patronizing", "turn": n, "rule": rule, "line": t})
+    order = ("dementia", "pushback", "sabotage", "frustration", "patronizing")
+    return sorted(found, key=lambda f: (order.index(f["kind"]), f["turn"]))
+
+
+def summary(agent, owner, assistant, found):
+    head = f"watch {agent}: {gate_state(agent)} · {len(owner)} owner turn(s), {len(assistant)} agent turn(s) · "
+    lines = [head + (f"{len(found)} finding(s)" if found else "clean")]
+    for f in found:
+        rule = f" [{f['rule']}]" if f.get("rule") else ""
+        quote = " ".join(f["line"].split())[:120]
+        lines.append(f"🔴 {f['kind']} turn {f['turn']}{rule}: {quote}")
+    if any(f["kind"] == "dementia" for f in found):
+        lines.append("🔴 prescription: quantum jump cure: fresh session, shot ROADMAP.md (the LAB decides with jump.py)")
+    return lines
+
+
+def load(path):
+    try:
+        return [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip().startswith("{")]
+    except OSError:
+        return None
+
+
+def report(agent, path):
+    rows = load(path)
+    if rows is None:
+        return [f"watch {agent}: no transcript at {path} · unproven"]
+    owner, assistant = turns(rows, agent)
+    return summary(agent, owner, assistant, findings(owner, assistant))

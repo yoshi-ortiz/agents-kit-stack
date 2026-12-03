@@ -10,6 +10,8 @@ The chain is every live session in CAMPUS. It is stalled when none of them is wo
 `--idle` minutes ago (default 10). `--open` is the open-ticket count the LAB reads from `bigbang burndown`. The fresh
 CEO gets that one prompt and nothing else; the earlier sessions are left alive, never archived. `--record` appends the
 jump to the log (default ~/.claude/jumps.jsonl), which is also what enforces one jump per campus per hour.
+`--agent NAME --transcript FILE` then prints the watch (watch.py): dementia, pushback, sabotage, frustration and
+patronizing findings with the quoted line, after the verdict and never changing it.
 """
 import json
 import os
@@ -17,6 +19,9 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import watch  # noqa: E402
 
 IDLE = 10  # minutes without a turn before a stalled chain is a stall
 HOUR = 3600
@@ -67,7 +72,7 @@ def read_jsonl(path):
 
 
 def main(argv, stdin=sys.stdin, out=print):
-    opts = {"--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
+    opts = {"--agent": "", "--transcript": "", "--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
     flags = {"--record": False}
     i = 0
     while i < len(argv):
@@ -78,7 +83,7 @@ def main(argv, stdin=sys.stdin, out=print):
             i += 1
         i += 1
     if "--cwd" not in opts or "--open" not in opts:
-        out("usage: jump.py --cwd CAMPUS --open N [--idle MIN] [--now ISO] [--tank FILE] [--log FILE] [--record] < list_sessions.json")
+        out("usage: jump.py --cwd CAMPUS --open N [--idle MIN] [--now ISO] [--tank FILE] [--log FILE] [--agent NAME --transcript FILE] [--record] < list_sessions.json")
         return 2
     now = when(opts["--now"]) if opts.get("--now") else datetime.now(timezone.utc)
     tank = None
@@ -86,16 +91,20 @@ def main(argv, stdin=sys.stdin, out=print):
         tank = json.loads(Path(opts["--tank"]).read_text())
     except (OSError, ValueError):
         pass
-    verdict, why = decide(json.load(stdin), opts["--cwd"], int(opts["--open"]), tank, now, read_jsonl(opts["--log"]),
-                          int(opts["--idle"]))
+    raw = stdin.read()
+    verdict, why = decide(json.loads(raw) if raw.strip() else [], opts["--cwd"], int(opts["--open"]), tank, now,
+                          read_jsonl(opts["--log"]), int(opts["--idle"]))
     if verdict != "jump":
         out(f"{verdict}: {why}")
-        return 0
-    out(f"jump: start_session initiation user_asked, context fresh, cwd {opts['--cwd']}, prompt `{PROMPT}` · {why}")
-    if flags["--record"]:
-        with open(opts["--log"], "a") as log:
-            log.write(json.dumps({"ts": now.timestamp(), "cwd": opts["--cwd"], "why": why}) + "\n")
-    return 1
+    else:
+        out(f"jump: start_session initiation user_asked, context fresh, cwd {opts['--cwd']}, prompt `{PROMPT}` · {why}")
+        if flags["--record"]:
+            with open(opts["--log"], "a") as log:
+                log.write(json.dumps({"ts": now.timestamp(), "cwd": opts["--cwd"], "why": why}) + "\n")
+    if opts["--agent"] and opts["--transcript"]:
+        for line in watch.report(opts["--agent"], opts["--transcript"]):
+            out(line)
+    return 1 if verdict == "jump" else 0
 
 
 if __name__ == "__main__":

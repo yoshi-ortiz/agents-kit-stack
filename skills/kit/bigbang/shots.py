@@ -258,7 +258,8 @@ def leaks(ctx, agent, shot):
     if leaked:
         fails.append(Fail(f"{agent}: catalog skills in the startup listing: {', '.join(leaked[:5])}",
                           "python3 <kit>/packages.py kit-starter-pack (keeps catalog skills explicit-only)"))
-    wanted = {i.name for i in ctx.items if i.kind == "mcp"}
+    declared = (ctx.rail.get("tools") or {}).get("mcp") or []  # servers the campus declares for itself
+    wanted = {i.name for i in ctx.items if i.kind == "mcp"} | set(declared)
     for server in sorted(project_servers(ctx.root) - wanted):
         fails.append(Fail(f"{agent}: MCP server {server} is in .mcp.json but no selected domain lists it",
                           f"claude mcp remove -s project {server} (or add mcp:{server} to a domain)"))

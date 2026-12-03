@@ -45,6 +45,9 @@ skills/suite,"disciplines: runbooks of reciPYs methods, linked from steps, never
 rail,"tanks (fixtures, prompts, oracles) and evals (receipts, cold runs, cooking)"
 ```
 
+The [Codex and ChatGPT compatibility spec](skills/kit/specs/agents.md#codex-and-chatgpt-compatibility)
+defines how Kit shares skills across OpenAI surfaces and what each surface must prove.
+
 ## Campus autonomy
 
 The LAB ships a schema, not a backlog format. Each campus declares in its `guardrail.toml` where its

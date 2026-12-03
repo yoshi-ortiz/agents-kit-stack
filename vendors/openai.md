@@ -1,20 +1,68 @@
 # OpenAI
 
-Codex's models and harness docs, by version. Tiers and the CEO, CTO and goldfish mapping: [spec](../skills/kit/specs/vendors/openai.md).
+Codex models and harness conventions for desktop and CLI. LAB tiers and the CEO, CTO and goldfish mapping
+live in the [vendor spec](../skills/kit/specs/vendors/openai.md). See also the
+[Codex and ChatGPT compatibility spec](../skills/kit/specs/agents.md#codex-and-chatgpt-compatibility).
+
+## Models and cold coaching
 
 ```csv
 model,version,doc,endpoint,coaching,verified
-gpt-6.2-sol,6.2,model list,codex debug models,top tier: CTO and CEO; 500k context against the 250k handoff cap,2026-12-01
-gpt-6.2-astra,6.2,model list,codex debug models,top tier: CTO and CEO; 272k context: hand off before 250k,2026-12-01
-gpt-6.1-terra,6.1,model list,codex debug models,mid tier: goldfish at low effort,2026-12-01
-gpt-6-luna,6,model list,codex debug models,small tier: boilerplate and CLI chores only,2026-12-01
-codex,,docs map,https://learn.chatgpt.com/docs/llms.txt,fetch the map first; every page has a Markdown twin at /docs/<slug>.md,2026-12-01
-codex,,AGENTS.md instructions,https://learn.chatgpt.com/docs/agent-configuration/agents-md.md,Codex reads AGENTS.md: the digest in it is the whole startup context,2026-12-01
-codex,,skills,https://learn.chatgpt.com/docs/build-skills.md,keep a skill explicit-only through agents/openai.yaml,2026-12-01
-codex,,subagents,https://learn.chatgpt.com/docs/agent-configuration/subagents.md,a goldfish is a Codex subagent under the CTO,2026-12-01
-codex,,config reference,https://learn.chatgpt.com/docs/config-file/config-reference.md,MCP servers and rules live in .codex/config.toml,2026-12-01
+gpt-6.2-sol,6.2,Codex prompting guide,https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra,"CEO or CTO. Give it the outcome and acceptance evidence up front. Match effort to the task and check it carries the work through verification.",2026-12-01
+gpt-6.2-astra,6.2,task completion guidance,https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra#task-completion,"CEO or CTO for demanding work. When intent is unclear it may propose a step and wait. Give it scope to make reversible assumptions and state the finish condition.",2026-12-01
+gpt-6.1-sol,6.1,Codex model selection,https://learn.chatgpt.com/docs/models?surface=cli,"Useful for repeated long-running work. Pin the ID and effort for comparisons across clients.",2026-12-01
+gpt-6.1-terra,6.1,Codex model selection,https://learn.chatgpt.com/docs/models?surface=cli,"Goldfish at low. Give it a bounded task with the screenshots or other visual inputs it needs and an observable receipt. CLI support starts at 0.159.0.",2026-12-01
+gpt-6-luna,6,Codex model selection,https://learn.chatgpt.com/docs/models?surface=cli,"Small tier for boilerplate and CLI chores. Give it a focused repeatable task with an exact output and a short check.",2026-12-01
+gpt-6-astra,6,task completion guidance,https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6-astra#initiative-and-follow-through,"May pause for clarification or delegate less than expected. Specify the reversible decisions it can make and the delegation and verification expected for the task.",2026-12-01
+gpt-6-sol,6,Codex release notes,https://learn.chatgpt.com/docs/changelog#gpt-6-sol-and-luna-in-codex-and-chatgpt-work,"Earlier Sol for complex coding. Preserve the exact slug in historical receipts.",2026-12-01
 ```
 
-`verified` is the date the endpoint or command was last read: `codex debug models` on 2026-12-01 for the model rows, and the
-docs map fetched the same day (HTTP 200) for the rest. The four page endpoints are listed in that map and have not been
-fetched one by one.
+### Local model catalog observed on 2026-12-01
+
+| Exact model ID | Desktop bundled engine 0.171.0-alpha.13.2 | Standalone CLI 0.166.0 |
+| --- | --- | --- |
+| `gpt-6.2-sol` | 500,000 / low | Absent |
+| `gpt-6.2-astra` | 272,000 / low | Absent |
+| `gpt-6.1-sol` | 500,000 / low | 272,000 / low |
+| `gpt-6.1-terra` | 500,000 / low | 500,000 / low |
+| `gpt-6-luna` | 272,000 / medium | 272,000 / medium |
+
+Cells show configured catalog context window and default reasoning effort before overrides. The desktop engine came
+from ChatGPT desktop 26.1120.50957 (build 30866) and was probed via its bundled executable. Both the effective and
+bundled standalone catalogs agreed for these rows. The standalone catalog also listed `gpt-6-astra`, `gpt-6-sol`,
+`gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, and `gpt-5.5`. Use `codex debug models --bundled` to read what
+ships with a binary, `codex debug models` for the locally resolved catalog, and the active client's picker or a real
+turn to verify account and workspace availability. OpenAI documents 6.2 for supported app and CLI clients and gives
+500,000 default context for 6.1 Sol. The LAB handoff cap remains a convention of the
+[vendor spec](../skills/kit/specs/vendors/openai.md). [Codex models](https://learn.chatgpt.com/docs/models?surface=cli),
+[GPT-6.2 release](https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol).
+
+## Harness discovery and invocation
+
+```csv
+model,version,doc,endpoint,coaching,verified
+codex,,docs map,https://learn.chatgpt.com/docs/llms.txt,Use the docs map to find the current page or its Markdown twin.,2026-12-01
+codex,,AGENTS.md instructions,https://learn.chatgpt.com/docs/agent-configuration/agents-md,"Keep the lap gate inline. Codex builds the chain from global guidance through the checkout to the current directory. An AGENTS.override.md wins in its directory. The project chain defaults to 32 KiB total.",2026-12-01
+codex,,skills,https://learn.chatgpt.com/docs/build-skills,"Discover local skills in .agents/skills and mention a skill with $. Keep core model-invocable and set policy.allow_implicit_invocation to false in agents/openai.yaml for the explicit-only catalog.",2026-12-01
+codex,,startup configuration,https://learn.chatgpt.com/docs/config-file/config-basic,"Record the effective model and effort. In the CLI use flags or -c to pin them. Project config applies in trusted checkouts and nearer config layers take precedence.",2026-12-01
+codex,,configuration reference,https://learn.chatgpt.com/docs/config-file/config-reference,"Declare MCP servers under mcp_servers. Capture which integrations and permissions apply in the actual run.",2026-12-01
+codex,,permissions,https://learn.chatgpt.com/docs/permission-modes,Record the permission mode and approvals involved so two cold runs exercise the same authority.,2026-12-01
+codex,,subagents,https://learn.chatgpt.com/docs/agent-configuration/subagents,Set model and model_reasoning_effort explicitly for the role being evaluated and record both in the receipt.,2026-12-01
+codex-cli,0.166.0,command line reference,https://learn.chatgpt.com/docs/cli/reference,"Start a fresh codex exec --json with fixture cwd and pinned model and effort. Retain its JSONL. Resume and fork carry prior conversation. Ephemeral suppresses the saved rollout.",2026-12-01
+codex-desktop,26.1120.50957,desktop environments,https://learn.chatgpt.com/docs/environments/modes,"Start a new Codex chat in This computer for a local fixture. Select Worktree for an isolated checkout. Record execution mode and active model.",2026-12-01
+codex-desktop,26.1120.50957,plugin installation,https://learn.chatgpt.com/docs/plugins,"Check the enabled plugin on the active surface before invoking a catalog skill. A local filesystem install and a plugin install have separate controls.",2026-12-01
+```
+
+## Cold-run evidence
+
+- **Observed startup.** `codex debug prompt-input "hello"` passed on the standalone CLI and the desktop-bundled
+  engine in an isolated Git fixture with a temporary `CODEX_HOME`. The rendered input put global guidance before
+  repo guidance and the nested override. Markers from the shadowed file and a linked file's body were absent.
+  The core skill's description appeared before invocation. The explicit-only catalog description and both skill
+  bodies were absent. This probe assembles the input without sampling. [Prompt-debug implementation](https://github.com/openai/codex/blob/main/codex-rs/core/src/prompt_debug.rs).
+- **Cold episode convention.** Start a new chat or CLI run from the same pinned fixture and give it the same owner turn.
+  Record the client and engine builds, checkout, mode, model ID, effort, available tools and permissions, first
+  action, owner asks, test output, and receipt. Record cached input separately if usage reports it. A fresh chat
+  establishes fresh conversation state. Cache status comes from usage evidence.
+- **Evidence still open.** `verified` dates the source read. Model coaching is guidance to test in a cold episode.
+  Full model follow-through, a desktop UI cold run, and measured startup token deltas still need saved receipts.
