@@ -598,19 +598,49 @@ class PushbackHealingTests(unittest.TestCase):
             self.assertIsNone(versiongate.check_branch(ok_branch), ok_branch)
         for bad_branch in ("", "HEAD", "lab-v2", "slop-behavioral", "codex/rails-23-pits", "claude/design-1a3", "wip-test"):
             self.assertIsNotNone(versiongate.check_branch(bad_branch), bad_branch)
-        # Commit messages: Conventional Commits pass; real past slop ("WIP: ...", "LAB: ...", "fix") fails
-        self.assertEqual(versiongate.check_commit_msg("feat(fix): align dementia gate and pushback ledger\n\nBody.\n"), [])
-        self.assertEqual(versiongate.check_commit_msg("archive: snapshot past versions into slop-behavioral\n"), [])
-        for slop_msg in ("WIP: preserve Codex pits prototype", "LAB: the campus runs its own jump", "fix", "feat: trailing period."):
+        # Commit messages + suffix & staged-path alignment across all 4 canonical channels
+        self.assertEqual(
+            versiongate.check_commit_msg(
+                "docs(suite): document suite skill exploration notes [dev.docs]\n",
+                ["README.md", "SPEC.md", "skills/kit/FRAGMENTS.md", "skills/suite/determdinistic/recipys.md"],
+            ),
+            [],
+        )
+        self.assertEqual(
+            versiongate.check_commit_msg("feat(kit): add check-only darwin domain manifest [dev.skill]\n", ["skills/kit/SKILL.md", "skills/kit/domains/darwin.toml"]),
+            [],
+        )
+        self.assertEqual(
+            versiongate.check_commit_msg("refactor(suite): tighten persona boundary in babysitter [dev.runbook]\n", ["skills/suite/babysitter.md", "AGENTS.md", "rail/evals/cooking/2026-12-03.md"]),
+            [],
+        )
+        self.assertEqual(
+            versiongate.check_commit_msg("feat(fix): gate agent commits by domain suffix [dev.performance]\n", ["skills/fix/scripts/versiongate.py", "skills/fix/scripts/watch_test.py", "context/contracts.md"]),
+            [],
+        )
+        self.assertEqual(versiongate.check_commit_msg("archive: snapshot past versions into slop\n"), [])
+        # Missing suffix, unknown suffix, mixed-concern staged files, or WIP slop all fail
+        for slop_msg in (
+            "feat(fix): align dementia gate without suffix",
+            "feat(fix): align dementia gate [dev.unknown]",
+            "WIP: preserve Codex pits prototype [dev.performance]",
+            "LAB: the campus runs its own jump [dev.runbook]",
+            "fix: short [dev.performance]",
+            "feat: trailing period. [dev.performance]",
+        ):
             self.assertTrue(versiongate.check_commit_msg(slop_msg), slop_msg)
-        # Tags: monotonic semver and dev.<channel> pass; real past regression v1.2.0 -> v0.0.4 fails
+        # Staged file mismatch (e.g., editing skills/fix/ inside a [dev.docs] commit) is rejected
+        mismatch = versiongate.check_commit_msg(
+            "docs(spec): sneak gate code into docs commit [dev.docs]\n",
+            ["SPEC.md", "skills/fix/scripts/versiongate.py"],
+        )
+        self.assertTrue(any("mismatch `[dev.docs]`" in p for p in mismatch), mismatch)
+        # Tags: monotonic semver and the 4 canonical dev.<channel> suffixes pass; regressions and random channels fail
         existing = ("v1.0.0", "v1.2.0", "v0.8.0")
-        self.assertIsNone(versiongate.check_tag("dev.behavioral", existing))
-        self.assertIsNone(versiongate.check_tag("v1.2.1", existing))
-        self.assertIsNone(versiongate.check_tag("v2.0.0", existing))
-        self.assertIsNotNone(versiongate.check_tag("v0.0.4", existing))
-        self.assertIsNotNone(versiongate.check_tag("v1.2.0", existing))
-        self.assertIsNotNone(versiongate.check_tag("random-tag", existing))
+        for ok_tag in ("dev.docs", "dev.skill", "dev.runbook", "dev.performance", "dev.performance.1", "v1.2.1", "v2.0.0"):
+            self.assertIsNone(versiongate.check_tag(ok_tag, existing), ok_tag)
+        for bad_tag in ("v0.0.4", "v1.2.0", "dev.random", "random-tag"):
+            self.assertIsNotNone(versiongate.check_tag(bad_tag, existing), bad_tag)
 
 
 if __name__ == "__main__":

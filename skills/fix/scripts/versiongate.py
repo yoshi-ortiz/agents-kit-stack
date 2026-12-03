@@ -1,9 +1,15 @@
-"""versiongate: mechanical gate against agentic versioning slop (branches, commits, tags, and stranded worktrees).
+"""versiongate: mechanical gate against agentic versioning slop (branches, commit suffixes, tags, and worktrees).
 
- Modes:
-  --pre-commit         verify active branch follows trunk-based naming (`main`, `slop*`, or `<type>/<kebab-slug>`)
-  --commit-msg <file>  verify commit message uses Conventional Commits and contains no WIP or vague slop
-  --tag <name>         verify tag is monotonic `vMAJOR.MINOR.PATCH` above existing `v*` tags or `dev.<channel>`
+Canonical commit & tag channel suffixes:
+  - dev.docs         READMEs, root/context/vendor/design docs, and suite skill exploration (`**/FRAGMENTS.md`, `**/SPEC.md`, `**/specs/**`, `skills/suite/*/*.md`)
+  - dev.skill        skill definitions (`SKILL.md`, `PACK.md`), domain manifests, and skill code (`skills/{kit,sketch,build,ship,check}/`)
+  - dev.runbook      shared runbooks and harness memory rules (`skills/suite/*.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/rules/`)
+  - dev.performance  testing, evals, dementia auto-healing, and gates (`skills/fix/`, `rail/`, `*_test.py`, hooks, `guardrail.toml`)
+
+Modes:
+  --pre-commit         verify active branch follows trunk-based naming (`main`, `dev`, `slop`, or `<type>/<kebab-slug>`)
+  --commit-msg <file>  verify Conventional Commit subject + `[dev.<channel>]` suffix + staged file alignment
+  --tag <name>         verify tag is monotonic `vMAJOR.MINOR.PATCH` or `dev.<docs|skill|runbook|performance>[.<n>]`
   --audit              verify repository has no rogue branches and no stranded temporary/detached worktrees
 """
 from pathlib import Path
@@ -12,16 +18,61 @@ import subprocess
 import sys
 
 TYPES = ("feat", "fix", "refactor", "test", "docs", "chore", "perf", "ci", "revert", "archive")
+CHANNELS = ("dev.docs", "dev.skill", "dev.runbook", "dev.performance")
+LEGACY_TAGS = ("dev.behavioral",)
 BRANCH_RE = re.compile(rf"^(main|dev|slop|(?:{'|'.join(TYPES)})/[a-z0-9][a-z0-9._-]*)$")
-SUBJECT_RE = re.compile(rf"^(?:{'|'.join(TYPES)})(?:\([a-z0-9._/-]+\))?:\s+(.+)$")
+SUBJECT_RE = re.compile(rf"^(?P<type>{'|'.join(TYPES)})(?:\([a-z0-9._/-]+\))?:\s+(?P<body>.+)$")
+SUFFIX_RE = re.compile(r"^(?P<summary>.+?)\s+\[(?P<channel>dev\.[a-z0-9._-]+)\]$")
 SLOP_SUBJECT = re.compile(r"\b(wip|fixup!|squash!|todo|temp|tmp)\b|^(misc|update|updates|fix|fixes|stuff|changes)$", re.I)
 SEMVER_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
-CHANNEL_TAG_RE = re.compile(r"^dev\.[a-z0-9][a-z0-9._-]*$")
+CHANNEL_TAG_RE = re.compile(r"^(dev\.(?:docs|skill|runbook|performance))(?:\.(\d+))?$")
 
 
 def git_out(root, *args):
     run = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
     return run.stdout.strip() if run.returncode == 0 else ""
+
+
+def classify_path(relpath):
+    """Return the set of allowed `dev.<channel>` suffixes for a repository-relative path."""
+    p = relpath.strip().lstrip("./")
+    name = Path(p).name
+    # Companion artifacts allowed alongside adjacent commits so pre-commit hooks never deadlock:
+    if p.startswith("rail/evals/cooking/"):
+        return {"dev.performance", "dev.runbook", "dev.skill"}
+    if p == "context/contracts.md":
+        return {"dev.docs", "dev.performance"}
+    if p == "CHANGELOG.md":
+        return set(CHANNELS)
+    # 1. dev.performance: tests, evals, dementia auto-healing, hooks, guardrails
+    if (
+        name.endswith("_test.py")
+        or name.startswith("test_")
+        or p.startswith(("skills/fix/", "rail/", ".bigbang/hooks/", ".githooks/"))
+        or p in (".agents/hooks.json", "guardrail.toml", "determdinistic.py")
+    ):
+        return {"dev.performance"}
+    # 2. dev.runbook: shared behavioral runbooks and harness memory/rule files
+    if (
+        (p.startswith("skills/suite/") and p.count("/") == 2 and p.endswith(".md"))
+        or p.startswith(".claude/")
+        or p in ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
+    ):
+        return {"dev.runbook"}
+    # 3. dev.docs: READMEs, root/context/vendor/design docs, and suite skill exploration Markdown
+    if (
+        name in ("README.md", "SPEC.md", "FRAGMENTS.md")
+        or "/specs/" in f"/{p}"
+        or (p.startswith("skills/suite/") and p.count("/") >= 3 and p.endswith(".md") and name != "SKILL.md")
+        or p.startswith(("context/", "vendors/", "docs/", "design/"))
+        or (p.count("/") == 0 and p.endswith(".md"))
+    ):
+        return {"dev.docs"}
+    # 4. dev.skill: skill definitions, domain manifests, and skill implementations
+    if p.startswith("skills/"):
+        return {"dev.skill"}
+    # Fallback for root config (.gitignore, etc.)
+    return set(CHANNELS)
 
 
 def check_branch(branch):
@@ -35,8 +86,8 @@ def check_branch(branch):
     return None
 
 
-def check_commit_msg(text):
-    """Return list of problems in a git commit message."""
+def check_commit_msg(text, staged_files=None):
+    """Return list of problems in a git commit message (and optional staged file list)."""
     lines = [l for l in (text or "").splitlines() if not l.startswith("#")]
     while lines and not lines[0].strip():
         lines.pop(0)
@@ -47,19 +98,41 @@ def check_commit_msg(text):
     m = SUBJECT_RE.match(subject)
     if not m:
         problems.append(
-            f'commit subject "{subject[:70]}" must use Conventional Commits: `<type>[(<scope>)]: <why>` '
-            f"with type in ({', '.join(TYPES)})"
+            f'commit subject "{subject[:70]}" must use Conventional Commits with suffix: '
+            f'`<type>[(<scope>)]: <why> [<{"|".join(CHANNELS)}>]`'
         )
         return problems
-    summary = m.group(1).strip()
+    commit_type, body = m.group("type"), m.group("body").strip()
+    if len(subject) > 100:
+        problems.append(f"commit subject is {len(subject)} chars (max 100)")
+    if commit_type == "archive":
+        summary = body
+        channel = None
+    else:
+        sm = SUFFIX_RE.match(body)
+        if not sm:
+            problems.append(
+                f'commit subject must end with a suffix tag `[<channel>]` from ({", ".join(CHANNELS)}), '
+                f'for example: `{subject[:55]} [dev.performance]`'
+            )
+            return problems
+        summary, channel = sm.group("summary").strip(), sm.group("channel")
+        if channel not in CHANNELS:
+            problems.append(f"unknown commit suffix `[{channel}]`; use one of ({', '.join(CHANNELS)})")
+            return problems
     if len(summary) < 10:
         problems.append(f'commit summary "{summary}" is too vague (< 10 chars); state why the change exists')
     if summary.endswith("."):
-        problems.append("commit subject must not end with a period")
-    if len(subject) > 100:
-        problems.append(f"commit subject is {len(subject)} chars (max 100)")
-    if SLOP_SUBJECT.search(subject) or SLOP_SUBJECT.search(summary):
+        problems.append("commit summary must not end with a period")
+    if SLOP_SUBJECT.search(commit_type + ": " + summary) or SLOP_SUBJECT.search(summary):
         problems.append(f'commit subject "{subject[:70]}" contains WIP or vague agentic slop')
+    if channel and staged_files:
+        bad = [(f, sorted(classify_path(f))) for f in staged_files if f and channel not in classify_path(f)]
+        if bad:
+            sample = ", ".join(f"`{f}` -> [{'/'.join(want)}]" for f, want in bad[:3])
+            problems.append(
+                f"staged file(s) mismatch `[{channel}]` ({sample}); split into atomic commits by suffix"
+            )
     return problems
 
 
@@ -69,13 +142,13 @@ def parse_semver(tag):
 
 
 def check_tag(tag, existing_tags=()):
-    """Verify `tag` is monotonic semver above `existing_tags` or an explicit `dev.<channel>` tag."""
+    """Verify `tag` is monotonic semver above `existing_tags` or a canonical `dev.<channel>[.<n>]` tag."""
     name = (tag or "").strip()
     if CHANNEL_TAG_RE.match(name):
         return None
     ver = parse_semver(name)
     if ver is None:
-        return f"tag `{name}` must be `vMAJOR.MINOR.PATCH` or `dev.<channel>` (such as `dev.behavioral`)"
+        return (f"tag `{name}` must be monotonic `vMAJOR.MINOR.PATCH` or `<{'|'.join(CHANNELS)}>[.<n>]`")
     prior = [v for t in existing_tags if (v := parse_semver(t)) is not None]
     if prior and ver <= max(prior):
         top = max(prior)
@@ -114,7 +187,8 @@ def main(argv, out=print):
             return 1
         return 0
     if argv[:1] == ["--commit-msg"] and len(argv) == 2:
-        problems = check_commit_msg(Path(argv[1]).read_text())
+        staged = [f for f in git_out(".", "diff", "--cached", "--name-only").splitlines() if f.strip()]
+        problems = check_commit_msg(Path(argv[1]).read_text(), staged_files=staged)
         for p in problems:
             out(f"FAIL: versiongate: {p}")
         return int(bool(problems))
