@@ -3,10 +3,15 @@
   brief   for a PreToolUse hook on `mcp__ccd_turn__wrap_up`: refuses an owner brief whose ask is a decided step
           (contracts.DECIDED) or whose recap is not in the owner's language when the campus notes declare it
           (contracts.spanish_share).
+  session  for a PreToolUse hook on `start_session`, `send_message` and `detach_session`: refuses a detach of a CEO, CTO or
+          goldfish (nesting), a message to a LAB session that does not open with `method:` (bubbling), and a `shot ROADMAP.md`
+          start outside a campus folder (misplacement). It reads the tree snapshot `jump.py --record-tree` writes
+          (`~/.claude/tree.json`, or TREE_FILE), so it needs no session listing at hook time.
 Each rule is a function over the pending call, so a new rail is one entry here and one contract, never new prose.
 The hook is not installed by default: adding it to settings.json is the owner's call.
 """
 import json
+import os
 import re
 import sys
 import tomllib
@@ -39,6 +44,43 @@ def wrong_language(call, lang):
         return "this brief is not in Spanish, the owner's language. Rewrite it in Spanish and retry"
 
 
+def tree():
+    try:
+        return json.loads(Path(os.environ.get("TREE_FILE", Path.home() / ".claude/tree.json")).read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def lookup(snapshot, target):
+    target = str(target or "")
+    return next((v for i, v in snapshot.items() if len(target) >= 12 and (i == target or i.startswith(target) or target.startswith(i))), None)
+
+
+def session(payload, err=sys.stderr, snapshot=None):
+    """Exit 2 for a call that breaks nesting, bubbling or placement; 0 otherwise (and for a target the snapshot does not know)."""
+    snapshot = tree() if snapshot is None else snapshot
+    call, name = payload.get("tool_input") or {}, str(payload.get("tool_name", ""))
+    problem = None
+    if name.endswith("detach_session"):
+        who = lookup(snapshot, call.get("session_id"))
+        if who and who.get("role") in ("ceo", "cto", "swe"):
+            problem = (f"detaching {who.get('role').upper()} {who.get('name')} breaks the nesting: reports and wakes follow it, "
+                       "and a detach cannot be undone. Leave it nested")
+    elif name.endswith("send_message") or name.endswith("SendMessage"):
+        who = lookup(snapshot, call.get("to") or call.get("session_id"))
+        if who and who.get("role") == "lab" and not str(call.get("message", "")).lstrip().lower().startswith("method:"):
+            problem = (f"{who.get('name')} is a LAB session, outside the delivery path: deliver to your parent, or to the owner "
+                       "through the CEO's brief. A method fix the LAB must make opens with `method:`")
+    elif name.endswith("start_session") and str(call.get("prompt", "")).strip() == "shot ROADMAP.md":
+        folder = Path(str(call.get("cwd") or ""))
+        if not call.get("cwd") or "/.claude/worktrees/" in str(folder) or not (folder / "guardrail.toml").is_file():
+            problem = (f"a `shot ROADMAP.md` start belongs in its campus folder (a directory holding guardrail.toml), not "
+                       f"{call.get('cwd') or 'the starter\'s folder'}")
+    if problem:
+        print(f"rail gate: {problem}", file=err)
+    return 2 if problem else 0
+
+
 def brief(payload, err=sys.stderr):
     call = payload.get("tool_input") or {}
     problems = [p for p in (decided_ask(call), wrong_language(call, owner_language(payload.get("cwd") or "."))) if p]
@@ -52,6 +94,8 @@ def main(argv, stdin=sys.stdin):
         payload = json.load(stdin)
     except ValueError:
         return 0
+    if argv[:1] == ["session"]:
+        return session(payload)
     return brief(payload) if argv[:1] == ["brief"] else 0
 
 

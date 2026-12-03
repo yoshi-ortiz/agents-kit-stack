@@ -5,8 +5,8 @@
   none: <why>   the chain is working, or no ticket is open: nothing to do
   wait: <why>   a jump is due but blocked (the owner is asked, the plan reading is unread, or one jumped within the
                 hour): do not start anything. The careful tank does not block it: one replacement CEO starts no extra work
-  jump: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`, from the LAB session, never
-                detached (the new CEO nests under the LAB)   exit 1
+  jump: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`, from the calling campus CTO (never the
+                stalled CEO), never detached (the new CEO nests under its starter)   exit 1
   breach: <CEO> is top-level, not under the LAB   printed first, for the campus's newest CEO when it was detached
   stranded: N live session(s) under the replaced CEO(s): …   the CTOs and goldfish to hand to the new CEO, by message
 The chain is every live session in CAMPUS. It is stalled when none of them is working and the newest turn ended
@@ -14,7 +14,8 @@ The chain is every live session in CAMPUS. It is stalled when none of them is wo
 CEO gets that one prompt and nothing else; the earlier sessions are left alive, never archived. `--record` appends the
 jump to the log (default ~/.claude/jumps.jsonl), which is also what enforces one jump per campus per hour and is the
 one-use token `allow_start` checks. `--ordered` is the owner's own order: it skips the idle minutes and the owner-ask wait.
-`--lab ID` is the LAB's own session id (the listing leaves it out), so a detached or misplaced newest CEO is exact.
+`--self ID` is the calling session's own id (the listing leaves it out): the campus CTO that runs the jump is working by
+definition and never counts as the stall. `--lab ID` names a LAB for the `upstream` check.
 `--handoff NEW_CEO_ID` prints the one message each stranded session gets, to report to the new CEO by id.
 `--verify` reads the campus's own git and prints `kept`, `waiting` or `reverted` for its last jump: a commit on base within an
 hour of it. `--agent NAME --transcript FILE` then prints the watch (watch.py): dementia, pushback, sabotage, frustration and
@@ -49,11 +50,12 @@ def working(session):
     return bool(session.get("isRunning")) or session.get("state") in ("working", "running")
 
 
-def decide(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=False):
+def decide(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=False, caller=None):
     """(verdict, why) with verdict none, wait or jump. `tank` is the tank.json dict or None, `jumps` the log rows.
     `ordered` is the owner's own order to jump: it skips the idle minutes and the owner-ask wait, never the hour or
     the unread plan. The careful tank never blocks a jump: a replacement CEO for a stalled chain starts no extra work."""
-    chain = [s for s in sessions if s.get("cwd") == cwd and not s.get("isArchived") and s.get("live", True)]
+    chain = [s for s in sessions if s.get("cwd") == cwd and not s.get("isArchived") and s.get("live", True)
+             and s.get("sessionId") != caller]  # the CTO that runs the jump is working by definition: it is not the stall
     if not chain:
         return "none", "no live session in the campus: start the CEO the usual way"
     if open_tickets <= 0:
@@ -122,27 +124,79 @@ def allow_start(payload, log=None, now=None):
     return False
 
 
-def nesting_breaches(sessions, cwd=None, lab_id=None):
-    """Lines naming the campus's newest CEO when it is top-level while a LAB session lives. The hierarchy is LAB, CEO,
-    CTO, goldfish: `start_session` nests the new CEO under the LAB that starts it, and detaching it breaks the LAB's
-    wake on the CEO's turns. Older CEOs are the earlier chain and stay as they are."""
+def nesting_breaches(sessions, cwd=None, jumps=()):
+    """Lines naming the campus's newest CEO when it is top-level after a logged jump. A CEO the owner starts is top-level by
+    design; one a jump started nests under its starter (the campus CTO that ran it), and detaching it cuts the starter's
+    wake on its turns. With no jump logged for the campus nothing is read."""
+    last = max((j["ts"] for j in jumps if j.get("cwd") == cwd), default=None)
+    if last is None:
+        return []
     live = [s for s in sessions if s.get("sessionId") and s.get("live", True) and not s.get("isArchived")]
-    ceos = [s for s in live if str(s.get("title", "")).upper().startswith("CEO") and (cwd is None or s.get("cwd") == cwd)]
+    ceos = [s for s in live if str(s.get("title", "")).upper().startswith("CEO") and s.get("cwd") == cwd
+            and s.get("lastActivityAt") and when(s["lastActivityAt"]).timestamp() >= last]
     if not ceos:
         return []
-    newest = max(ceos, key=lambda s: s.get("startedAt") or s.get("createdAt") or s.get("lastActivityAt") or "")
-    if lab_id:  # the listing leaves out the session that asks for it, so the LAB names itself: the right parent is exact
-        right, lab = newest.get("nestedUnder") == lab_id, lab_id
-    else:
-        labs = [s for s in live if str(s.get("title", "")).upper().startswith("LAB")]
-        if not labs:
-            return []
-        lab = (max(labs, key=lambda s: s.get("lastActivityAt") or "").get("name") or "a LAB")
-        right = bool(newest.get("nestedUnder"))
-    if right:
+    newest = max(ceos, key=lambda s: s["lastActivityAt"])
+    if newest.get("nestedUnder"):
         return []
-    return [f"breach: CEO {newest.get('name') or newest['sessionId']} is not nested under the LAB {lab}: "
-            "a detached CEO no longer wakes the LAB when its turns end (reports go by id: --handoff, not by row); never detach a CEO"]
+    return [f"breach: CEO {newest.get('name') or newest['sessionId']} started after the jump is top-level: a detached CEO no longer "
+            "wakes the session that started it (reports go by id: --handoff, not by row); never detach a CEO"]
+
+
+def role(session):
+    """ceo, cto, lab or swe (a goldfish) from the title; None for anything else."""
+    title = str(session.get("title", "")).upper()
+    for name in ("CEO", "CTO", "LAB"):
+        if title.startswith(name):
+            return name.lower()
+    return "swe" if "GOLDFISH" in title else None
+
+
+def tree_breaches(sessions, cwd):
+    """Misplacement in the campus's session tree, one line each: a CTO not under a CEO, a goldfish not under a CTO, anything under
+    a goldfish, a CEO or CTO working outside the campus folder."""
+    live = {s["sessionId"]: s for s in sessions if s.get("sessionId") and s.get("live", True) and not s.get("isArchived")}
+    lines = []
+    for s in live.values():
+        r, parent = role(s), live.get(s.get("nestedUnder"))
+        name = s.get("name") or s["sessionId"]
+        pr = role(parent) if parent else None
+        if r == "cto" and parent and pr != "ceo":
+            lines.append(f"misplaced: CTO {name} is nested under a {pr or 'session'} ({parent.get('name') or parent['sessionId']}), not a CEO")
+        if r == "swe" and parent and pr != "cto":
+            lines.append(f"misplaced: goldfish {name} is nested under a {pr or 'session'} ({parent.get('name') or parent['sessionId']}), not a CTO")
+        if parent and pr == "swe":
+            lines.append(f"misplaced: {name} is nested under goldfish {parent.get('name') or parent['sessionId']}, which starts nothing")
+        if r in ("ceo", "cto") and s.get("cwd") and "/.claude/worktrees/" in str(s.get("cwd")):
+            lines.append(f"misplaced: {r.upper()} {name} works in a worktree ({s['cwd']}), not the campus folder {cwd}")
+    return lines
+
+
+def bubbling(from_id, sent, sessions):
+    """Lines for each message `from_id` sent that skips a level or climbs to a LAB. Allowed: its parent and its children;
+    a LAB only for a message that opens with `method:`. `sent` is [(n, target id, text)]."""
+    live = {s["sessionId"]: s for s in sessions if s.get("sessionId") and s.get("live", True) and not s.get("isArchived")}
+    me = live.get(from_id) or {}
+    lines = []
+    for n, target, text in sent:
+        t = next((s for i, s in live.items() if len(target) >= 12 and (i == target or i.startswith(target) or target.startswith(i))), None)
+        if not t:
+            continue
+        near = t.get("sessionId") == me.get("nestedUnder") or t.get("nestedUnder") == from_id
+        if role(t) == "lab":
+            if not text.lstrip().lower().startswith("method:"):
+                lines.append(f"bubble: send {n} climbs to the LAB {t.get('name') or t['sessionId']}; deliveries go up one level and the LAB only gets `method:` asks")
+        elif not near:
+            lines.append(f"bubble: send {n} skips a level: {role(me) or 'session'} to {role(t) or 'session'} {t.get('name') or t['sessionId']}, not its parent or child")
+    return lines
+
+
+def record_tree(sessions, path):
+    """The snapshot the session gate reads: id -> role, parent, cwd, name. Written on each jump.py event."""
+    tree = {s["sessionId"]: {"role": role(s), "parent": s.get("nestedUnder"), "cwd": s.get("cwd"), "name": s.get("name")}
+            for s in sessions if s.get("sessionId") and s.get("live", True) and not s.get("isArchived")}
+    Path(path).write_text(json.dumps(tree))
+    return tree
 
 
 def stranded(sessions, cwd):
@@ -188,17 +242,18 @@ def read_jsonl(path):
         return []
 
 
-def report(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=False, lab_id=None, record=None):
+def report(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=False, lab_id=None, record=None, caller=None):
     """(lines, verdict): the breach, the stranded roster and the verdict line, as the CLI prints them."""
-    lines = nesting_breaches(sessions, cwd, lab_id)
+    lines = nesting_breaches(sessions, cwd, jumps)
+    lines += tree_breaches(sessions, cwd)
     roster = stranded(sessions, cwd)
     if roster:
         lines.append(roster)
-    verdict, why = decide(sessions, cwd, open_tickets, tank, now, jumps, idle, ordered)
+    verdict, why = decide(sessions, cwd, open_tickets, tank, now, jumps, idle, ordered, caller)
     if verdict != "jump":
         lines.append(f"{verdict}: {why}")
     else:
-        lines.append(f"jump: start_session initiation user_asked, context fresh, cwd {cwd}, prompt `{PROMPT}`, from this LAB session, in the campus folder, never detached (the CEO nests under the LAB) · {why}")
+        lines.append(f"jump: start_session initiation user_asked, context fresh, cwd {cwd}, prompt `{PROMPT}`, from this session (a campus CTO, never the stalled CEO), in the campus folder, never detached (the CEO nests under its starter) · {why}")
         if record:
             with open(record, "a") as log:
                 log.write(json.dumps({"ts": now.timestamp(), "cwd": cwd, "why": why}) + "\n")
@@ -206,7 +261,7 @@ def report(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=Fal
 
 
 def main(argv, stdin=sys.stdin, out=print):
-    opts = {"--agent": "", "--transcript": "", "--lab": "", "--handoff": "", "--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
+    opts = {"--agent": "", "--transcript": "", "--lab": "", "--self": "", "--tree": "", "--handoff": "", "--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
     flags = {"--record": False, "--ordered": False, "--verify": False}
     i = 0
     while i < len(argv):
@@ -217,7 +272,7 @@ def main(argv, stdin=sys.stdin, out=print):
             i += 1
         i += 1
     if "--cwd" not in opts or ("--open" not in opts and not flags["--verify"] and not opts["--handoff"]):
-        out("usage: jump.py --cwd CAMPUS --open N [--idle MIN] [--now ISO] [--tank FILE] [--log FILE] [--lab LAB_SESSION_ID] [--agent NAME --transcript FILE] [--ordered] [--record] < list_sessions.json\n       jump.py --cwd CAMPUS --verify [--now ISO] [--log FILE]\n       jump.py --cwd CAMPUS --handoff NEW_CEO_ID < list_sessions.json")
+        out("usage: jump.py --cwd CAMPUS --open N [--idle MIN] [--now ISO] [--tank FILE] [--log FILE] [--tree FILE] [--self CALLER_SESSION_ID] [--lab LAB_SESSION_ID] [--agent NAME --transcript FILE] [--ordered] [--record] < list_sessions.json\n       jump.py --cwd CAMPUS --verify [--now ISO] [--log FILE]\n       jump.py --cwd CAMPUS --handoff NEW_CEO_ID < list_sessions.json")
         return 2
     now = when(opts["--now"]) if opts.get("--now") else datetime.now(timezone.utc)
     if opts["--handoff"]:
@@ -244,9 +299,11 @@ def main(argv, stdin=sys.stdin, out=print):
     sessions = json.loads(raw) if raw.strip() else []
     lines, verdict = report(sessions, opts["--cwd"], int(opts["--open"]), tank, now, read_jsonl(opts["--log"]),
                             int(opts["--idle"]), flags["--ordered"], opts["--lab"] or None,
-                            opts["--log"] if flags["--record"] else None)
+                            opts["--log"] if flags["--record"] else None, opts["--self"] or None)
     for line in lines:
         out(line)
+    if opts["--tree"]:
+        record_tree(sessions, opts["--tree"])
     if opts["--agent"] and opts["--transcript"]:
         lab_ids = {x["sessionId"] for x in sessions if str(x.get("title", "")).upper().startswith("LAB") and x.get("sessionId")} | ({opts["--lab"]} if opts["--lab"] else set())
         for line in watch.report(opts["--agent"], opts["--transcript"], lab_ids):

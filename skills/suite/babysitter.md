@@ -106,7 +106,7 @@ Dementia is gated, never tolerated: `skills/fix/scripts/drift_gate.py` runs as a
 edit or command once a shot's derail passes the ceiling (`[budget] derail_ceiling`, default 50%) or its turn names no
 epic or ticket id. A campus with no roadmap ids is gated on the ids the owner's first prompt named; a prompt with
 no id and no `shot` is a question and is never gated. A denied role does not argue or patch the context in place: it
-does not jump itself: the LAB decides the quantum jump with `skills/fix/scripts/jump.py`. A report that a shot drifted is paid for only when the gate fired; the mac-toys eval
+does not jump itself: a campus CTO of its chain runs the quantum jump with `skills/fix/scripts/jump.py`, and the LAB runs nothing. A report that a shot drifted is paid for only when the gate fired; the mac-toys eval
 spent 10M input at derail 93% because the gate failed open on a campus with no roadmap.
 
 Any agent runs the same watch: `jump.py --agent <name>` reads the saved transcript and reports `dementia`, `pushback`,

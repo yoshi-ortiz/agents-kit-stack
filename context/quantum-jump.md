@@ -24,20 +24,22 @@ Dementia is polluted context, so the cure carries state and never threads.
    `test_REF_30_the_cli_prints_each_handoff_line_and_says_when_nothing_is_stranded`). The message routes reports and
    grants no authority: an owner's stop stays the owner's. Observed on the raw transcript of `cto-pc4b`: read, acknowledged,
    not obeyed past the stop.
-4. **Nesting is the LAB's wake channel.** The LAB starts the CEO and never detaches it, because a detached CEO no longer
-   wakes the LAB when its turns end. The fresh CEO starts its own CTOs, which nest under it by themselves; the old chain's
-   rows stay under the old CEO and need no move.
+4. **Nesting is the starter's wake channel.** The campus CTO that runs the jump starts the CEO and never detaches it, because a
+   detached CEO no longer wakes its starter when its turns end. The fresh CEO starts its own CTOs, which nest under it by
+   themselves; the old chain's rows stay where they are and need no move.
 5. **The cure is kept** only when the fresh CEO commits to base within the hour (`--verify`).
 
 ## Who acts
 
-- The LAB decides and runs it. A role never jumps itself, and a gate denial is not a trigger.
+- The campus runs it (owner, 2026-12-03: campus autonomy). A campus CTO of the stalled CEO's chain runs `jump.py` and starts the
+  replacement CEO; the calling CTO is never the stall (`--self <its own session id>`). A CEO never jumps itself, a gate denial
+  is not a trigger, and the LAB runs nothing: it writes the method, cooks it and reads the result from git.
 - `skills/fix/scripts/jump.py` is the decision: it reads the `list_sessions` JSON, the open-ticket count, the plan
   reading and the jump log, and prints `none`, `wait` or `jump`. It starts nothing; a script cannot.
 
 ## Trigger (an event, never a timer)
 
-A session's wake, the owner, or a tank alert makes the LAB pipe the listing into `jump.py --cwd <campus> --open <n>`.
+A session's wake, the owner, or a tank alert makes the campus CTO pipe the listing into `jump.py --cwd <campus> --open <n> --self <its id>`.
 
 | Verdict | When |
 | --- | --- |
@@ -66,10 +68,10 @@ another campus and a second start stay refused.
 
 ## Handoff
 
-The fresh CEO gets the prompt `shot ROADMAP.md` and no pasted history. The LAB starts it in the campus folder and never
-detaches it: LAB, CEO, CTO and goldfish nest as they start, and reports follow the nesting
-(`test_REF_25_a_detached_newest_ceo_is_a_breach_and_a_ceo_nested_under_the_lab_is_not`,
-`test_REF_25_the_jump_line_starts_the_ceo_from_the_lab_and_never_detaches`). The sessions of the replaced CEO stay where they
+The fresh CEO gets the prompt `shot ROADMAP.md` and no pasted history. The campus CTO starts it in the campus folder and never
+detaches it: the CEO nests under its starter and wakes it on its turns
+(`test_REF_25_a_ceo_started_after_the_jump_and_detached_is_a_breach_one_nested_or_owner_started_is_not`,
+`test_REF_25_the_jump_line_names_the_campus_cto_as_the_starter_and_never_detaches`). The sessions of the replaced CEO stay where they
 are; the jump names them (`stranded:`, `test_REF_28_a_jump_names_the_sessions_stranded_under_the_replaced_ceo`) and each is
 messaged once to report to the new CEO. Evidence, flagged breaches and spend live in the
 campus files and the ledger. Checked by `test_REF_22_the_cli_prints_one_line_records_the_jump_and_never_archives`.
@@ -87,6 +89,13 @@ by `test_REF_29_a_jump_counts_only_with_a_base_commit_inside_the_hour`,
 `test_REF_29_verify_reads_the_campuss_own_git_on_its_own_base` and
 `test_REF_29_the_cli_says_git_cannot_read_instead_of_a_verdict_and_exits_one_only_on_reverted`.
 
+## Nesting, bubbling and misplacement
+
+`jump.py` prints `misplaced:` for a CTO not under a CEO, a goldfish not under a CTO, anything under a goldfish, and a CEO or
+CTO working in a worktree; `jump.py --agent --transcript --from <id>` prints `bubble:` for a message that skips a level or
+climbs to a LAB (`test_REF_33_misplacement_in_the_tree_is_named_and_a_clean_tree_is_not`,
+`test_REF_33_a_message_that_skips_a_level_or_climbs_to_the_lab_is_a_bubble_breach`).
+
 ## The LAB is not in the delivery path
 
 Deliveries go goldfish, CTO, CEO, owner (the CEO's brief). The LAB reads results from git, the ledger and
@@ -99,16 +108,19 @@ sessions in the listing count too). Checked by `test_REF_32_a_ceo_messaging_the_
 and `test_REF_32_the_cli_names_the_upstream_reports_from_the_listing_or_the_labs_own_id`. Raw proof: the transcript of
 `ceo-demo5` holds two such messages (the same REF-12 report, five seconds apart), which the replay fixture expects.
 
-- `unproven`: a tool-boundary gate on `send_message` to a LAB session. Installing a hook is the owner's call; until then the
-  finding only names it afterwards.
+- The tool-boundary gate is `railgate.py session` (nesting, bubbling and placement: it refuses a detach of a CEO, CTO or goldfish,
+  a message to a LAB session that does not open with `method:`, and a `shot ROADMAP.md` start outside a campus folder), reading the
+  tree snapshot `jump.py --tree <file>` writes each event. Checked by
+  `test_REF_33_the_session_gate_refuses_a_detach_a_lab_message_and_a_misplaced_shot` and
+  `test_REF_33_the_session_hook_mode_reads_stdin_and_the_tree_snapshot`. `unproven`: the hook is not installed (the owner's
+  call), and the snapshot is only as fresh as the last `jump.py` event.
 - `unproven`: codex transcripts; they carry no target ids in their sends.
 
 ## Invariants and failure modes
 
 After a jump, in this order, each must hold. A third party can read each: the listing, the jump log and the campus git.
 
-1. One working CEO per campus chain, and it is nested under the LAB that started it (`--lab <id>`: the listing leaves the
-   asking LAB out, so the LAB names itself).
+1. One working CEO per campus chain, nested under the session that started it, never detached.
 2. Every live CTO and goldfish of the replaced CEO is named in the `stranded:` roster and gets one `--handoff` message to report to the new CEO's id (reporting follows the id, not the row).
 3. The careful tank refused nothing: the one replacement CEO started.
 4. A commit on base lands within the hour (`--verify`).
@@ -118,8 +130,8 @@ After a jump, in this order, each must hold. A third party can read each: the li
 | decide | waited 161 min on a session asking the owner (2026-12-03) | replay scenario "asks the owner for 161 minutes" | `--ordered`; how long to wait on the owner is the owner's choice, `unproven` |
 | decide | the tank gate refused the jump's `start_session` (2026-12-03) | replay "ordered … jumps past the careful tank" | `allow_start` (REF-27) |
 | decide | an unread plan reading | replay "an unread tank waits" | `wait` until `get_usage` is read |
-| start | the CEO detached after its start, CTOs reporting nowhere (2026-12-03) | replay "detached, its CTOs reporting nowhere"; `nesting_breaches` | the jump line says never detach (REF-25) |
-| start | a CEO started outside the campus folder | none yet | the printed line carries the campus `cwd`; `unproven` |
+| start | the CEO detached after its start, CTOs reporting nowhere (2026-12-03) | replay "detached, its CTOs reporting nowhere"; `nesting_breaches` | the jump line says never detach (REF-25); the session gate refuses `detach_session` of a CEO, CTO or goldfish (REF-33) |
+| start | a CEO started outside the campus folder | `railgate.session` (REF-33) | the gate refuses a `shot ROADMAP.md` start outside a folder holding `guardrail.toml` |
 | handoff | CTOs left under the replaced CEO, then two conflicting reporting messages, and a drag believed to move reports | `stranded:` roster | `jump.py --handoff <id>` prints the one message, with the new CEO's id (REF-28, REF-30); the roster and the text are checked, the sending and its read-back are not |
 | after | the CEO idle with tickets open and no commit | `--verify` `waiting` then `reverted` | none: the check names it for the LAB |
 | gate | the token reused, another prompt, another campus | `test_REF_27_the_jumps_own_start_passes_the_tank_gate_once_and_nothing_else_does` | `allow_start` |
@@ -211,7 +223,7 @@ agent, `muse` and `groq`.
 
 ## What is not here
 
-- `unproven`: the LAB taking the jump by itself on an event with no owner prompt; it has run by hand only.
+- `unproven`: a campus CTO taking the jump on an event with no owner prompt; it has run by hand, from the LAB, only.
 - `unproven`: the one-hour window across a second campus; `--verify` has run on homelab-infra only.
 - Not a gate: `drift_gate.py` measures derail for `fix pits` and denies nothing on Claude; it denied legitimate work four
   times on 2026-12-02 and never produced a cure. `jump.py` denies nothing either.

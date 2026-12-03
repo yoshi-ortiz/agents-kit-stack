@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jump  # noqa: E402
+import railgate  # noqa: E402
 import watch  # noqa: E402
 
 
@@ -159,44 +160,35 @@ CEO4 = {"sessionId": "local_64e6", "name": "ceo-demo4", "title": "CEO: homelab d
 
 
 class JumpHygieneTests(unittest.TestCase):
-    def test_REF_25_a_detached_newest_ceo_is_a_breach_and_a_ceo_nested_under_the_lab_is_not(self):
-        # 2026-12-03: ceo-demo5 was detached after its start and left its CTOs reporting nowhere
+    def test_REF_25_a_ceo_started_after_the_jump_and_detached_is_a_breach_one_nested_or_owner_started_is_not(self):
+        # 2026-12-03: ceo-demo5 started 04:50 after the 04:49:46 jump, then was detached
+        jumps = [{"cwd": HOME, "ts": jump.when("2026-12-03T04:49:46+00:00").timestamp()}]
         old = {"sessionId": "local_old", "name": "ceo-demo3", "title": "CEO: older", "cwd": HOME, "state": "idle", "live": True,
                "lastActivityAt": "2026-12-02T22:21:00+00:00"}
         new = {"sessionId": "local_new", "name": "ceo-demo5", "title": "CEO: fresh rail", "cwd": HOME, "state": "idle", "live": True,
-               "lastActivityAt": "2026-12-03T05:00:00+00:00"}
-        lines = jump.nesting_breaches([LAB, old, new], HOME)
+               "lastActivityAt": "2026-12-03T04:55:05+00:00"}
+        lines = jump.nesting_breaches([old, new], HOME, jumps)
         self.assertEqual(len(lines), 1)
-        self.assertIn("ceo-demo5 is not nested under the LAB lab-keeper-2", lines[0])
+        self.assertIn("ceo-demo5 started after the jump is top-level", lines[0])
         self.assertIn("never detach a CEO", lines[0])
-        self.assertEqual(jump.nesting_breaches([LAB, old, {**new, "nestedUnder": "local_3da8"}], HOME), [])  # nested: right
-        self.assertEqual(jump.nesting_breaches([LAB, CEO4], HOME), [])  # the 2026-12-03 ceo-demo4 under the LAB was never the mistake
+        self.assertEqual(jump.nesting_breaches([old, {**new, "nestedUnder": "local_cto"}], HOME, jumps), [])  # nested under its starter
+        self.assertEqual(jump.nesting_breaches([old, new], HOME, []), [])  # no jump logged: an owner-started CEO is top-level by design
+        self.assertEqual(jump.nesting_breaches([old, new], "/elsewhere", jumps), [])  # another campus
 
-    def test_REF_25_the_lab_names_itself_because_the_listing_leaves_it_out(self):
-        # raw 2026-12-03 listing: the LAB that asks is absent, and a detached CEO row carries no startedBy and no nestedUnder
-        new = {"sessionId": "local_new", "name": "ceo-demo5", "title": "CEO: fresh rail", "cwd": HOME, "live": True,
-               "lastActivityAt": "2026-12-03T04:55:05.484Z"}
-        self.assertEqual(len(jump.nesting_breaches([new, CEO4], HOME, lab_id="local_d22f")), 1)  # no LAB listed at all
-        self.assertEqual(jump.nesting_breaches([{**new, "nestedUnder": "local_d22f"}, CEO4], HOME, lab_id="local_d22f"), [])
-        self.assertEqual(len(jump.nesting_breaches([{**new, "nestedUnder": "local_other"}], HOME, lab_id="local_d22f")), 1)  # under another LAB
-
-    def test_REF_25_no_lab_or_no_ceo_is_no_breach_and_another_campus_is_not_read(self):
-        ceo = {"sessionId": "local_new", "name": "c", "title": "CEO: x", "cwd": HOME, "live": True}
-        self.assertEqual(jump.nesting_breaches([ceo], HOME), [])
-        self.assertEqual(jump.nesting_breaches([LAB], HOME), [])
-        self.assertEqual(jump.nesting_breaches([LAB, ceo], "/elsewhere"), [])
-
-    def test_REF_25_the_jump_line_starts_the_ceo_from_the_lab_and_never_detaches(self):
+    def test_REF_25_the_jump_line_names_the_campus_cto_as_the_starter_and_never_detaches(self):
         idle = {"cwd": HOME, "state": "idle", "live": True, "lastActivityAt": "2026-12-03T01:00:00+00:00", "title": "CEO: x", "sessionId": "local_a"}
+        cto = {"cwd": HOME, "state": "working", "isRunning": True, "live": True, "lastActivityAt": "2026-12-03T04:59:00+00:00", "title": "CTO: y", "sessionId": "local_cto"}
         from datetime import datetime
         with tempfile.TemporaryDirectory() as d:
             tank = Path(d, "tank.json")
             tank.write_text(json.dumps({"five": 4, "week": 40, "ts": datetime.fromisoformat("2026-12-03T05:00:00+00:00").timestamp() - 60}))
+            args = ["--cwd", HOME, "--open", "2", "--now", "2026-12-03T05:00:00+00:00", "--tank", str(tank), "--log", str(Path(d, "j"))]
             out = []
-            code = jump.main(["--cwd", HOME, "--open", "2", "--now", "2026-12-03T05:00:00+00:00", "--tank", str(tank), "--log", str(Path(d, "j"))],
-                             stdin=io.StringIO(json.dumps([LAB, idle])), out=out.append)
-        self.assertEqual(code, 1)
-        self.assertIn("from this LAB session, in the campus folder, never detached", out[-1])
+            self.assertEqual(jump.main(args, stdin=io.StringIO(json.dumps([idle, cto])), out=out.append), 0)  # the caller counts as working
+            self.assertTrue(out[0].startswith("none: the chain is working"))
+            out = []
+            self.assertEqual(jump.main(args + ["--self", "local_cto"], stdin=io.StringIO(json.dumps([idle, cto])), out=out.append), 1)
+        self.assertIn("from this session (a campus CTO, never the stalled CEO)", out[-1])
         self.assertNotIn("detach_session", out[-1])
 
     def test_REF_25_the_jump_and_the_tank_gate_name_careful_at_the_same_line(self):
@@ -296,6 +288,78 @@ class UpstreamTests(unittest.TestCase):
             jump.main(["--cwd", "/c", "--open", "0", "--agent", "claude-code", "--transcript", str(path), "--lab", self.LABID],
                       stdin=io.StringIO("[]"), out=out.append)
         self.assertTrue(any(l.startswith("🔴 upstream turn 1") for l in out), out)
+
+
+def node(id_, name, title, parent=None, cwd=HOME, state="idle"):
+    r = {"sessionId": id_, "name": name, "title": title, "cwd": cwd, "state": state, "live": True, "lastActivityAt": "2026-12-03T05:00:00+00:00"}
+    if parent:
+        r["nestedUnder"] = parent
+    return r
+
+
+CEO_N = node("local_ceo000000001", "ceo5", "CEO: rail")
+CTO_N = node("local_cto000000001", "cto4", "CTO: PC-4", "local_ceo000000001")
+FISH_N = node("local_fish00000001", "fish", "PC-4 goldfish: header", "local_cto000000001")
+LAB_N = node("local_lab000000001", "lab", "LAB: keep homelab", cwd="/cyber")
+
+
+class GateTreeTests(unittest.TestCase):
+    def test_REF_33_misplacement_in_the_tree_is_named_and_a_clean_tree_is_not(self):
+        self.assertEqual(jump.tree_breaches([CEO_N, CTO_N, FISH_N, LAB_N], HOME), [])
+        under_lab = {**CTO_N, "nestedUnder": LAB_N["sessionId"]}
+        self.assertIn("CTO cto4 is nested under a lab", jump.tree_breaches([LAB_N, under_lab], HOME)[0])
+        fish_under_ceo = {**FISH_N, "nestedUnder": CEO_N["sessionId"]}
+        self.assertIn("goldfish fish is nested under a ceo", jump.tree_breaches([CEO_N, fish_under_ceo], HOME)[0])
+        kid = node("local_kid000000001", "kid", "PC-9 helper", FISH_N["sessionId"])
+        self.assertTrue(any("nested under goldfish fish" in l for l in jump.tree_breaches([CEO_N, CTO_N, FISH_N, kid], HOME)))
+        wt = {**CTO_N, "cwd": HOME + "/.claude/worktrees/x"}
+        self.assertIn("works in a worktree", jump.tree_breaches([CEO_N, wt], HOME)[0])
+
+    def test_REF_33_a_message_that_skips_a_level_or_climbs_to_the_lab_is_a_bubble_breach(self):
+        tree = [CEO_N, CTO_N, FISH_N, LAB_N]
+        ids = {x["name"]: x["sessionId"] for x in tree}
+        self.assertEqual(jump.bubbling(ids["cto4"], [(1, ids["ceo5"], "delivery"), (2, ids["fish"], "task")], tree), [])  # parent and child
+        skip = jump.bubbling(ids["fish"], [(1, ids["ceo5"], "done")], tree)
+        self.assertIn("skips a level: swe to ceo", skip[0])
+        lab = jump.bubbling(ids["cto4"], [(1, ids["lab"], "REF-12 landed")], tree)
+        self.assertIn("climbs to the LAB lab", lab[0])
+        self.assertEqual(jump.bubbling(ids["cto4"], [(1, ids["lab"], "method: the rail refuses X")], tree), [])
+
+    def test_REF_33_the_snapshot_holds_roles_and_parents_for_the_session_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            snap = jump.record_tree([CEO_N, CTO_N, FISH_N, LAB_N], Path(d, "tree.json"))
+            self.assertEqual(json.loads(Path(d, "tree.json").read_text()), snap)
+        self.assertEqual((snap[CTO_N["sessionId"]]["role"], snap[CTO_N["sessionId"]]["parent"]), ("cto", CEO_N["sessionId"]))
+        self.assertEqual(snap[LAB_N["sessionId"]]["role"], "lab")
+
+    def test_REF_33_the_session_gate_refuses_a_detach_a_lab_message_and_a_misplaced_shot(self):
+        with tempfile.TemporaryDirectory() as d:
+            snap = jump.record_tree([CEO_N, CTO_N, FISH_N, LAB_N], Path(d, "tree.json"))
+            gate = lambda name, **call: railgate.session({"tool_name": name, "tool_input": call}, err=io.StringIO(), snapshot=snap)
+            self.assertEqual(gate("mcp__ccd_session_mgmt__detach_session", session_id=CTO_N["sessionId"]), 2)  # nesting
+            self.assertEqual(gate("mcp__ccd_session_mgmt__detach_session", session_id="local_unknown00000"), 0)  # not a known role
+            self.assertEqual(gate("SendMessage", to=LAB_N["sessionId"], message="REF-12 landed"), 2)  # bubbling
+            self.assertEqual(gate("SendMessage", to=LAB_N["sessionId"], message="method: the rail refuses X"), 0)
+            self.assertEqual(gate("SendMessage", to=CEO_N["sessionId"], message="delivery"), 0)
+            Path(d, "guardrail.toml").write_text('base = "dev"\n')
+            start = lambda **kw: gate("mcp__ccd_session__start_session", prompt="shot ROADMAP.md", **kw)
+            self.assertEqual(start(cwd=d), 0)  # in a campus folder
+            self.assertEqual(start(cwd=d + "/.claude/worktrees/x"), 2)  # misplacement: a worktree
+            self.assertEqual(start(cwd="/tmp"), 2)  # no guardrail.toml: not a campus
+            self.assertEqual(start(), 2)  # the starter's own folder
+            self.assertEqual(gate("mcp__ccd_session__start_session", prompt="PC-4 goldfish", cwd="/tmp"), 0)  # only the CEO shot is placed
+
+    def test_REF_33_the_session_hook_mode_reads_stdin_and_the_tree_snapshot(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            jump.record_tree([CEO_N, CTO_N, LAB_N], Path(d, "tree.json"))
+            os.environ["TREE_FILE"] = str(Path(d, "tree.json"))
+            try:
+                payload = {"tool_name": "mcp__ccd_session_mgmt__detach_session", "tool_input": {"session_id": CEO_N["sessionId"]}}
+                self.assertEqual(railgate.main(["session"], stdin=io.StringIO(json.dumps(payload))), 2)
+                self.assertEqual(railgate.main(["session"], stdin=io.StringIO("not json")), 0)
+            finally:
+                os.environ.pop("TREE_FILE", None)
 
 
 class VerifyTests(unittest.TestCase):
