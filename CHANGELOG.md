@@ -8,7 +8,7 @@ Curated changes grouped by impact. Versions follow monotonic Semantic Versioning
 - Five-pillar Dementia Gate specification ([context/dementia-gate.md](context/dementia-gate.md)) and deterministic CLI (`skills/fix/scripts/dementia_gate.py`) covering per-harness context, `85`/`89`/`95` tank levels, 15-minute CEO briefs, non-bubbling campus autonomy, `board:` and `summon:` topic allowlists, and the persona-versus-proof boundary.
 - Automatic single-pass session pushback logging in `pits.py` (`watch.audit_rows`) writing atomically (`O_APPEND`) to `.bigbang/pushback.jsonl` and escalating cross-session repeats to `breach`.
 - Canonical pushback learnings ledger ([context/learnings.md](context/learnings.md)) and Claude Code `.claude/rules/` auto-import projection in `bigbang` (`index.py`).
-- Agentic versioning slop gate (`skills/fix/scripts/versiongate.py`) with `pre-commit` and `commit-msg` hooks enforcing trunk-based branch naming, Conventional Commits, monotonic semver tags, and worktree hygiene.
+- Agentic versioning slop gate (`skills/fix/scripts/versiongate.py`) with `pre-commit` and `commit-msg` hooks enforcing branch naming (`main`, `dev`, `slop`), domain commit suffixes (`[dev.docs]`, `[dev.skill]`, `[dev.runbook]`, `[dev.performance]`) matched against staged paths, monotonic semver tags, and worktree hygiene.
 - Check-only `darwin` and `sysadmin` domain manifests ported from `feat/darwin-sysadmin-domains`.
 
 ### Changed
