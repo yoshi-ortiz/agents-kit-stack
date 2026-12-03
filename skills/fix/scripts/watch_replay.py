@@ -30,7 +30,8 @@ def replay(manifest):
                 lines.append(f"unproven {kind} {e['match']}: no transcript on this machine")
                 continue
             owner, assistant = watch.turns(watch.load(path), e["agent"])
-            got = {(f["kind"], f["turn"]) for f in watch.findings(owner, assistant)}
+            got = {(f["kind"], f["turn"]) for f in watch.findings(owner, assistant, watch.sends(watch.load(path), e["agent"]),
+                                                                   set(e.get("lab_ids", [])))}
             if kind == "positive":
                 want = {tuple(x) for x in e["expect"]}
                 lost = want - got

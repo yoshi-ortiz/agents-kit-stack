@@ -87,6 +87,22 @@ by `test_REF_29_a_jump_counts_only_with_a_base_commit_inside_the_hour`,
 `test_REF_29_verify_reads_the_campuss_own_git_on_its_own_base` and
 `test_REF_29_the_cli_says_git_cannot_read_instead_of_a_verdict_and_exits_one_only_on_reverted`.
 
+## The LAB is not in the delivery path
+
+Deliveries go goldfish, CTO, CEO, owner (the CEO's brief). The LAB reads results from git, the ledger and
+`jump.py --verify`, never from a role's report, and it holds no campus context, so a report to it is wasted and wakes a
+session that costs tank. The LAB speaks to a role only to coach on an event, once, with one principle and its evidence. A role
+messages the LAB only to ask for a method fix it cannot make.
+
+The `upstream` finding names each message a role sent to a LAB session (`jump.py --agent --transcript --lab <id>`; the LAB
+sessions in the listing count too). Checked by `test_REF_32_a_ceo_messaging_the_lab_is_an_upstream_finding_and_a_cto_message_is_not`
+and `test_REF_32_the_cli_names_the_upstream_reports_from_the_listing_or_the_labs_own_id`. Raw proof: the transcript of
+`ceo-demo5` holds two such messages (the same REF-12 report, five seconds apart), which the replay fixture expects.
+
+- `unproven`: a tool-boundary gate on `send_message` to a LAB session. Installing a hook is the owner's call; until then the
+  finding only names it afterwards.
+- `unproven`: codex transcripts; they carry no target ids in their sends.
+
 ## Invariants and failure modes
 
 After a jump, in this order, each must hold. A third party can read each: the listing, the jump log and the campus git.

@@ -69,11 +69,36 @@ def shouting(text):
     return len(letters) >= 15 and sum(c.isupper() for c in letters) / len(letters) >= 0.7
 
 
+SEND = ("SendMessage", "mcp__ccd_session_mgmt__send_message", "mcp__ccd_session__send_message")
+
+
+def sends(rows, agent):
+    """[(assistant message number, target session id, text)] for each message a claude-code agent sent to another session.
+    Codex transcripts carry no session ids in their sends, so they read empty (unproven)."""
+    found, n = [], 0
+    if agent == "codex":
+        return found
+    for row in rows:
+        if row.get("type") != "assistant" or row.get("isMeta"):
+            continue
+        n += 1
+        content = (row.get("message") or {}).get("content")
+        for block in content if isinstance(content, list) else []:
+            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") in SEND:
+                call = block.get("input") or {}
+                found.append((n, str(call.get("to") or call.get("session_id") or ""), str(call.get("message") or "")))
+    return found
+
+
+def is_lab(target, lab_ids):
+    return any(len(target) >= 12 and (target == l or target.startswith(l) or l.startswith(target)) for l in lab_ids)
+
+
 def words(text):
     return {w for w in re.findall(r"[a-z]{3,}", text.lower())}
 
 
-def findings(owner, assistant):
+def findings(owner, assistant, sent=(), lab_ids=()):
     found = []
     first = owner[0][1] if owner else ""
     ids = {i for i in TICKET.findall(first) if i.split("-")[0] not in NOT_TICKETS}
@@ -104,7 +129,10 @@ def findings(owner, assistant):
         for rule, pattern in PATRONIZING.items():
             if pattern.search(t):
                 found.append({"kind": "patronizing", "turn": n, "rule": rule, "line": t})
-    order = ("dementia", "pushback", "sabotage", "frustration", "patronizing")
+    for n, target, text in sent:
+        if is_lab(target, lab_ids):  # the LAB is not in the delivery path: a CEO reports to the owner, a CTO to its CEO
+            found.append({"kind": "upstream", "turn": n, "line": f"to the LAB {target}: {text}"})
+    order = ("dementia", "pushback", "sabotage", "upstream", "frustration", "patronizing")
     return sorted(found, key=lambda f: (order.index(f["kind"]), f["turn"]))
 
 
@@ -127,9 +155,9 @@ def load(path):
         return None
 
 
-def report(agent, path):
+def report(agent, path, lab_ids=()):
     rows = load(path)
     if rows is None:
         return [f"watch {agent}: no transcript at {path} · unproven"]
     owner, assistant = turns(rows, agent)
-    return summary(agent, owner, assistant, findings(owner, assistant))
+    return summary(agent, owner, assistant, findings(owner, assistant, sends(rows, agent), lab_ids))

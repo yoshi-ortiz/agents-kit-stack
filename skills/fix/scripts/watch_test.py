@@ -268,6 +268,36 @@ class JumpHygieneTests(unittest.TestCase):
         self.assertEqual(out, ["handoff: nothing stranded under a replaced CEO"])
 
 
+class UpstreamTests(unittest.TestCase):
+    LABID = "local_d22f01ec-baa4-41fc-9ffb-867af8faa854"
+
+    def send(self, to, text):
+        return {"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "name": "SendMessage", "input": {"to": to, "message": text}}]}}
+
+    def test_REF_32_a_ceo_messaging_the_lab_is_an_upstream_finding_and_a_cto_message_is_not(self):
+        # raw 2026-12-03: ceo-demo5 sent the same REF-12 report to the LAB twice, and told its CTO to report to the LAB
+        rows = [self.send("local_feb5469a-b0a3-4ea7-9c4e-c484", "Owner order: you now report to LAB"),
+                self.send(self.LABID, "REF-12 landed on dev"), self.send(self.LABID[:20], "REF-12 landed on dev"),
+                self.send("local_feb5469a-b0a3-4ea7-9c4e-c484", "Task unchanged")]
+        sent = watch.sends(rows, "claude-code")
+        self.assertEqual([n for n, _, _ in sent], [1, 2, 3, 4])
+        found = [f for f in watch.findings([], [], sent, {self.LABID}) if f["kind"] == "upstream"]
+        self.assertEqual([f["turn"] for f in found], [2, 3])
+        self.assertIn("to the LAB", found[0]["line"])
+        self.assertEqual(watch.findings([], [], sent, set()), [])  # no LAB known: no finding, never a guess
+        self.assertEqual(watch.sends(rows, "codex"), [])  # unproven on codex
+
+    def test_REF_32_the_cli_names_the_upstream_reports_from_the_listing_or_the_labs_own_id(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "t.jsonl")
+            path.write_text("\n".join(json.dumps(r) for r in [claude("user", "shot ROADMAP.md"), self.send(self.LABID, "REF-12 landed")]))
+            out = []
+            jump.main(["--cwd", "/c", "--open", "0", "--agent", "claude-code", "--transcript", str(path), "--lab", self.LABID],
+                      stdin=io.StringIO("[]"), out=out.append)
+        self.assertTrue(any(l.startswith("🔴 upstream turn 1") for l in out), out)
+
+
 class VerifyTests(unittest.TestCase):
     def test_REF_29_a_jump_counts_only_with_a_base_commit_inside_the_hour(self):
         now = jump.when("2026-12-03T06:00:00+00:00")

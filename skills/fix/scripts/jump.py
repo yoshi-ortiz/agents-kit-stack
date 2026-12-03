@@ -248,7 +248,8 @@ def main(argv, stdin=sys.stdin, out=print):
     for line in lines:
         out(line)
     if opts["--agent"] and opts["--transcript"]:
-        for line in watch.report(opts["--agent"], opts["--transcript"]):
+        lab_ids = {x["sessionId"] for x in sessions if str(x.get("title", "")).upper().startswith("LAB") and x.get("sessionId")} | ({opts["--lab"]} if opts["--lab"] else set())
+        for line in watch.report(opts["--agent"], opts["--transcript"], lab_ids):
             out(line)
     return 1 if verdict == "jump" else 0
 
