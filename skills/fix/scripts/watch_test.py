@@ -292,10 +292,10 @@ class VerifyTests(unittest.TestCase):
             Path(d, "f").write_text("x")
             git("add", ".")
             git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "first")
-            after = jump.base_commits(d, 0)
+            after = jump.base_commits(d, 1)  # not 0: git reads --since=@0 as "now" about one run in twenty
             self.assertEqual(len(after), 1)
             self.assertEqual(jump.base_commits(d, after[0] + 100), [])  # nothing since
-            self.assertIsNone(jump.base_commits(d + "/missing", 0))
+            self.assertIsNone(jump.base_commits(d + "/missing", 1))
 
     def test_REF_29_the_cli_says_git_cannot_read_instead_of_a_verdict_and_exits_one_only_on_reverted(self):
         with tempfile.TemporaryDirectory() as d:
