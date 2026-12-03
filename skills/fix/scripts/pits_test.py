@@ -740,6 +740,53 @@ class PitsTests(unittest.TestCase):
             self.assertIn("tank alert: 5-hour 80%", read(80, 81)[1])  # 5h re-armed under 80
             self.assertEqual(len(Path(tmp, "alerts.log").read_text().splitlines()), 4)
 
+    def test_REF_26_every_reading_is_logged_and_the_status_line_is_the_same_at_every_level(self):
+        import io
+        import os
+        import tankgate
+        def usage(five, week):
+            return {"plan": {"status": "ok", "plan": "Pro", "windows": [
+                {"label": "5-hour limit", "percentUsed": five}, {"label": "Weekly \u00b7 all models", "percentUsed": week}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            tankgate.FILE, tankgate.ALERTS = Path(tmp, "tank.json"), Path(tmp, "alerts.log")
+            self.assertTrue(tankgate.status(now=10).startswith("tank unread:"))
+            for now, five, week in ((100, 4, 40), (200, 4, 40), (300, 4, 90), (400, 95, 90)):
+                tankgate.record({"tool_response": json.dumps(usage(five, week))}, now=now, err=io.StringIO())
+            rows = [json.loads(l) for l in Path(tmp, "tank-ledger.jsonl").read_text().splitlines()]
+            self.assertEqual([(r["ts"], r["five"], r["week"], r["level"]) for r in rows],
+                             [(100, 4, 40, "ok"), (200, 4, 40, "ok"), (300, 4, 90, "careful"), (400, 95, 90, "careful")])  # repeats and holds are logged
+            self.assertTrue(all(r["careful"] == 88 for r in rows))
+            line = tankgate.status(now=450)
+            self.assertTrue(line.startswith("tank careful:"), line)
+            self.assertIn("5-hour 95%", line)
+            self.assertIn("weekly 90%", line)
+            self.assertIn("running work finishes", line)
+            tankgate.record({"tool_response": json.dumps(usage(4, 40))}, now=500, err=io.StringIO())
+            self.assertTrue(tankgate.status(now=510).startswith("tank ok:"))
+            self.assertTrue(tankgate.status(now=500 + 3700).startswith("tank unread:"))  # stale reads as unread, never as ok
+
+    def test_REF_26_one_careful_line_for_the_alerts_the_gate_and_the_status(self):
+        import io
+        import os
+        import tankgate
+        week90 = {"plan": {"status": "ok", "plan": "Pro", "windows": [
+            {"label": "5-hour limit", "percentUsed": 4}, {"label": "Weekly \u00b7 all models", "percentUsed": 90}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            tankgate.FILE, tankgate.ALERTS = Path(tmp, "tank.json"), Path(tmp, "alerts.log")
+            try:
+                for env, careful, code in (({}, 88, 2), ({"TANK_CAREFUL": "95"}, 95, 0), ({"TANK_LEVELS": "80,95"}, 95, 0),
+                                           ({"TANK_CAREFUL": "oops"}, 88, 2)):
+                    os.environ.pop("TANK_CAREFUL", None)
+                    os.environ.pop("TANK_LEVELS", None)
+                    os.environ.update(env)
+                    tankgate.record({"tool_response": json.dumps(week90)}, now=1000, err=io.StringIO())
+                    self.assertEqual(tankgate.careful(), careful, env)
+                    self.assertEqual(tankgate.gate({}, now=1100, err=io.StringIO()), code, env)
+                    self.assertEqual(tankgate.status(now=1100).startswith("tank careful:"), code == 2, env)
+            finally:
+                os.environ.pop("TANK_CAREFUL", None)
+                os.environ.pop("TANK_LEVELS", None)
+
     def test_RAILS_34_receipt_gate_refuses_a_claim_without_its_screenshot(self):
         import io
         import receiptgate

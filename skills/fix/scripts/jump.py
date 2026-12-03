@@ -23,11 +23,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tankgate  # noqa: E402
 import watch  # noqa: E402
 
 IDLE = 10  # minutes without a turn before a stalled chain is a stall
 HOUR = 3600
-CAREFUL = int(os.environ.get("TANK_CAREFUL", "88"))  # percent of the 5-hour or weekly plan: the tank gate's own knob, one name for both
 FRESH = 3600
 LOG = Path(os.environ.get("JUMP_LOG", Path.home() / ".claude/jumps.jsonl"))
 TANK = Path(os.environ.get("TANK_FILE", Path.home() / ".claude/tank.json"))
@@ -59,8 +59,8 @@ def decide(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE):
         return "wait", "a session asks the owner: answer it first"
     if not tank or now.timestamp() - tank.get("ts", 0) > FRESH:
         return "wait", "no plan reading from the last hour: call get_usage once, then decide again"
-    if max(tank.get("five", 0), tank.get("week", 0)) >= CAREFUL:
-        return "wait", f"the tank is at the careful level ({CAREFUL}%, the gate's TANK_CAREFUL): finish by hand, do not start a session"
+    if max(tank.get("five", 0), tank.get("week", 0)) >= tankgate.careful():
+        return "wait", f"the tank is at the careful level ({tankgate.careful()}%, the tank gate's own line): finish by hand, do not start a session"
     if any(j.get("cwd") == cwd and now.timestamp() - j.get("ts", 0) < HOUR for j in jumps):
         return "wait", "this campus jumped within the hour: judge that CEO's first turns first"
     return "jump", f"stalled {quiet:.0f} min with {open_tickets} ticket(s) open"

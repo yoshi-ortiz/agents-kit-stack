@@ -189,17 +189,15 @@ class JumpHygieneTests(unittest.TestCase):
         self.assertIn("then detach_session on the new id and file it in its campus section", out[-1])
 
     def test_REF_25_the_jump_and_the_tank_gate_wait_at_the_same_line(self):
-        import importlib
         import os
         import tankgate
-        now = datetime_now = 1796275000.0
+        now = 1796275000.0
         with tempfile.TemporaryDirectory() as d:
             tankgate.FILE = Path(d, "tank.json")
             tankgate.FILE.write_text(json.dumps({"five": 4, "week": 90, "ts": now - 60}))
             for careful, gate_code in (("88", 2), ("95", 0)):
                 os.environ["TANK_CAREFUL"] = careful
                 try:
-                    importlib.reload(jump)
                     self.assertEqual(tankgate.gate({}, now=now, err=io.StringIO()), gate_code)
                     verdict = jump.decide([{**CEO4, "cwd": "/c", "state": "idle", "live": True, "lastActivityAt": "2026-12-03T01:00:00+00:00"}],
                                           "/c", 2, {"five": 4, "week": 90, "ts": now - 60},
@@ -207,7 +205,6 @@ class JumpHygieneTests(unittest.TestCase):
                     self.assertEqual(verdict, "wait" if gate_code else "jump", careful)
                 finally:
                     os.environ.pop("TANK_CAREFUL", None)
-                    importlib.reload(jump)
 
 
 class ReplayTests(unittest.TestCase):

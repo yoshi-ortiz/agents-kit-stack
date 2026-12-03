@@ -6,6 +6,11 @@
           for one, once per 10 minutes, so a session that cannot read the plan is never frozen.
 Running work is never blocked. Thresholds: TANK_CAREFUL (default 88) percent of the 5-hour or weekly limit.
 
+One careful line serves the alerts, the gate, the status and `jump.py`: `careful()`, which is `TANK_CAREFUL` when set, else
+the second `TANK_LEVELS` number, else 88. Every reading `record` receives is appended to `tank-ledger.jsonl` beside
+`tank.json` (repeats and holds too), and `status` prints the same one-line state at every level from that reading, so a
+shot's next move never rests on the model's reading of a percent. A reading older than an hour reads `unread`, never `ok`.
+
 Alerts are events, never polling: each reading that `record` stores is read against two levels, alert (80) and
 careful (88). A window that rises to a higher level appends one line to the alert log
 (`~/.claude/tank-alerts.log`) and exits 2, so the model reads the alert in the turn that took the reading. A level is
@@ -36,11 +41,22 @@ def parse(text):
 
 
 def levels():
+    """(alert, careful): TANK_LEVELS, with TANK_CAREFUL replacing the careful number when it is a number."""
     try:
         found = tuple(int(n) for n in os.environ.get("TANK_LEVELS", "80,88").split(","))
     except ValueError:
         found = ()
-    return found if len(found) == 2 else (80, 88)
+    alert, careful = found if len(found) == 2 else (80, 88)
+    own = os.environ.get("TANK_CAREFUL", "")
+    return (alert, int(own)) if own.isdigit() else (alert, careful)
+
+
+def careful():
+    return levels()[1]
+
+
+def ledger():
+    return Path(os.environ["TANK_LEDGER"]) if os.environ.get("TANK_LEDGER") else FILE.with_name("tank-ledger.jsonl")
 
 
 def level(pct):
@@ -69,6 +85,10 @@ def record(payload, now=None, err=sys.stderr):
     except (OSError, ValueError):
         previous = {}
     raised = alerts(reading, previous, now)
+    top = max(level(reading["five"]), level(reading["week"]))
+    with ledger().open("a") as log:
+        log.write(json.dumps({"ts": now, "five": reading["five"], "week": reading["week"], "plan": reading["plan"],
+                              "level": ("ok", *NAMES)[top], "careful": careful()}) + "\n")
     FILE.write_text(json.dumps({**reading, "ts": now, "asked": 0,
                                 "alerted": {k: level(reading[k]) for k in ("five", "week")}}))
     for window, pct, name in raised:
@@ -81,14 +101,14 @@ def record(payload, now=None, err=sys.stderr):
 
 def gate(payload, now=None, err=sys.stderr):
     now = now or time.time()
-    careful = int(os.environ.get("TANK_CAREFUL", "88"))
+    line = careful()
     try:
         data = json.loads(FILE.read_text())
     except (OSError, ValueError):
         data = {}
     age = now - data.get("ts", 0)
     if data.get("ts") and age <= FRESH:
-        hot = [f"{name} {data[k]}%" for k, name in (("five", "5-hour"), ("week", "weekly")) if data.get(k, 0) >= careful]
+        hot = [f"{name} {data[k]}%" for k, name in (("five", "5-hour"), ("week", "weekly")) if data.get(k, 0) >= line]
         if hot:
             print(f"tank gate: the plan is past its careful line ({' and '.join(hot)}). Start no new session or subagent; "
                   "finish and commit the open work, save the handoff, and brief the reset time.", file=err)
@@ -101,7 +121,26 @@ def gate(payload, now=None, err=sys.stderr):
     return 2
 
 
+def status(now=None):
+    """One line, from the last stored reading alone: ok, alert, careful or unread. Read-only."""
+    now = now or time.time()
+    try:
+        data = json.loads(FILE.read_text())
+    except (OSError, ValueError):
+        data = {}
+    if not data.get("ts") or now - data["ts"] > FRESH or "five" not in data or "week" not in data:
+        return "tank unread: no plan reading from the last hour; call mcp__ccd_session_mgmt__get_usage once"
+    reading = f"5-hour {data['five']}% · weekly {data['week']}%"
+    top = max(level(data["five"]), level(data["week"]))
+    if top == 2:
+        return f"tank careful: {reading} (careful at {careful()}): running work finishes, no new session or subagent; commit and save the handoff first"
+    return f"tank {('ok', 'alert')[top]}: {reading} (careful at {careful()})" + ("; prefer finishing open tickets" if top else "")
+
+
 def main(argv, stdin=sys.stdin):
+    if argv[:1] == ["status"]:
+        print(status())
+        return 0
     try:
         payload = json.load(stdin)
     except ValueError:
