@@ -16,6 +16,10 @@ from pathlib import Path
 
 CLAIM = re.compile(r"\b(en vivo|live|recibo|receipt|entreg\w*|deliver\w*|funciona|works|quedó|landed|merged|mergeado)\b", re.I)
 IMAGE = re.compile(r"\.(png|jpe?g|gif|webp)$", re.I)
+# A delivery between sessions is gated only when it claims a finished result for a named ticket or commit: coaching
+# and briefs that merely say "deliver" or "receipt" were refused four times in one CEO turn on 2026-12-02.
+RESULT = re.compile(r"\b(en vivo|live|quedó|landed|merged|mergeado)\b", re.I)
+SUBJECT = re.compile(r"\b[A-Z][A-Z0-9]*-\d+\b|\b[0-9a-f]{7,40}\b")
 QUOTE = re.compile(r"[«\"“][^»\"”]{8,}[»\"”]")
 WINDOW = 6 * 3600
 
@@ -77,6 +81,8 @@ def check(mode, payload, now=None, err=sys.stderr):
     now = now or time.time()
     text = text_of(payload.get("tool_input") or {})
     if not CLAIM.search(text):
+        return 0
+    if mode == "delivery" and not (RESULT.search(text) and SUBJECT.search(text)):
         return 0
     sent = sent_before(payload.get("transcript_path", ""))
     every = candidates(payload.get("cwd") or ".", now)

@@ -745,6 +745,8 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(receiptgate.check("brief", {**brief, "tool_input": {"recap": "Working on it"}}, err=io.StringIO()), 0)
             bare = {"cwd": tmp, "tool_input": {"message": "PC-2 is live on dev"}}
             self.assertEqual(receiptgate.check("delivery", bare, err=io.StringIO()), 2)
+            coaching = {"cwd": tmp, "tool_input": {"message": "Use start_session so each goldfish can deliver; no receipt needed"}}
+            self.assertEqual(receiptgate.check("delivery", coaching, err=io.StringIO()), 0)  # not a result claim
             named = {"cwd": tmp, "tool_input": {"message": "PC-2 is live; receipts/PC-2/live.png says \"Took control of windows\""}}
             self.assertEqual(receiptgate.check("delivery", named, err=io.StringIO()), 0)
             self.assertEqual(receiptgate.check("brief", {"cwd": tmp + "/none", "tool_input": {"recap": "live"}}, err=io.StringIO()), 0)
