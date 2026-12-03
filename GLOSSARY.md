@@ -85,7 +85,7 @@ by pasting the old transcript back.
 _Avoid_: reset, cleanup
 
 **Quantum jump cure**:
-Curing **dementia** instantly by abandoning the drifting session and spawning a fresh session inside a proper rail (the campus project, `ROADMAP.md`, `guardrail.toml`, and `shot ROADMAP.md`) instead of trying to coach or patch the polluted context in place.
+Curing **dementia** instantly by abandoning the drifting session and spawning a fresh session inside a proper rail (the campus project, `ROADMAP.md`, `guardrail.toml`, and `shot ROADMAP.md`) instead of trying to coach or patch the polluted context in place. The LAB decides it with `jump.py`; the fresh session gets only `shot ROADMAP.md`.
 _Avoid_: prompting through drift, pasting old history into a new chat
 
 ## MERCH STORE

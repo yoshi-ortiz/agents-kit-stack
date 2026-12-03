@@ -781,6 +781,64 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(railgate.brief({"cwd": tmp + "/none", "tool_input": {"recap": en}}, err=io.StringIO()), 0)
 
 
+class JumpTests(unittest.TestCase):
+    CWD = "/campus"
+    NOW = "2026-12-02T23:00:00+00:00"
+
+    def load(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("jump", ROOT / "fix/scripts/jump.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def chain(self, last="2026-12-02T22:21:00+00:00", state="idle", running=False):
+        return [{"sessionId": "ceo", "cwd": self.CWD, "state": state, "isRunning": running, "lastActivityAt": last},
+                {"sessionId": "lab", "cwd": "/lab", "state": "idle", "isRunning": False,
+                 "lastActivityAt": "2026-12-02T22:59:00+00:00"}]
+
+    def decide(self, sessions, open_tickets=2, five=12, week=80, jumps=(), age=60):
+        from datetime import datetime
+        jump = self.load()
+        now = datetime.fromisoformat(self.NOW)
+        tank = {"five": five, "week": week, "ts": now.timestamp() - age}
+        return jump.decide(sessions, self.CWD, open_tickets, tank, now, list(jumps))
+
+    def test_REF_22_a_stalled_chain_with_an_open_ticket_gets_the_jump(self):
+        self.assertEqual(self.decide(self.chain())[0], "jump")  # idle since 22:21, 39 min, tank 80%, 2 open
+        self.assertEqual(self.decide(self.chain(running=True))[0], "none")  # working
+        self.assertEqual(self.decide(self.chain(last="2026-12-02T22:55:00+00:00"))[0], "none")  # quiet only 5 min
+        self.assertEqual(self.decide(self.chain(), open_tickets=0)[0], "none")  # nothing open
+        self.assertEqual(self.decide([s for s in self.chain() if s["cwd"] != self.CWD])[0], "none")  # no campus session
+
+    def test_REF_22_a_due_jump_waits_for_the_owner_the_tank_and_the_hour(self):
+        self.assertEqual(self.decide(self.chain(state="needs_input"))[0], "wait")  # the owner is asked
+        self.assertEqual(self.decide(self.chain(), week=90)[0], "wait")  # careful level
+        self.assertEqual(self.decide(self.chain(), age=7200)[0], "wait")  # no reading from the last hour
+        recent = {"cwd": self.CWD, "ts": 1796252400 - 600}
+        from datetime import datetime
+        self.assertEqual(self.decide(self.chain(), jumps=[{**recent, "ts": datetime.fromisoformat(self.NOW).timestamp() - 600}])[0], "wait")
+
+    def test_REF_22_the_cli_prints_one_line_records_the_jump_and_never_archives(self):
+        import io, subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            tank = Path(tmp, "tank.json")
+            log = Path(tmp, "jumps.jsonl")
+            from datetime import datetime
+            ts = datetime.fromisoformat(self.NOW).timestamp()
+            tank.write_text(json.dumps({"five": 12, "week": 80, "ts": ts - 60}))
+            args = [sys.executable, str(ROOT / "fix/scripts/jump.py"), "--cwd", self.CWD, "--open", "2", "--now", self.NOW,
+                    "--tank", str(tank), "--log", str(log), "--record"]
+            run = lambda: subprocess.run(args, input=json.dumps(self.chain()), text=True, capture_output=True)
+            first = run()
+            self.assertEqual(first.returncode, 1, first.stderr)
+            self.assertIn("start_session initiation user_asked, context fresh, cwd /campus, prompt `shot ROADMAP.md`", first.stdout)
+            self.assertNotIn("archive", first.stdout.lower())
+            self.assertEqual(len(log.read_text().splitlines()), 1)
+            second = run()
+            self.assertEqual((second.returncode, second.stdout.split(":")[0]), (0, "wait"))  # one jump per hour
+
+
 class DeliveryTests(unittest.TestCase):
     def load(self):
         import importlib.util

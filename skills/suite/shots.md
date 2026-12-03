@@ -107,6 +107,14 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   pointer line the script prints (a pointer, never an instruction: the LAB never dispatches). While a hop is
   younger than five minutes the script prints `recheck: N s` and the keeper's next wakeup is that, not 1200 s. The hop
   is delivered when the receiver's next turn starts.
+- The quantum jump is one decision, `skills/fix/scripts/jump.py`, taken by the LAB on an event (a session's wake, the
+  owner, a tank alert), never on a timer. Pipe `list_sessions` into it with `--cwd <campus>` and `--open <open tickets from
+  bigbang burndown>`. It prints `none`, `wait` or `jump`. On `jump` the LAB runs the printed `start_session` (fresh
+  context, prompt `shot ROADMAP.md` and nothing else, no history pasted) under the owner's standing ask to keep the campus
+  running, then records it with `--record`. A jump waits while a session asks the owner, while the plan is at or past the
+  careful level or unread, and for an hour after the campus's last jump. The earlier sessions stay alive; sessions are
+  never archived. A role never jumps itself: a gate denial is not a jump trigger (the gate misfired on legitimate work
+  four times on 2026-12-02 and never produced a cure). It counts only if the new CEO commits to base within the hour.
 - A shot is cooked in checkpoints, not at its end. Every QA delivery (about each 20 minutes, `[budget] checkpoint_minutes`,
   or each ticket, whichever first) is a checkpoint: the CTO's delivery names sha, ticket, the benchmark number against
   its baseline and the receipt path, and the cooking record gets one `Checkpoint:` line for it (format in
