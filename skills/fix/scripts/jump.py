@@ -124,8 +124,8 @@ def allow_start(payload, log=None, now=None):
 
 def nesting_breaches(sessions, cwd=None, lab_id=None):
     """Lines naming the campus's newest CEO when it is top-level while a LAB session lives. The hierarchy is LAB, CEO,
-    CTO, goldfish: `start_session` nests the new CEO under the LAB that starts it, and detaching it breaks the reports
-    that follow the nesting. Older CEOs are the earlier chain and stay as they are."""
+    CTO, goldfish: `start_session` nests the new CEO under the LAB that starts it, and detaching it breaks the LAB's
+    wake on the CEO's turns. Older CEOs are the earlier chain and stay as they are."""
     live = [s for s in sessions if s.get("sessionId") and s.get("live", True) and not s.get("isArchived")]
     ceos = [s for s in live if str(s.get("title", "")).upper().startswith("CEO") and (cwd is None or s.get("cwd") == cwd)]
     if not ceos:
@@ -142,7 +142,7 @@ def nesting_breaches(sessions, cwd=None, lab_id=None):
     if right:
         return []
     return [f"breach: CEO {newest.get('name') or newest['sessionId']} is not nested under the LAB {lab}: "
-            "nest it under the LAB (drag its row) and never detach a CEO; the reports follow the nesting"]
+            "a detached CEO no longer wakes the LAB when its turns end (reports go by id: --handoff, not by row); never detach a CEO"]
 
 
 def stranded(sessions, cwd):
