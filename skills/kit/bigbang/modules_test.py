@@ -442,6 +442,20 @@ class TicketTests(Repo):
         self.assertEqual([f.problem for f in roadmap.fails(rail)],
                          ["ROADMAP.md:6: `ENG0a-3` does not match [ids] pattern `ENG-[0-9]+`"])
 
+    def test_RAILS_38_live_needs_a_receipt_that_names_the_served_host(self):
+        rail = (self.root / "guardrail.toml").read_text()
+        self.write("guardrail.toml", rail + '\n[receipts]\ndir = "receipts"\nserved = "hot.example.internal"\n'
+                   if "[receipts]" not in rail else rail.replace("[receipts]", '[receipts]\nserved = "hot.example.internal"', 1))
+        self.commit("serve check")
+        self.burndown()
+        row = json.loads((self.root / ".bigbang/burndown.jsonl").read_text().splitlines()[-1])
+        self.assertIn("names the served host hot.example.internal", row["why"]["ENG-101"])  # a fixture receipt is not live
+        self.write("receipts/ENG-101/journey.md", "Walked https://hot.example.internal: the screen said ok\n")
+        self.commit("receipt on the served host")
+        self.burndown()
+        row = json.loads((self.root / ".bigbang/burndown.jsonl").read_text().splitlines()[-1])
+        self.assertNotIn("ENG-101", row.get("why", {}))
+
     def test_live_needs_a_committed_receipt(self):
         self.git("rm", "-rq", "receipts")
         self.commit("drop the receipt")

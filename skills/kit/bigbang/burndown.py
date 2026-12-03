@@ -135,6 +135,20 @@ def receipt_files(ctx, sha, ticket):
     return sorted(filter(None, listed.stdout.splitlines())) if listed.returncode == 0 else []
 
 
+def serves(ctx, sha, files):
+    """True when `[receipts] served` is unset, or a committed text receipt names that host: a ticket reads live only
+    where the owner looks, not on fixtures (PC-4 and PC-5 were called live on fixtures while hot.agents failed the demo)."""
+    host = (ctx.rail.get("receipts") or {}).get("served") if isinstance(ctx.rail.get("receipts"), dict) else None
+    if not host:
+        return True
+    for path in files:
+        if path.endswith((".md", ".txt", ".json")):
+            shown = git(ctx.root, "show", f"{sha}:{path}")
+            if shown.returncode == 0 and host in shown.stdout:
+                return True
+    return False
+
+
 def compute(ctx, roadmap, sha):
     """({ticket: state}, {ticket: why}) for every step at base sha. Runs the tests in a detached worktree."""
     states, why, rail = {}, {}, ctx.rail
@@ -162,6 +176,8 @@ def compute(ctx, roadmap, sha):
             states[ticket], why[ticket] = "green", f"evidence `{check}` fails"
         elif required and not receipt_files(ctx, sha, ticket):
             states[ticket], why[ticket] = "green", f"no receipt in {folder}/{ticket}/"
+        elif required and not serves(ctx, sha, receipt_files(ctx, sha, ticket)):
+            states[ticket], why[ticket] = "green", f"no receipt in {folder}/{ticket}/ names the served host {rail['receipts']['served']}"
         elif step["fields"].get("limit"):
             states[ticket] = "blocked"
         else:
