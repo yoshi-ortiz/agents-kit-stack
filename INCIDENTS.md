@@ -262,6 +262,12 @@ Source: the whole LAB session transcript, the CEO and CTO transcripts, `.bigbang
 - Runbooks were write-once, so template fixes never reached the checkout.
 - Fixes: `burndown.py` prints `drift: n/m base commits … name no epic ticket`; `loop.py` stamps the runbooks it writes and updates unedited ones, and names how to adopt edited ones; the loop template gets epic rules (one result per ticket, spec freeze, gates first, run size); the babysitter puts a failing burndown ahead of every ticket.
 
+## 2026-11-27: Bigbang left the homelab-infra checkout to the agent
+
+- Symptom: `/bigbang darwin sillicon and sysadmin domain checks` could not run on `homelab-infra` because `PACK.md # Domains` lacked `darwin` and `sysadmin`, and `determdinistic tickets` missed table-formatted roadmaps.
+- Root cause: Bigbang covered app stacks (`astro`, `book`, `ios`) without host/ops check-only manifests (`darwin`, `sysadmin`), and stranded those manifests on `feat/darwin-sysadmin-domains` (`0acdd96`).
+- Repair: Ported `domains/darwin.toml`, `domains/sysadmin.toml`, and their `PACK.md` declarations onto trunk (`dev.behavioral`).
+
 ## 2026-11-27: Bigbang crashed in Antigravity and the agent reported it done
 
 ### Symptom

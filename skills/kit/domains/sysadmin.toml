@@ -1,0 +1,14 @@
+name = "sysadmin"
+kind = "code"
+summary = "Infrastructure as code run from a Taskfile: SSH to the hosts, mise tools, a tailnet"
+names = ["sysadmin", "homelab", "infrastructure", "iac"]
+requires = ["git", "task>=3", "mise"]
+
+[scaffold]
+check = """
+test -f Taskfile.yml || test -f Taskfile.yaml || { echo "no Taskfile.yml at the root"; exit 1; }
+task --list >/dev/null || { echo "task --list failed: the Taskfile does not parse"; exit 1; }
+command -v ssh >/dev/null 2>&1 || { echo "no ssh client"; exit 1; }
+command -v tailscale >/dev/null 2>&1 || { echo "no tailscale CLI on PATH"; exit 1; }
+echo "sysadmin: $(task --list | grep -c '^\\*') tasks, tailscale $(tailscale version 2>/dev/null | head -1)"
+"""

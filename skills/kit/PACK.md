@@ -214,6 +214,18 @@ Tags: apple, swift
 1. tuist/agent-skills: using-tuist-generated-projects, debug-generated-project, fix-flaky-tests
 2. mindrally/skills: swift, swiftui-development
 
+## darwin
+
+Tags: apple
+
+Manifest: domains/darwin.toml (an Apple silicon Mac host; no scaffold steps).
+
+## sysadmin
+
+Tags: code
+
+Manifest: domains/sysadmin.toml (Taskfile-driven infrastructure; no scaffold steps).
+
 ## iac
 
 Tags: cloud, ops

@@ -1,0 +1,15 @@
+name = "darwin"
+kind = "code"
+summary = "An Apple silicon Mac host: native arm64, the Xcode command line tools and a container runtime"
+names = ["darwin", "macos", "apple silicon", "mac"]
+requires = ["git", "python3>=3.11"]
+
+[scaffold]
+check = """
+test "$(uname -s)" = Darwin || { echo "not macOS: $(uname -s)"; exit 1; }
+test "$(uname -m)" = arm64 || { echo "not Apple silicon: $(uname -m)"; exit 1; }
+test "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 0 || { echo "running under Rosetta: use a native arm64 shell"; exit 1; }
+xcode-select -p >/dev/null 2>&1 || { echo "no Xcode command line tools: xcode-select --install"; exit 1; }
+command -v container >/dev/null 2>&1 || command -v podman >/dev/null 2>&1 || { echo "no container runtime: Apple container (macOS 26+) or podman"; exit 1; }
+echo "darwin $(sw_vers -productVersion) arm64, runtime: $(command -v container >/dev/null 2>&1 && echo container) $(command -v podman >/dev/null 2>&1 && echo podman)"
+"""
