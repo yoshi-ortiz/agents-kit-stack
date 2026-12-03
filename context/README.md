@@ -11,6 +11,7 @@ Specs, one file per topic. Read a file when its line applies.
 - [docs](../docs/README.md): authoritative industry docs on skills, cloned; third-party text only
 - [design](../design/README.md): the MERCH STORE concept and its image corpus; proposed
 - [behavioral ledger](behavioral-ledger.md): the owner's behavioural requests and what holds each
+- [quantum jump](quantum-jump.md): the working dementia cure, v0.0.5 spec: trigger, actor, handoff, success
 - [leading words](leading-words.csv): the words each context file front-loads, tested by
   `python3 skills/suite/determdinistic/context.py`; the root [determdinistic.py](../determdinistic.py) runs it with the
   roadmap, hygiene and prompt gates: `python3 determdinistic.py`

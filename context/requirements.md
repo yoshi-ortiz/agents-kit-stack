@@ -48,3 +48,9 @@ features, and its source). `D<n> · <date> · <area> · req: R<n>` holds a decis
 
 ## R12 · 2026-12-01
 > distinguish  between grounded instinct leading vs verbatim quoting.
+
+## R13 · 2026-12-03
+> the lab goal is to cure dementia by fixing context runbooks, behavior acts and agentic rail, checking out or clearing the rail from any risk: the working quantum jump dementia cure is v0.0.4; the working pc is a different delivery, delivery owned by the active ceo.
+
+## R14 · 2026-12-03
+> just stop with the context hallucinations. clear the working quantum jump dementia cure to v0.0.5-spec
