@@ -23,11 +23,27 @@ A session's wake, the owner, or a tank alert makes the LAB pipe the listing into
 | Verdict | When |
 | --- | --- |
 | `none` | no live session in the campus, no open ticket, any session working, or the last turn under 10 minutes ago |
-| `wait` | a session asks the owner; the plan is at or past 88% or has no reading from the last hour; the campus jumped within the hour |
+| `wait` | a session asks the owner; the plan has no reading from the last hour; the campus jumped within the hour |
 | `jump` | none of the above: the chain is stalled with a ticket open |
 
 Checked by `test_REF_22_a_stalled_chain_with_an_open_ticket_gets_the_jump` and
-`test_REF_22_a_due_jump_waits_for_the_owner_the_tank_and_the_hour`.
+`test_REF_22_a_due_jump_waits_for_the_owner_the_reading_and_the_hour`.
+
+## The careful tank never blocks the jump
+
+The jump replaces a stalled chain, so it starts no extra work: past the careful line `jump.py` still says `jump`, with
+the note "this one replacement CEO only: no new CTO or goldfish until the reset"
+(`test_REF_22_a_due_jump_waits_for_the_owner_the_reading_and_the_hour`). `--ordered` is the owner's own order: it skips
+the owner-ask wait and the idle minutes, never the hour, the unread plan or a working chain
+(`test_REF_27_an_owner_ordered_jump_skips_the_ask_and_the_idle_minutes_never_the_hour_or_the_reading`).
+
+`jump.allow_start(payload)` is what the tank gate asks past the careful line. It passes the jump's own `start_session`
+once: the prompt is `shot ROADMAP.md`, the cwd is a campus `jump.py --record` logged in the last ten minutes, the row is
+unused (`test_REF_27_the_jumps_own_start_passes_the_tank_gate_once_and_nothing_else_does`). A subagent, another prompt,
+another campus and a second start stay refused.
+
+- `unproven`: the tank gate's call to `allow_start`. The gate is the owner's safety hook, so its edit is the owner's;
+  until it lands the live gate refuses the jump's `start_session` at the careful line.
 
 ## Handoff
 

@@ -111,8 +111,9 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   owner, a tank alert), never on a timer. Pipe `list_sessions` into it with `--cwd <campus>` and `--open <open tickets from
   bigbang burndown>`. It prints `none`, `wait` or `jump`. On `jump` the LAB runs the printed `start_session` (fresh
   context, prompt `shot ROADMAP.md` and nothing else, no history pasted) under the owner's standing ask to keep the campus
-  running, then records it with `--record`. A jump waits while a session asks the owner, while the plan is at or past the
-  careful level or unread, and for an hour after the campus's last jump. The earlier sessions stay alive; sessions are
+  running, then records it with `--record`. A jump waits while a session asks the owner (unless the owner ordered it), while the plan is
+  unread, and for an hour after the campus's last jump; the careful tank never blocks it, and past the line it is the one
+  replacement CEO with no new CTO or goldfish until the reset. The earlier sessions stay alive; sessions are
   never archived. A role never jumps itself: a gate denial is not a jump trigger (the gate misfired on legitimate work
   four times on 2026-12-02 and never produced a cure). It counts only if the new CEO commits to base within the hour.
 - A shot is cooked in checkpoints, not at its end. Every QA delivery (about each 20 minutes, `[budget] checkpoint_minutes`,

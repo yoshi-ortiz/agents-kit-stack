@@ -869,13 +869,45 @@ class JumpTests(unittest.TestCase):
         self.assertEqual(self.decide(self.chain(), open_tickets=0)[0], "none")  # nothing open
         self.assertEqual(self.decide([s for s in self.chain() if s["cwd"] != self.CWD])[0], "none")  # no campus session
 
-    def test_REF_22_a_due_jump_waits_for_the_owner_the_tank_and_the_hour(self):
+    def test_REF_22_a_due_jump_waits_for_the_owner_the_reading_and_the_hour(self):
         self.assertEqual(self.decide(self.chain(state="needs_input"))[0], "wait")  # the owner is asked
-        self.assertEqual(self.decide(self.chain(), week=90)[0], "wait")  # careful level
+        verdict, why = self.decide(self.chain(), week=90)
+        self.assertEqual(verdict, "jump")  # the careful tank never blocks the one replacement CEO
+        self.assertIn("this one replacement CEO only", why)
         self.assertEqual(self.decide(self.chain(), age=7200)[0], "wait")  # no reading from the last hour
         recent = {"cwd": self.CWD, "ts": 1796252400 - 600}
         from datetime import datetime
         self.assertEqual(self.decide(self.chain(), jumps=[{**recent, "ts": datetime.fromisoformat(self.NOW).timestamp() - 600}])[0], "wait")
+
+    def test_REF_27_an_owner_ordered_jump_skips_the_ask_and_the_idle_minutes_never_the_hour_or_the_reading(self):
+        from datetime import datetime
+        asking = self.chain(state="needs_input")
+        self.assertEqual(self.decide(asking)[0], "wait")
+        jump = self.load()
+        now = datetime.fromisoformat(self.NOW)
+        tank = {"five": 4, "week": 90, "ts": now.timestamp() - 60}
+        go = lambda sessions, t=tank, jumps=(): jump.decide(sessions, self.CWD, 2, t, now, list(jumps), ordered=True)[0]
+        self.assertEqual(go(asking), "jump")
+        self.assertEqual(go(self.chain(last="2026-12-02T22:59:00+00:00")), "jump")  # one minute quiet
+        self.assertEqual(go(asking, t={**tank, "ts": now.timestamp() - 7200}), "wait")  # no reading
+        self.assertEqual(go(asking, jumps=[{"cwd": self.CWD, "ts": now.timestamp() - 600}]), "wait")  # the hour
+        self.assertEqual(go(self.chain(running=True)), "none")  # a working chain is never replaced
+
+    def test_REF_27_the_jumps_own_start_passes_the_tank_gate_once_and_nothing_else_does(self):
+        jump = self.load()
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp, "jumps.jsonl")
+            log.write_text(json.dumps({"ts": 1000, "cwd": self.CWD, "why": "x"}) + "\n")
+            start = lambda **kw: {"tool_name": "mcp__ccd_session__start_session",
+                                  "tool_input": {"cwd": self.CWD, "prompt": "shot ROADMAP.md", **kw}}
+            allow = lambda payload, now=1100: jump.allow_start(payload, log=log, now=now)
+            self.assertFalse(allow(start(prompt="shot ROADMAP.md and also fix X")))  # the prompt is the whole rail
+            self.assertFalse(allow(start(cwd="/other")))  # another campus
+            self.assertFalse(allow({**start(), "tool_name": "Agent"}))  # never a subagent
+            self.assertFalse(allow(start(), now=1000 + 601))  # the token expired
+            self.assertTrue(allow(start()))
+            self.assertFalse(allow(start()))  # one use
+            self.assertTrue(json.loads(log.read_text().splitlines()[0])["used"])
 
     def test_REF_22_the_cli_prints_one_line_records_the_jump_and_never_archives(self):
         import io, subprocess

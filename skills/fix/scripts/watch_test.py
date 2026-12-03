@@ -188,7 +188,7 @@ class JumpHygieneTests(unittest.TestCase):
         self.assertTrue(out[0].startswith("breach: CEO ceo-demo4"))
         self.assertIn("then detach_session on the new id and file it in its campus section", out[-1])
 
-    def test_REF_25_the_jump_and_the_tank_gate_wait_at_the_same_line(self):
+    def test_REF_25_the_jump_and_the_tank_gate_name_careful_at_the_same_line(self):
         import os
         import tankgate
         now = 1796275000.0
@@ -199,10 +199,11 @@ class JumpHygieneTests(unittest.TestCase):
                 os.environ["TANK_CAREFUL"] = careful
                 try:
                     self.assertEqual(tankgate.gate({}, now=now, err=io.StringIO()), gate_code)
-                    verdict = jump.decide([{**CEO4, "cwd": "/c", "state": "idle", "live": True, "lastActivityAt": "2026-12-03T01:00:00+00:00"}],
-                                          "/c", 2, {"five": 4, "week": 90, "ts": now - 60},
-                                          jump.when("2026-12-03T05:00:00+00:00"), [])[0]
-                    self.assertEqual(verdict, "wait" if gate_code else "jump", careful)
+                    verdict, why = jump.decide([{**CEO4, "cwd": "/c", "state": "idle", "live": True, "lastActivityAt": "2026-12-03T01:00:00+00:00"}],
+                                               "/c", 2, {"five": 4, "week": 90, "ts": now - 60},
+                                               jump.when("2026-12-03T05:00:00+00:00"), [])
+                    self.assertEqual(verdict, "jump", careful)  # the careful tank never blocks the replacement CEO
+                    self.assertEqual("one replacement CEO only" in why, bool(gate_code), careful)  # and it says so at the gate's own line
                 finally:
                     os.environ.pop("TANK_CAREFUL", None)
 
