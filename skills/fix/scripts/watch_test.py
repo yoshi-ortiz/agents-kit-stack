@@ -167,10 +167,18 @@ class JumpHygieneTests(unittest.TestCase):
                "lastActivityAt": "2026-12-03T05:00:00+00:00"}
         lines = jump.nesting_breaches([LAB, old, new], HOME)
         self.assertEqual(len(lines), 1)
-        self.assertIn("ceo-demo5 is top-level, not under the LAB lab-keeper-2", lines[0])
+        self.assertIn("ceo-demo5 is not nested under the LAB lab-keeper-2", lines[0])
         self.assertIn("never detach a CEO", lines[0])
         self.assertEqual(jump.nesting_breaches([LAB, old, {**new, "nestedUnder": "local_3da8"}], HOME), [])  # nested: right
         self.assertEqual(jump.nesting_breaches([LAB, CEO4], HOME), [])  # the 2026-12-03 ceo-demo4 under the LAB was never the mistake
+
+    def test_REF_25_the_lab_names_itself_because_the_listing_leaves_it_out(self):
+        # raw 2026-12-03 listing: the LAB that asks is absent, and a detached CEO row carries no startedBy and no nestedUnder
+        new = {"sessionId": "local_new", "name": "ceo-demo5", "title": "CEO: fresh rail", "cwd": HOME, "live": True,
+               "lastActivityAt": "2026-12-03T04:55:05.484Z"}
+        self.assertEqual(len(jump.nesting_breaches([new, CEO4], HOME, lab_id="local_d22f")), 1)  # no LAB listed at all
+        self.assertEqual(jump.nesting_breaches([{**new, "nestedUnder": "local_d22f"}, CEO4], HOME, lab_id="local_d22f"), [])
+        self.assertEqual(len(jump.nesting_breaches([{**new, "nestedUnder": "local_other"}], HOME, lab_id="local_d22f")), 1)  # under another LAB
 
     def test_REF_25_no_lab_or_no_ceo_is_no_breach_and_another_campus_is_not_read(self):
         ceo = {"sessionId": "local_new", "name": "c", "title": "CEO: x", "cwd": HOME, "live": True}
@@ -234,6 +242,47 @@ class JumpHygieneTests(unittest.TestCase):
         self.assertEqual(kinds_[0], "stranded")  # the CEO under the LAB is the right nesting: no breach line
 
 
+class VerifyTests(unittest.TestCase):
+    def test_REF_29_a_jump_counts_only_with_a_base_commit_inside_the_hour(self):
+        now = jump.when("2026-12-03T06:00:00+00:00")
+        t0 = now.timestamp() - 1800
+        log = [{"cwd": HOME, "ts": t0}, {"cwd": "/other", "ts": 1}]
+        self.assertEqual(jump.verify(HOME, log, now, [])[0], "waiting")  # 30 min left
+        kept = jump.verify(HOME, log, now, [t0 + 600])
+        self.assertEqual(kept[0], "kept")
+        self.assertIn("10 min after the jump", kept[1])
+        self.assertEqual(jump.verify(HOME, log, now, [t0 - 5])[0], "waiting")  # a commit before the jump is not the cure
+        late = jump.when("2026-12-03T07:00:00+00:00")
+        self.assertEqual(jump.verify(HOME, log, late, [])[0], "reverted")
+        self.assertEqual(jump.verify(HOME, log, late, [t0 + 4000])[0], "reverted")  # landed after the hour
+        self.assertEqual(jump.verify("/none", log, now, [])[0], "none")
+
+    def test_REF_29_verify_reads_the_campuss_own_git_on_its_own_base(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            git = lambda *a: subprocess.run(["git", "-C", d, *a], capture_output=True, text=True, check=True)
+            git("init", "-q", "-b", "dev")
+            Path(d, "guardrail.toml").write_text('base = "dev"\n')
+            Path(d, "f").write_text("x")
+            git("add", ".")
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "first")
+            after = jump.base_commits(d, 0)
+            self.assertEqual(len(after), 1)
+            self.assertEqual(jump.base_commits(d, after[0] + 100), [])  # nothing since
+            self.assertIsNone(jump.base_commits(d + "/missing", 0))
+
+    def test_REF_29_the_cli_says_git_cannot_read_instead_of_a_verdict_and_exits_one_only_on_reverted(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d, "j.jsonl")
+            log.write_text(json.dumps({"cwd": d, "ts": 1000.0}) + "\n")
+            out = []
+            self.assertEqual(jump.main(["--cwd", d, "--verify", "--now", "2026-12-03T06:00:00+00:00", "--log", str(log)], out=out.append), 0)
+            self.assertEqual(out, ["waiting: git cannot read the campus base"])  # unknown is never a pass or a fail
+            out = []
+            self.assertEqual(jump.main(["--cwd", HOME, "--verify", "--log", "/nope"], out=out.append), 0)
+            self.assertTrue(out[0].startswith("none:"))
+
+
 class ReplayTests(unittest.TestCase):
     def manifest(self, d, rows, positives, negatives):
         Path(d, "t.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
@@ -256,6 +305,30 @@ class ReplayTests(unittest.TestCase):
             m = self.manifest(d, [claude("user", "calm request here")], [{"expect": [], "known_miss": [["frustration", 1]], "known_miss_why": "x"}], [])
             verdict, lines = watch_replay.replay(m)
         self.assertTrue(any(l.startswith("known miss") and "still missed" in l for l in lines))
+
+
+class ScenarioTests(unittest.TestCase):
+    FIXTURE = Path(__file__).resolve().parents[3] / "rail/evals/cooking/fixtures/quantum-jump-scenarios.json"
+
+    def test_REF_29_the_raw_scenarios_replay_kept_and_a_wrong_expectation_reverts(self):
+        import copy
+        import jump_replay
+        data = json.loads(self.FIXTURE.read_text())
+        verdict, lines = jump_replay.replay(data)
+        self.assertEqual(verdict, "kept", lines)
+        self.assertGreaterEqual(len(data["scenarios"]), 8)
+        wrong = copy.deepcopy(data)
+        wrong["scenarios"][0]["expect"] = ["wait"]
+        self.assertEqual(jump_replay.replay(wrong)[0], "reverted")
+        wrong = copy.deepcopy(data)
+        wrong["verify"][1]["expect"] = "reverted"
+        self.assertEqual(jump_replay.replay(wrong)[0], "reverted")
+
+    def test_REF_29_the_scenarios_hold_the_two_real_failures_as_named_cases(self):
+        import jump_replay
+        names = " ".join(s["name"] for s in json.loads(self.FIXTURE.read_text())["scenarios"])
+        self.assertIn("asks the owner for 161 minutes", names)  # the stall that waited on the owner
+        self.assertIn("detached, its CTOs reporting nowhere", names)  # the jump that broke the nesting
 
 
 if __name__ == "__main__":

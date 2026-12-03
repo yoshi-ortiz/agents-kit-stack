@@ -1,0 +1,468 @@
+{
+ "note": "Raw rows from the 2026-12-02 and 2026-12-03 list_sessions output, trimmed to the fields jump.py reads. `expect` is the first word of each printed line, in order.",
+ "scenarios": [
+  {
+   "name": "2026-12-02 22:50 the homelab stall: the first manual jump",
+   "sessions": [
+    {
+     "sessionId": "local_5bfc501a",
+     "name": "ceo-demo3",
+     "title": "CEO: homelab demo path (fresh shot)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-02T22:21:34.332Z"
+    },
+    {
+     "sessionId": "local_056a88d5",
+     "name": "cto-pc7-pc3",
+     "title": "CTO: PC-7 then PC-3 (homelab)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-02T22:18:16.911Z",
+     "nestedUnder": "local_5bfc501a"
+    }
+   ],
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "open": 3,
+   "now": "2026-12-02T22:50:00+00:00",
+   "tank": {
+    "five": 12,
+    "week": 80,
+    "ts": 1796251740.0
+   },
+   "jumps": [],
+   "expect": [
+    "stranded",
+    "jump"
+   ]
+  },
+  {
+   "name": "the same stall one hour after a jump waits",
+   "sessions": [
+    {
+     "sessionId": "local_5bfc501a",
+     "name": "ceo-demo3",
+     "title": "CEO: homelab demo path (fresh shot)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-02T22:21:34.332Z"
+    },
+    {
+     "sessionId": "local_056a88d5",
+     "name": "cto-pc7-pc3",
+     "title": "CTO: PC-7 then PC-3 (homelab)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-02T22:18:16.911Z",
+     "nestedUnder": "local_5bfc501a"
+    }
+   ],
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "open": 3,
+   "now": "2026-12-02T22:50:00+00:00",
+   "tank": {
+    "five": 12,
+    "week": 80,
+    "ts": 1796251740.0
+   },
+   "jumps": [
+    {
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "ts": 1796251200.0
+    }
+   ],
+   "expect": [
+    "stranded",
+    "wait"
+   ]
+  },
+  {
+   "name": "a working chain is never replaced",
+   "sessions": [
+    {
+     "sessionId": "local_5bfc501a",
+     "name": "ceo-demo3",
+     "title": "CEO: homelab demo path (fresh shot)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "working",
+     "isRunning": true,
+     "live": true,
+     "lastActivityAt": "2026-12-02T22:21:34.332Z"
+    },
+    {
+     "sessionId": "local_056a88d5",
+     "name": "cto-pc7-pc3",
+     "title": "CTO: PC-7 then PC-3 (homelab)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-02T22:18:16.911Z",
+     "nestedUnder": "local_5bfc501a"
+    }
+   ],
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "open": 3,
+   "now": "2026-12-02T22:50:00+00:00",
+   "tank": {
+    "five": 12,
+    "week": 80,
+    "ts": 1796251740.0
+   },
+   "jumps": [],
+   "expect": [
+    "stranded",
+    "none"
+   ]
+  },
+  {
+   "name": "an unread tank waits",
+   "sessions": [
+    {
+     "sessionId": "local_5bfc501a",
+     "name": "ceo-demo3",
+     "title": "CEO: homelab demo path (fresh shot)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-02T22:21:34.332Z"
+    },
+    {
+     "sessionId": "local_056a88d5",
+     "name": "cto-pc7-pc3",
+     "title": "CTO: PC-7 then PC-3 (homelab)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-02T22:18:16.911Z",
+     "nestedUnder": "local_5bfc501a"
+    }
+   ],
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "open": 3,
+   "now": "2026-12-02T22:50:00+00:00",
+   "tank": {
+    "five": 12,
+    "week": 80,
+    "ts": 1796244600.0
+   },
+   "jumps": [],
+   "expect": [
+    "stranded",
+    "wait"
+   ]
+  },
+  {
+   "name": "2026-12-03 04:22 ceo-demo4 asks the owner for 161 minutes, week 90: waits",
+   "sessions": [
+    {
+     "sessionId": "local_64e605c6",
+     "name": "ceo-demo4",
+     "title": "CEO: homelab demo path (quantum jump, PC-4 on)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "needs_input",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T02:04:25.167Z",
+     "nestedUnder": "local_3da816ed"
+    },
+    {
+     "sessionId": "local_3da816ed",
+     "name": "lab-keeper-2",
+     "title": "LAB: keep homelab running (fresh)",
+     "cwd": "/Users/bebote-pro/Development/cyber-skills",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T01:48:10.451Z"
+    },
+    {
+     "sessionId": "local_69263c68",
+     "name": "pc1-picker",
+     "title": "PC-1: selectable model in Chat (hot.agents)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra/.claude/worktrees/lucid-liskov-a77c14",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T01:47:39.235Z",
+     "nestedUnder": "local_64e605c6"
+    },
+    {
+     "sessionId": "local_feb5469a",
+     "name": "cto-pc4b",
+     "title": "CTO: PC-4 Audited UX (resume)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T00:40:07.910Z",
+     "nestedUnder": "local_64e605c6"
+    }
+   ],
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "open": 3,
+   "now": "2026-12-03T04:22:18+00:00",
+   "tank": {
+    "five": 4,
+    "week": 90,
+    "ts": 1796271678.0
+   },
+   "jumps": [],
+   "expect": [
+    "stranded",
+    "wait"
+   ]
+  },
+  {
+   "name": "the same listing ordered by the owner jumps past the careful tank",
+   "sessions": [
+    {
+     "sessionId": "local_64e605c6",
+     "name": "ceo-demo4",
+     "title": "CEO: homelab demo path (quantum jump, PC-4 on)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "needs_input",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T02:04:25.167Z",
+     "nestedUnder": "local_3da816ed"
+    },
+    {
+     "sessionId": "local_3da816ed",
+     "name": "lab-keeper-2",
+     "title": "LAB: keep homelab running (fresh)",
+     "cwd": "/Users/bebote-pro/Development/cyber-skills",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T01:48:10.451Z"
+    },
+    {
+     "sessionId": "local_69263c68",
+     "name": "pc1-picker",
+     "title": "PC-1: selectable model in Chat (hot.agents)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra/.claude/worktrees/lucid-liskov-a77c14",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T01:47:39.235Z",
+     "nestedUnder": "local_64e605c6"
+    },
+    {
+     "sessionId": "local_feb5469a",
+     "name": "cto-pc4b",
+     "title": "CTO: PC-4 Audited UX (resume)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T00:40:07.910Z",
+     "nestedUnder": "local_64e605c6"
+    }
+   ],
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "open": 3,
+   "now": "2026-12-03T04:22:18+00:00",
+   "tank": {
+    "five": 4,
+    "week": 90,
+    "ts": 1796271678.0
+   },
+   "jumps": [],
+   "ordered": true,
+   "expect": [
+    "stranded",
+    "jump"
+   ]
+  },
+  {
+   "name": "2026-12-03 05:11 ceo-demo5 detached, its CTOs reporting nowhere: breach, roster, wait",
+   "sessions": [
+    {
+     "sessionId": "local_b0342da1",
+     "name": "ceo-demo5",
+     "title": "CEO: homelab demo path (quantum jump, fresh rail)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T04:55:05.484Z"
+    },
+    {
+     "sessionId": "local_64e605c6",
+     "name": "ceo-demo4",
+     "title": "CEO: homelab demo path (quantum jump, PC-4 on)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "needs_input",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T02:04:25.167Z",
+     "nestedUnder": "local_3da816ed"
+    },
+    {
+     "sessionId": "local_feb5469a",
+     "name": "cto-pc4b",
+     "title": "CTO: PC-4 Audited UX (resume)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "needs_input",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T04:55:04.690Z",
+     "nestedUnder": "local_64e605c6"
+    },
+    {
+     "sessionId": "local_69263c68",
+     "name": "pc1-picker",
+     "title": "PC-1: selectable model in Chat (hot.agents)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra/.claude/worktrees/lucid-liskov-a77c14",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T01:47:39.235Z",
+     "nestedUnder": "local_64e605c6"
+    }
+   ],
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "open": 3,
+   "now": "2026-12-03T05:11:24+00:00",
+   "tank": {
+    "five": 13,
+    "week": 91,
+    "ts": 1796274624.0
+   },
+   "jumps": [
+    {
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "ts": 1796273386.0
+    }
+   ],
+   "lab": "local_d22f01ec",
+   "expect": [
+    "breach",
+    "stranded",
+    "wait"
+   ]
+  },
+  {
+   "name": "the same CEO nested under the LAB is no breach",
+   "sessions": [
+    {
+     "sessionId": "local_b0342da1",
+     "name": "ceo-demo5",
+     "title": "CEO: homelab demo path (quantum jump, fresh rail)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T04:55:05.484Z",
+     "nestedUnder": "local_d22f01ec"
+    },
+    {
+     "sessionId": "local_64e605c6",
+     "name": "ceo-demo4",
+     "title": "CEO: homelab demo path (quantum jump, PC-4 on)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "needs_input",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T02:04:25.167Z",
+     "nestedUnder": "local_3da816ed"
+    },
+    {
+     "sessionId": "local_feb5469a",
+     "name": "cto-pc4b",
+     "title": "CTO: PC-4 Audited UX (resume)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "state": "needs_input",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T04:55:04.690Z",
+     "nestedUnder": "local_64e605c6"
+    },
+    {
+     "sessionId": "local_69263c68",
+     "name": "pc1-picker",
+     "title": "PC-1: selectable model in Chat (hot.agents)",
+     "cwd": "/Users/bebote-pro/Development/homelab-infra/.claude/worktrees/lucid-liskov-a77c14",
+     "state": "idle",
+     "isRunning": false,
+     "live": true,
+     "lastActivityAt": "2026-12-03T01:47:39.235Z",
+     "nestedUnder": "local_64e605c6"
+    }
+   ],
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "open": 3,
+   "now": "2026-12-03T05:11:24+00:00",
+   "tank": {
+    "five": 13,
+    "week": 91,
+    "ts": 1796274624.0
+   },
+   "jumps": [
+    {
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "ts": 1796273386.0
+    }
+   ],
+   "lab": "local_d22f01ec",
+   "expect": [
+    "stranded",
+    "wait"
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "name": "2026-12-03 05:11, 21 min after the jump, no commit on dev yet",
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "now": "2026-12-03T05:11:24+00:00",
+   "jumps": [
+    {
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "ts": 1796273386.0
+    }
+   ],
+   "commits": [],
+   "expect": "waiting"
+  },
+  {
+   "name": "a commit 30 min after the jump keeps it",
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "now": "2026-12-03T05:30:00+00:00",
+   "jumps": [
+    {
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "ts": 1796273386.0
+    }
+   ],
+   "commits": [
+    1796275186.0
+   ],
+   "expect": "kept"
+  },
+  {
+   "name": "an hour with no commit reverts it",
+   "cwd": "/Users/bebote-pro/Development/homelab-infra",
+   "now": "2026-12-03T06:00:00+00:00",
+   "jumps": [
+    {
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "ts": 1796273386.0
+    }
+   ],
+   "commits": [],
+   "expect": "reverted"
+  }
+ ]
+}

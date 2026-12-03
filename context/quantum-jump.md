@@ -61,6 +61,40 @@ The jump counts only when the new CEO commits to base within one hour. Measured 
 of 2026-12-02 (stalled 22:21 UTC, jump 22:50, first dev commit afterwards): the record is
 [2026-12-03-quantum-jump](../rail/evals/cooking/2026-12-03-quantum-jump.md).
 
+`jump.py --cwd <campus> --verify` is the check: it reads the campus's own git on its own base (`guardrail.toml` `base`) and
+prints `kept` (a commit within the hour of the last logged jump), `waiting` (the window is open) or `reverted` (it closed
+with none; exit 1). When git cannot be read it prints `waiting: git cannot read the campus base`, never a verdict. Checked
+by `test_REF_29_a_jump_counts_only_with_a_base_commit_inside_the_hour`,
+`test_REF_29_verify_reads_the_campuss_own_git_on_its_own_base` and
+`test_REF_29_the_cli_says_git_cannot_read_instead_of_a_verdict_and_exits_one_only_on_reverted`.
+
+## Invariants and failure modes
+
+After a jump, in this order, each must hold. A third party can read each: the listing, the jump log and the campus git.
+
+1. One working CEO per campus chain, and it is nested under the LAB that started it (`--lab <id>`: the listing leaves the
+   asking LAB out, so the LAB names itself).
+2. Every live CTO and goldfish of the replaced CEO is named in the `stranded:` roster and told once to report to the new CEO.
+3. The careful tank refused nothing: the one replacement CEO started.
+4. A commit on base lands within the hour (`--verify`).
+
+| Step | Failure seen | Detected by | Prevented by |
+| --- | --- | --- | --- |
+| decide | waited 161 min on a session asking the owner (2026-12-03) | replay scenario "asks the owner for 161 minutes" | `--ordered`; how long to wait on the owner is the owner's choice, `unproven` |
+| decide | the tank gate refused the jump's `start_session` (2026-12-03) | replay "ordered … jumps past the careful tank" | `allow_start` (REF-27) |
+| decide | an unread plan reading | replay "an unread tank waits" | `wait` until `get_usage` is read |
+| start | the CEO detached after its start, CTOs reporting nowhere (2026-12-03) | replay "detached, its CTOs reporting nowhere"; `nesting_breaches` | the jump line says never detach (REF-25) |
+| start | a CEO started outside the campus folder | none yet | the printed line carries the campus `cwd`; `unproven` |
+| handoff | CTOs left under the replaced CEO, then two conflicting reporting messages | `stranded:` roster | one message to report to the new CEO's id, never the LAB (REF-28); the roster is checked, the sending is not |
+| after | the CEO idle with tickets open and no commit | `--verify` `waiting` then `reverted` | none: the check names it for the LAB |
+| gate | the token reused, another prompt, another campus | `test_REF_27_the_jumps_own_start_passes_the_tank_gate_once_and_nothing_else_does` | `allow_start` |
+
+The replay: `jump_replay.py` over `rail/evals/cooking/fixtures/quantum-jump-scenarios.json` (raw rows from the two real
+days, plus `--verify` cases), checked by `test_REF_29_the_raw_scenarios_replay_kept_and_a_wrong_expectation_reverts` and
+`test_REF_29_the_scenarios_hold_the_two_real_failures_as_named_cases`. Run: `kept`, eight scenarios and three verifies.
+Observed rehoming: a message to report to a new CEO reached the CTO and was read; a peer message did not lift the owner's
+interrupt (cto-pc4b stayed paused), so rehoming routes reports and never grants authority.
+
 ## Any agent
 
 The cure reads one transcript adapter per agent, listed in `watch.py` (`ADAPTERS`) against kit PACK's six: claude-code,
@@ -143,7 +177,7 @@ agent, `muse` and `groq`.
 ## What is not here
 
 - `unproven`: the LAB taking the jump by itself on an event with no owner prompt; it has run by hand only.
-- `unproven`: the one-hour success window as a check; no script reads the commit time yet.
+- `unproven`: the one-hour window across a second campus; `--verify` has run on homelab-infra only.
 - Not a gate: `drift_gate.py` measures derail for `fix pits` and denies nothing on Claude; it denied legitimate work four
   times on 2026-12-02 and never produced a cure. `jump.py` denies nothing either.
 - Install health is `python3 skills/kit/packages.py`; this spec does not repeat it.
