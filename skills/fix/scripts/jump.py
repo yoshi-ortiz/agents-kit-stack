@@ -8,6 +8,7 @@
   jump: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`, then detach_session
                 the new id and file it in its campus section   exit 1
   breach: <CEO> sits under <session>, not its campus   printed first, once per CEO nested under a session of another folder
+  stranded: N live session(s) under the replaced CEO(s): …   the CTOs and goldfish to hand to the new CEO, by message
 The chain is every live session in CAMPUS. It is stalled when none of them is working and the newest turn ended
 `--idle` minutes ago (default 10). `--open` is the open-ticket count the LAB reads from `bigbang burndown`. The fresh
 CEO gets that one prompt and nothing else; the earlier sessions are left alive, never archived. `--record` appends the
@@ -103,6 +104,22 @@ def nesting_breaches(sessions):
     return lines
 
 
+def stranded(sessions, cwd):
+    """One line naming the live sessions nested under the campus's CEOs: they keep their work and their reports, and
+    they report to the replaced CEO unless the jump hands them to the new one. Empty when none."""
+    live = {s["sessionId"]: s for s in sessions if s.get("sessionId") and s.get("live", True) and not s.get("isArchived")}
+    roots = [s["sessionId"] for s in live.values() if s.get("cwd") == cwd and str(s.get("title", "")).upper().startswith("CEO")]
+    found, frontier = [], roots
+    while frontier:
+        frontier = [c["sessionId"] for c in live.values() if c.get("nestedUnder") in frontier and c["sessionId"] not in found]
+        found += frontier
+    if not found:
+        return ""
+    names = ", ".join(f"{live[i].get('name') or i} ({live[i].get('state', '?')})" for i in found)
+    return (f"stranded: {len(found)} live session(s) under the replaced CEO(s): {names}. After the start, send each ONE message "
+            "to report to the new CEO's session id, never to the LAB, and send the new CEO this roster")
+
+
 def read_jsonl(path):
     try:
         return [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip()]
@@ -134,6 +151,9 @@ def main(argv, stdin=sys.stdin, out=print):
     sessions = json.loads(raw) if raw.strip() else []
     for line in nesting_breaches(sessions):
         out(line)
+    roster = stranded(sessions, opts["--cwd"])
+    if roster:
+        out(roster)
     verdict, why = decide(sessions, opts["--cwd"], int(opts["--open"]), tank, now,
                           read_jsonl(opts["--log"]), int(opts["--idle"]), flags["--ordered"])
     if verdict != "jump":

@@ -208,6 +208,29 @@ class JumpHygieneTests(unittest.TestCase):
                     os.environ.pop("TANK_CAREFUL", None)
 
 
+    def test_REF_28_a_jump_names_the_sessions_stranded_under_the_replaced_ceo(self):
+        # the 2026-12-03 chain: cto-pc4b and its goldfish sat under ceo-demo4; the new CEO never heard of them
+        cto = {"sessionId": "local_c1", "name": "cto-pc4b", "title": "CTO: PC-4 Audited UX (resume)", "cwd": HOME, "nestedUnder": "local_64e6", "state": "idle", "live": True}
+        fish = {"sessionId": "local_g1", "name": "pc4-header-fix", "title": "PC-4 goldfish", "cwd": HOME, "nestedUnder": "local_c1", "state": "idle", "live": True}
+        gone = {"sessionId": "local_x", "name": "old", "title": "CTO: old", "cwd": HOME, "nestedUnder": "local_64e6", "state": "idle", "live": False}
+        line = jump.stranded([LAB, CEO4, cto, fish, gone], HOME)
+        self.assertIn("2 live session(s)", line)
+        self.assertIn("cto-pc4b (idle), pc4-header-fix (idle)", line)
+        self.assertNotIn("old", line)
+        self.assertIn("never to the LAB", line)
+        self.assertEqual(jump.stranded([LAB, CEO4], HOME), "")  # nothing under it: nothing stranded
+        self.assertEqual(jump.stranded([LAB, CEO4, cto], "/elsewhere"), "")  # another campus
+
+    def test_REF_28_the_cli_prints_the_roster_after_the_breach_and_before_the_verdict(self):
+        cto = {"sessionId": "local_c1", "name": "cto-pc4b", "title": "CTO: PC-4", "cwd": HOME, "nestedUnder": "local_64e6", "state": "idle", "live": True,
+               "lastActivityAt": "2026-12-03T01:00:00+00:00"}
+        out = []
+        jump.main(["--cwd", HOME, "--open", "2", "--now", "2026-12-03T05:00:00+00:00", "--tank", "/nope", "--log", "/nope"],
+                  stdin=io.StringIO(json.dumps([LAB, CEO4, cto])), out=out.append)
+        kinds_ = [l.split(":")[0] for l in out]
+        self.assertEqual(kinds_[:2], ["breach", "stranded"])
+
+
 class ReplayTests(unittest.TestCase):
     def manifest(self, d, rows, positives, negatives):
         Path(d, "t.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
