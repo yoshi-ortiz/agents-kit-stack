@@ -740,6 +740,18 @@ class PitsTests(unittest.TestCase):
             self.assertIn("tank alert: 5-hour 80%", read(80, 81)[1])  # 5h re-armed under 80
             self.assertEqual(len(Path(tmp, "alerts.log").read_text().splitlines()), 4)
 
+    def test_REF_31_every_test_a_contract_or_the_jump_spec_names_exists(self):
+        sys.path.insert(0, str(CLI.parent))
+        import contracts, re
+        src = "".join(p.read_text() for p in ROOT.rglob("*_test.py"))
+        named = [(c.name, n) for c in contracts.CONTRACTS for n in re.findall(r"`(test_[A-Za-z0-9_]+)`", c.check)]
+        named += [("context/quantum-jump.md", n) for n in re.findall(r"`(test_[A-Za-z0-9_]+)`", (ROOT.parent / "context/quantum-jump.md").read_text())]
+        self.assertGreater(len(named), 40)
+        self.assertEqual([x for x in named if f"def {x[1]}(" not in src], [])  # a renamed or never-written test fails here
+        rows = contracts.table()
+        for name in ("A jump hands over its children", "The jump survives the tank", "Nesting is the hierarchy", "One tank line"):
+            self.assertIn(name, rows)  # a row that an insert silently dropped fails here
+
     def test_REF_26_every_reading_is_logged_and_the_status_line_is_the_same_at_every_level(self):
         import io
         import os

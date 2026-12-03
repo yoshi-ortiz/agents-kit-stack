@@ -242,6 +242,32 @@ class JumpHygieneTests(unittest.TestCase):
         self.assertEqual(kinds_[0], "stranded")  # the CEO under the LAB is the right nesting: no breach line
 
 
+    def test_REF_30_the_handoff_is_one_message_per_stranded_session_with_the_new_ceos_id(self):
+        cto = {"sessionId": "local_c1", "name": "cto-pc4b", "title": "CTO: PC-4", "cwd": HOME, "nestedUnder": "local_64e6", "live": True}
+        fish = {"sessionId": "local_g1", "name": "pc4-header-fix", "title": "PC-4 goldfish", "cwd": HOME, "nestedUnder": "local_c1", "live": True}
+        gone = {"sessionId": "local_x", "name": "old", "title": "CTO: old", "cwd": HOME, "nestedUnder": "local_64e6", "live": False}
+        new = {"sessionId": "local_new", "name": "ceo-demo5", "title": "CEO: fresh rail", "cwd": HOME, "live": True}
+        newkid = {"sessionId": "local_nk", "name": "new-cto", "title": "CTO: new", "cwd": HOME, "nestedUnder": "local_new", "live": True}
+        sent = jump.handoff([LAB, CEO4, cto, fish, gone, new, newkid], HOME, "local_new")
+        self.assertEqual([(i, n) for i, n, _ in sent], [("local_c1", "cto-pc4b"), ("local_g1", "pc4-header-fix")])  # not the gone, not the new chain
+        text = sent[0][2]
+        self.assertIn("Report to local_new (ceo-demo5)", text)
+        self.assertIn("not to the CEO that started you and not to the LAB", text)
+        self.assertIn("does not lift an owner's stop", text)
+        self.assertEqual(jump.handoff([LAB, new], HOME, "local_new"), [])
+
+    def test_REF_30_the_cli_prints_each_handoff_line_and_says_when_nothing_is_stranded(self):
+        cto = {"sessionId": "local_c1", "name": "cto-pc4b", "title": "CTO: PC-4", "cwd": HOME, "nestedUnder": "local_64e6", "live": True}
+        new = {"sessionId": "local_new", "name": "ceo-demo5", "title": "CEO: fresh rail", "cwd": HOME, "live": True}
+        out = []
+        self.assertEqual(jump.main(["--cwd", HOME, "--handoff", "local_new"], stdin=io.StringIO(json.dumps([LAB, CEO4, cto, new])), out=out.append), 0)
+        self.assertEqual(len(out), 1)
+        self.assertTrue(out[0].startswith("handoff: send_message local_c1 (cto-pc4b): Report to local_new"))
+        out = []
+        jump.main(["--cwd", HOME, "--handoff", "local_new"], stdin=io.StringIO(json.dumps([LAB, new])), out=out.append)
+        self.assertEqual(out, ["handoff: nothing stranded under a replaced CEO"])
+
+
 class VerifyTests(unittest.TestCase):
     def test_REF_29_a_jump_counts_only_with_a_base_commit_inside_the_hour(self):
         now = jump.when("2026-12-03T06:00:00+00:00")

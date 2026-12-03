@@ -10,6 +10,25 @@ Nothing here is a claim about a campus's tickets: those belong to its CEO. The b
 A **quantum jump cure** abandons a drifting or stalled chain and starts one fresh CEO on `shot ROADMAP.md`, nothing else.
 The earlier sessions stay alive and are never archived. The words are in the [glossary](../GLOSSARY.md).
 
+### The cure, defined
+
+Dementia is polluted context, so the cure carries state and never threads.
+
+1. **Carried:** only durable state: the campus's git and files (`ROADMAP.md`, `guardrail.toml`, the notes), the receipts and the
+   ledger. The fresh CEO re-derives the end state from `shot ROADMAP.md`. No transcript, summary or history is pasted.
+2. **Not carried:** a session's context. A thread is never transferred, because a transcript cannot be moved and pasting
+   it back is the pollution. The earlier sessions stay alive, hold their own context and are never archived.
+3. **Reporting is an id in a message, never a sidebar row.** Dragging a row changes the display only, so it moves no
+   report (owner, 2026-12-03). Each live CTO and goldfish of the replaced CEO gets one `jump.py --handoff <new CEO id>`
+   message to report to the new CEO by id (`test_REF_30_the_handoff_is_one_message_per_stranded_session_with_the_new_ceos_id`,
+   `test_REF_30_the_cli_prints_each_handoff_line_and_says_when_nothing_is_stranded`). The message routes reports and
+   grants no authority: an owner's stop stays the owner's. Observed on the raw transcript of `cto-pc4b`: read, acknowledged,
+   not obeyed past the stop.
+4. **Nesting is the LAB's wake channel.** The LAB starts the CEO and never detaches it, because a detached CEO no longer
+   wakes the LAB when its turns end. The fresh CEO starts its own CTOs, which nest under it by themselves; the old chain's
+   rows stay under the old CEO and need no move.
+5. **The cure is kept** only when the fresh CEO commits to base within the hour (`--verify`).
+
 ## Who acts
 
 - The LAB decides and runs it. A role never jumps itself, and a gate denial is not a trigger.
@@ -74,7 +93,7 @@ After a jump, in this order, each must hold. A third party can read each: the li
 
 1. One working CEO per campus chain, and it is nested under the LAB that started it (`--lab <id>`: the listing leaves the
    asking LAB out, so the LAB names itself).
-2. Every live CTO and goldfish of the replaced CEO is named in the `stranded:` roster and told once to report to the new CEO.
+2. Every live CTO and goldfish of the replaced CEO is named in the `stranded:` roster and gets one `--handoff` message to report to the new CEO's id (reporting follows the id, not the row).
 3. The careful tank refused nothing: the one replacement CEO started.
 4. A commit on base lands within the hour (`--verify`).
 
@@ -85,7 +104,7 @@ After a jump, in this order, each must hold. A third party can read each: the li
 | decide | an unread plan reading | replay "an unread tank waits" | `wait` until `get_usage` is read |
 | start | the CEO detached after its start, CTOs reporting nowhere (2026-12-03) | replay "detached, its CTOs reporting nowhere"; `nesting_breaches` | the jump line says never detach (REF-25) |
 | start | a CEO started outside the campus folder | none yet | the printed line carries the campus `cwd`; `unproven` |
-| handoff | CTOs left under the replaced CEO, then two conflicting reporting messages | `stranded:` roster | one message to report to the new CEO's id, never the LAB (REF-28); the roster is checked, the sending is not |
+| handoff | CTOs left under the replaced CEO, then two conflicting reporting messages, and a drag believed to move reports | `stranded:` roster | `jump.py --handoff <id>` prints the one message, with the new CEO's id (REF-28, REF-30); the roster and the text are checked, the sending and its read-back are not |
 | after | the CEO idle with tickets open and no commit | `--verify` `waiting` then `reverted` | none: the check names it for the LAB |
 | gate | the token reused, another prompt, another campus | `test_REF_27_the_jumps_own_start_passes_the_tank_gate_once_and_nothing_else_does` | `allow_start` |
 

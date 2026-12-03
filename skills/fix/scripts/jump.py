@@ -15,6 +15,7 @@ CEO gets that one prompt and nothing else; the earlier sessions are left alive, 
 jump to the log (default ~/.claude/jumps.jsonl), which is also what enforces one jump per campus per hour and is the
 one-use token `allow_start` checks. `--ordered` is the owner's own order: it skips the idle minutes and the owner-ask wait.
 `--lab ID` is the LAB's own session id (the listing leaves it out), so a detached or misplaced newest CEO is exact.
+`--handoff NEW_CEO_ID` prints the one message each stranded session gets, to report to the new CEO by id.
 `--verify` reads the campus's own git and prints `kept`, `waiting` or `reverted` for its last jump: a commit on base within an
 hour of it. `--agent NAME --transcript FILE` then prints the watch (watch.py): dementia, pushback, sabotage, frustration and
 patronizing findings with the quoted line, after the verdict and never changing it.
@@ -157,7 +158,27 @@ def stranded(sessions, cwd):
         return ""
     names = ", ".join(f"{live[i].get('name') or i} ({live[i].get('state', '?')})" for i in found)
     return (f"stranded: {len(found)} live session(s) under the replaced CEO(s): {names}. After the start, send each ONE message "
-            "to report to the new CEO's session id, never to the LAB, and send the new CEO this roster")
+            "to report to the new CEO's session id, never to the LAB: run `jump.py --cwd <campus> --handoff <new CEO id>` and send each line once")
+
+
+def handoff(sessions, cwd, new_id):
+    """[(session id, name, message)]: the one message each live session under the replaced CEOs gets, so its reports go to
+    the new CEO by id. Reporting is a session id in a message, never a sidebar row, so no drag can move it."""
+    live = {s["sessionId"]: s for s in sessions if s.get("sessionId") and s.get("live", True) and not s.get("isArchived")}
+    mine, frontier = {new_id}, [new_id]
+    while frontier:  # the new CEO's own children are already its own
+        frontier = [i for i, c in live.items() if c.get("nestedUnder") in frontier and i not in mine]
+        mine.update(frontier)
+    roots = [i for i, s in live.items() if i not in mine and s.get("cwd") == cwd and str(s.get("title", "")).upper().startswith("CEO")]
+    found, frontier = [], roots
+    while frontier:
+        frontier = [i for i, c in live.items() if c.get("nestedUnder") in frontier and i not in found and i not in mine]
+        found += frontier
+    new = live.get(new_id, {}).get("name") or new_id
+    text = (f"Report to {new_id} ({new}), the new CEO, from now on: send every delivery (sha, tool number, receipt path) to that "
+            "session id, not to the CEO that started you and not to the LAB. Your task is unchanged. This message does not lift an "
+            "owner's stop or interrupt: if one is open, wait for the owner.")
+    return [(i, live[i].get("name") or i, text) for i in found]
 
 
 def read_jsonl(path):
@@ -185,7 +206,7 @@ def report(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=Fal
 
 
 def main(argv, stdin=sys.stdin, out=print):
-    opts = {"--agent": "", "--transcript": "", "--lab": "", "--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
+    opts = {"--agent": "", "--transcript": "", "--lab": "", "--handoff": "", "--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
     flags = {"--record": False, "--ordered": False, "--verify": False}
     i = 0
     while i < len(argv):
@@ -195,10 +216,18 @@ def main(argv, stdin=sys.stdin, out=print):
             opts[argv[i]] = argv[i + 1] if i + 1 < len(argv) else ""
             i += 1
         i += 1
-    if "--cwd" not in opts or ("--open" not in opts and not flags["--verify"]):
-        out("usage: jump.py --cwd CAMPUS --open N [--idle MIN] [--now ISO] [--tank FILE] [--log FILE] [--lab LAB_SESSION_ID] [--agent NAME --transcript FILE] [--ordered] [--record] < list_sessions.json\n       jump.py --cwd CAMPUS --verify [--now ISO] [--log FILE]")
+    if "--cwd" not in opts or ("--open" not in opts and not flags["--verify"] and not opts["--handoff"]):
+        out("usage: jump.py --cwd CAMPUS --open N [--idle MIN] [--now ISO] [--tank FILE] [--log FILE] [--lab LAB_SESSION_ID] [--agent NAME --transcript FILE] [--ordered] [--record] < list_sessions.json\n       jump.py --cwd CAMPUS --verify [--now ISO] [--log FILE]\n       jump.py --cwd CAMPUS --handoff NEW_CEO_ID < list_sessions.json")
         return 2
     now = when(opts["--now"]) if opts.get("--now") else datetime.now(timezone.utc)
+    if opts["--handoff"]:
+        raw = stdin.read()
+        sent = handoff(json.loads(raw) if raw.strip() else [], opts["--cwd"], opts["--handoff"])
+        for sid, name, text in sent:
+            out(f"handoff: send_message {sid} ({name}): {text}")
+        if not sent:
+            out("handoff: nothing stranded under a replaced CEO")
+        return 0
     if flags["--verify"]:
         jumps = read_jsonl(opts["--log"])
         mine = [j["ts"] for j in jumps if j.get("cwd") == opts["--cwd"]]
