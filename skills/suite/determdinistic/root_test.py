@@ -227,12 +227,33 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertIn("No python gates in this runbook.", text)
         self.assertIn("No csv blocks in this runbook.", text)
 
-    def test_the_page_has_a_full_screen_button_a_theme_button_and_a_dashboard_beside_the_graph(self):
+    def test_the_page_has_an_expand_button_a_theme_button_and_a_dashboard_beside_the_graph(self):
         text = self.page()
-        for want in ('id="fs"', "Full screen", 'id="theme"', 'id="dash"', 'id="flow"', ":fullscreen", "prefers-color-scheme:dark",
+        for want in ('id="fs"', ">Expand<", 'id="theme"', 'id="dash"', 'id="flow"', "#flowbox.full", "prefers-color-scheme:dark",
                      "[data-theme=dark]", "var(--acc)"):
             self.assertIn(want, text)
+        self.assertNotIn("requestFullscreen", text)
         self.assertLess(text.index('id="flow"'), text.index('id="dash"'))
+
+    def test_every_text_and_node_colour_pair_holds_contrast_in_both_themes(self):
+        def ratio(a, b):
+            def lum(h):
+                c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+                c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+                return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+            hi, lo = sorted((lum(a), lum(b)), reverse=True)
+            return (hi + 0.05) / (lo + 0.05)
+        text = self.page()
+        light = dict(re.findall(r"--(\w+):(#[0-9a-f]{6}|#[0-9a-f]{3})", text.split(":root{", 1)[1].split("}", 1)[0]))
+        dark = dict(re.findall(r"--(\w+):(#[0-9a-f]{6}|#[0-9a-f]{3})", text.split(":root[data-theme=dark]{", 1)[1].split("}", 1)[0]))
+        full = lambda t: {k: (v if len(v) == 7 else "#" + "".join(c * 2 for c in v[1:])) for k, v in t.items()}
+        for name, theme in (("light", full(light)), ("dark", full(dark))):
+            # text on the page, on a node (paper) and on a selected node (wash)
+            for fg in ("ink", "mid", "acc"):
+                for bg in ("paper", "wash"):
+                    self.assertGreaterEqual(ratio(theme[fg], theme[bg]), 4.5, f"{name}: {fg} on {bg}")
+        # Drawflow ships `.selected{background:red}`; the page must override it with a token
+        self.assertIn(".drawflow-node.selected{background:var(--wash)", text)
 
     def test_the_dashboard_counts_match_the_runbooks(self):
         text = self.page()
