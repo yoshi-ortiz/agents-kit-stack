@@ -247,6 +247,23 @@ custom blocks,"400 lines at most, no dependency","only what the spec lists, on p
 Prototype before building: about 150 lines for drag, snap, nest and unnest with pointer events, checked with a trackpad and
 a touch device. If it cannot do those, relax the 200 KB budget for Blockly and say so.
 
+### Gates stay out of the engine
+
+Owner rule: runbook gates are detached from the block engine, so the engine can be swapped without touching a gate.
+
+```csv
+thing,lives in,knows about the engine
+runbook gate (the python recipe in a method),"the runbook, as text","never: the engine shows it as a text block and never runs, parses or compiles it"
+"check gate (determdinistic.py html, runbooks.py --diff)","python, reading the model","never: it reads the runbooks and the change log only"
+engine and its saved format,"the page, replaceable","everything, and nothing else depends on it"
+```
+
+- The engine meets the rest through one port: `render(model)` to draw, and `onEdit(op)` to hand back a log row. Its own
+  format, such as Drawflow or Blockly JSON, is a cache rebuilt from the model and never committed as truth.
+- The staleness check compares the model embedded in the page with the model compiled from the runbooks, and ignores the
+  engine's bytes. Today it compares the whole page, so changing the vendored library makes every page stale: a coupling
+  to remove when the page is split into a shell and a model.
+
 ### Editor choice
 
 Chosen 2026-12-06 from the registries (npm, Docker Hub, GitHub), data: not a rule.
