@@ -123,7 +123,7 @@ keep(method_edit) if reward > ledger.previous(campus) else revert(method_edit)
 1. `python3 determdinistic.py` exits `0` with `ok: index`, `ok: hygiene`, and `ok: prompts`.
 2. `python3 skills/fix/scripts/dementia_gate.py --root . --agent <agent>` exits `0` for `claude-code`, `codex`, and `antigravity`.
 3. `tankgate.py` logs once at `85` (`alert`), `89` (`careful`), and `95` (`critical`), and refuses new sessions past `89` except one quantum-jump replacement CEO.
-4. `railgate.py` refuses patronizing briefs, wrong-language briefs, decided asks, session detaches, and upstream LAB messages with exit code `2`.
+4. `railgate.py` refuses patronizing briefs, wrong-language briefs, decided asks, session detaches, and upstream LAB messages with exit code `2`; the detach and LAB-message rules need the `~/.claude/tree.json` snapshot, and pass every call without it.
 5. `watch.py` emits a cooking stub on first `pushback` and escalates any rule repeated in a later session to `breach`.
 6. Every contract row in [contracts.md](context/contracts.md) names an existing test verified by `test_REF_31_every_test_a_contract_or_the_jump_spec_names_exists`.
 
