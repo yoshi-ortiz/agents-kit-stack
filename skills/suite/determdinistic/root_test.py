@@ -235,6 +235,22 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertNotIn("requestFullscreen", text)
         self.assertLess(text.index('id="flow"'), text.index('id="dash"'))
 
+    def test_the_editor_script_stays_light_and_wires_every_edit_feature(self):
+        text = self.page()
+        script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
+        self.assertLessEqual(len(script.splitlines()), 300)
+        for want in ("'wheel'", "ctrlKey", "gesturechange", "mousedown", "removeSelected", "removeConnection", "removeNodeId",
+                     "id='marq'", "zoom_min=0.2", "Delete", "'Escape'", "code==='Space'"):
+            self.assertIn(want, script)
+        self.assertIn('id="del"', text)
+        self.assertIn("stroke-width:4px", text)  # a link thinner than this is hard to click, so it cannot be removed
+        if shutil.which("node"):
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+                f.write(script)
+            self.addCleanup(Path(f.name).unlink)
+            check = subprocess.run(["node", "--check", f.name], capture_output=True, text=True)
+            self.assertEqual(check.returncode, 0, check.stderr)
+
     def test_every_text_and_node_colour_pair_holds_contrast_in_both_themes(self):
         def ratio(a, b):
             def lum(h):
