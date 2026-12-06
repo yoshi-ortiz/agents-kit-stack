@@ -6,7 +6,8 @@
             receipt image path, so the receiving CEO can open it.
   attach    PreToolUse on `SendUserFile`: refuses a file already attached earlier in this transcript, so no screenshot
             is ever sent twice.
-A refusal (exit 2) lists the images not yet attached. No claim, no new image, or every image already sent, passes.
+Receipt images are looked up only under `<cwd>/receipts/`; a campus whose `[receipts] dir` is elsewhere (this repo: `rail/evals/receipts`)
+is never gated. A refusal (exit 2) lists the images not yet attached. No claim, no new image, or every image already sent, passes.
 """
 import json
 import re

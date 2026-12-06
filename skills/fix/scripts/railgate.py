@@ -8,7 +8,8 @@
           start outside a campus folder (misplacement). It reads the tree snapshot `jump.py --record-tree` writes
           (`~/.claude/tree.json`, or TREE_FILE), so it needs no session listing at hook time.
 Each rule is a function over the pending call, so a new rail is one entry here and one contract, never new prose.
-The hook is not installed by default: adding it to settings.json is the owner's call.
+Installed at user level in ~/.claude/settings.json on the owner's machine (audit 2026-12-06). The `session` rules read the
+tree snapshot and pass every call when `~/.claude/tree.json` is missing, so they act only after `jump.py --record-tree` ran.
 """
 import json
 import os
