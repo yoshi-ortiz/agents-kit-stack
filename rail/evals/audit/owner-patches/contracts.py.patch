@@ -1,8 +1,8 @@
 diff --git a/skills/fix/scripts/contracts.py b/skills/fix/scripts/contracts.py
-index 5bca971..5e6d94f 100644
+index bd15c56..a2b64ec 100644
 --- a/skills/fix/scripts/contracts.py
 +++ b/skills/fix/scripts/contracts.py
-@@ -283,7 +283,7 @@ CONTRACTS = [
+@@ -284,7 +284,7 @@ CONTRACTS = [
      Contract('End state restated', 'Each turn names the epic or a ticket id from the campus `ROADMAP.md`; the derail ratio (input after the first turn that skips it) may not rise above the previous pits row of the same role', '`test_RAILS_10_dropped_end_state_prints_derail_and_breaches_only_when_it_rises`', 'a CTO polishing a logger for 100 turns while the epic waits', _derail),
      Contract('Tools before the owner', "A role asks the owner nothing while a tool the campus declares under `[tools]` never ran in that session; bigbang reports each declared tool installed or missing", '`test_RAILS_11_declared_tools_report_and_unused_tool_owner_question_fails`, `test_declared_tools_read_installed_or_missing`', 'the owner asked for a reading a declared CLI gives', _unused_tools),
      Contract('Cooking is enforced', 'A commit that changes a method file carries a cooking record whose verdict follows the Cooking rule; a provisional verdict expires', '`test_RAILS_30_method_change_needs_a_valid_cooking_record`', 'a method change kept without a better reward', None),
