@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_browser_mcp_gets_headless_and_browsers_are_capped
 .
 ----------------------------------------------------------------------
-Ran 1 test in 0.478s
+Ran 1 test in 0.486s
 
 OK
 

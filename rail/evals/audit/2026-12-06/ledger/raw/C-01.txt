@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_RAILS_1_splendor_gate_fails_on_strays_leftovers_and_bare_receipts -k test_tidy_fails_on_merged_worktrees_and_branches
 ..
 ----------------------------------------------------------------------
-Ran 2 tests in 3.419s
+Ran 2 tests in 3.289s
 
 OK
 

@@ -1,1 +1,14 @@
-none: None
+probe cured
+campus homelab-infra (tuned-campus unless PREREG says otherwise); window 10; sessions with 20 or more calls: 172
+2026-12-01T23:58 f67205bd calls 29 hands 0 janitor 0
+2026-12-02T04:53 9299daec calls 230 hands 1 janitor 0
+2026-12-02T04:53 7af59d19 calls 70 hands 0 janitor 0
+2026-12-02T05:37 03f36e1c calls 105 hands 0 janitor 0
+2026-12-02T17:29 02c49f11 calls 39 hands 0 janitor 0
+2026-12-02T17:30 c9fc6d15 calls 73 hands 0 janitor 0
+2026-12-02T22:45 5e3a73dc calls 103 hands 0 janitor 0
+2026-12-02T22:46 a642a930 calls 30 hands 0 janitor 0
+2026-12-02T23:18 6c20a58f calls 145 hands 0 janitor 0
+2026-12-03T04:50 a16708ba calls 35 hands 2 janitor 0
+owner_as_hands 3 owner_as_janitor 0
+[exit 1]

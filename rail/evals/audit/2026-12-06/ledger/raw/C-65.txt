@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/fix/scripts/pits_test.py -k test_RAILS_21_subordinate_asking_the_owner_fails
 .
 ----------------------------------------------------------------------
-Ran 1 test in 0.219s
+Ran 1 test in 0.205s
 
 OK
 

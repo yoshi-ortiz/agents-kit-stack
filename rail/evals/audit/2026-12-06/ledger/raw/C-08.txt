@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_RAILS_8_brief_prints_owner_stars
 .
 ----------------------------------------------------------------------
-Ran 1 test in 2.110s
+Ran 1 test in 2.031s
 
 OK
 

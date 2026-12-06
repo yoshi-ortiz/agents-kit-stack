@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_stacked_branch_and_stale_merge_fail
 .
 ----------------------------------------------------------------------
-Ran 1 test in 1.502s
+Ran 1 test in 1.483s
 
 OK
 

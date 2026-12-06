@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/fix/scripts/pits_test.py -k test_RAILS_2_same_owner_question_twice_fails
 .
 ----------------------------------------------------------------------
-Ran 1 test in 0.137s
+Ran 1 test in 0.170s
 
 OK
 

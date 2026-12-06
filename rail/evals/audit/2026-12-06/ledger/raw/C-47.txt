@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/fix/scripts/watch_test.py -k test_REF_35_dementia_gate_five_pillars_hold -k test_REF_36_blast_radius_pits_pushback_and_atomic_tankgate
 ..
 ----------------------------------------------------------------------
-Ran 2 tests in 0.145s
+Ran 2 tests in 0.103s
 
 OK
 

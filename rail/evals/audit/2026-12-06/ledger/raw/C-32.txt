@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_loop_notes_must_exist
 .
 ----------------------------------------------------------------------
-Ran 1 test in 0.647s
+Ran 1 test in 0.634s
 
 OK
 

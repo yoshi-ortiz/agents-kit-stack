@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_brief_links_receipts_and_status_shots
 .
 ----------------------------------------------------------------------
-Ran 1 test in 1.149s
+Ran 1 test in 1.108s
 
 OK
 

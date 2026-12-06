@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_RAILS_19_child_tickets_count_and_hidden_ids_fail
 .
 ----------------------------------------------------------------------
-Ran 1 test in 0.605s
+Ran 1 test in 0.595s
 
 OK
 

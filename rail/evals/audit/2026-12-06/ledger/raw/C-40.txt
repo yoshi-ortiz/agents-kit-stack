@@ -1,7 +1,7 @@
 $ python3 -m unittest skills/fix/scripts/pits_test.py -k test_RAILS_13_shot_first_load_ignored_fails
 .
 ----------------------------------------------------------------------
-Ran 1 test in 0.450s
+Ran 1 test in 0.350s
 
 OK
 
