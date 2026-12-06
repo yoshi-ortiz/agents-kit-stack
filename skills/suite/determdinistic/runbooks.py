@@ -9,8 +9,12 @@ tables and the flow as a transition table, plus what a method lacks. The same so
 (no clock, no network, no script), so a stale page is a diff. `--check` exits 1 when `rail/runbooks.html` is not what
 the sources compile to; `--write` rebuilds it. The root `determdinistic.py html` gate runs the check.
 
-Constraints (tested in root_test.py): byte-identical rebuilds, one file under 200 KB, no external URL or script,
-well-formed tags, a build under 2 seconds, every `##` method of every source present.
+The page also draws the methods as a drag-and-drop node graph (Drawflow, vendored in vendor/drawflow/ and inlined): one
+node per method, one edge per link from a method to another suite method.
+
+Constraints (tested in root_test.py): byte-identical rebuilds, one file under 200 KB, no external URL, no script with a
+src, only the vendored library and the graph init inline, well-formed tags, a build under 2 seconds, every `##`
+method of every source present as a card and as a node.
 """
 import argparse
 import csv
@@ -116,7 +120,7 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}th,td{bo
 details>summary{cursor:pointer;color:var(--mut)}"""
 
 
-def render_method(f, m):
+def render_method(f, m, known):
     out = [f'<section class="card" id="{esc(f["slug"])}--{esc(m["slug"])}"><h2>{esc(m["name"])}</h2>',
            f'<div class="src">{esc(f["file"])}:{m["line"]}</div>']
     if m["missing"]:
@@ -140,22 +144,53 @@ def render_method(f, m):
             out.append(f'<div class="part"><div class="k">Flow (mermaid, line {n})</div><pre>{esc(body)}</pre></div>')
     if m["links"]:
         out.append('<div class="part"><div class="k">Links</div>' + ", ".join(
-            f'<a href="#{esc(target_anchor(u))}">{esc(t)}</a>' if target_anchor(u) else esc(f"{t} ({u})") for t, u in m["links"]) + "</div>")
+            f'<a href="#{esc(target_anchor(u, known))}">{esc(t)}</a>' if target_anchor(u, known) else esc(f"{t} ({u})") for t, u in m["links"]) + "</div>")
     if m["prose_text"]:
         out.append(f'<details><summary>Full text ({len(m["prose_text"].splitlines())} lines)</summary><pre>{esc(m["prose_text"])}</pre></details>')
     out.append("</section>")
     return "\n".join(out)
 
 
-def target_anchor(url):
-    """An in-page anchor for a link to another suite runbook (`shots.md#cold-shot`), else empty: external links stay text."""
-    if url.startswith(("http:", "https:", "//", "mailto:")):
+def target_anchor(url, known):
+    """The in-page key a link to a sibling suite runbook points at (`shots.md#cold-shot` or `shots.md`: its first method), else
+    empty: external links, links outside skills/suite and links to a method that does not exist stay text. known = {key}."""
+    if url.startswith(("http:", "https:", "//", "mailto:", "../")):
         return ""
     name, _, frag = url.partition("#")
     if not name.endswith(".md"):
         return ""
-    base = Path(name).stem
-    return f"{slug(base)}" + (f"--{frag}" if frag else "")
+    base = slug(Path(name).stem)
+    key = f"{base}--{frag}" if frag else next((k for k in known if k.startswith(f"{base}--")), "")
+    return key if key in known else ""
+
+
+VENDOR = Path(__file__).resolve().parent / "vendor" / "drawflow"
+INIT = """const g=JSON.parse(document.getElementById('flow-data').textContent);
+const editor=new Drawflow(document.getElementById('flow'));editor.start();
+const id={};g.nodes.forEach(n=>{id[n.key]=editor.addNode(n.key,1,1,n.x,n.y,n.bad?'bad':'',{},
+'<a href="#'+n.key+'">'+n.label+'</a><div class="src">'+n.sub+'</div>');});
+g.edges.forEach(([a,b])=>editor.addConnection(id[a],id[b],'output_1','input_1'));"""
+
+
+def flow_graph(files):
+    """{nodes: [{key,label,sub,x,y,bad}], edges: [[from,to]]}: a column per runbook, a row per method, an edge per method link."""
+    keys = [f"{f['slug']}--{m['slug']}" for f in files for m in f["methods"]]
+    nodes = [{"key": f"{f['slug']}--{m['slug']}", "label": esc(m["name"]), "sub": esc(f"{f['file']}:{m['line']}"),
+              "x": 40 + col * 260, "y": 40 + row * 110, "bad": bool(m["missing"])}
+             for col, f in enumerate(files) for row, m in enumerate(f["methods"])]
+    edges = sorted({(f"{f['slug']}--{m['slug']}", t) for f in files for m in f["methods"] for _, u in m["links"]
+                    if (t := target_anchor(u, keys)) and t != f"{f['slug']}--{m['slug']}"})
+    return {"nodes": nodes, "edges": [list(e) for e in edges]}
+
+
+def graph_nodes(files):
+    return [m for f in files for m in f["methods"]]
+
+
+FLOW_CSS = """#flow{height:28rem;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:.5rem 0 1rem}
+.drawflow .drawflow-node{background:var(--bg);color:var(--fg);border:1px solid var(--line);width:200px;padding:6px 10px}
+.drawflow .drawflow-node.bad{border-color:var(--bad)}.drawflow .drawflow-node a{font-weight:600}
+.drawflow .connection .main-path{stroke:var(--acc)}"""
 
 
 def compile_html(root, globs=None):
@@ -171,14 +206,20 @@ def compile_html(root, globs=None):
         f'<li><a href="#{esc(f["slug"])}">{esc(f["title"])}</a> <span class="src">{esc(f["file"])}</span><ul>'
         + "".join(f'<li><a href="#{esc(f["slug"])}--{esc(m["slug"])}">{esc(m["name"])}</a></li>' for m in f["methods"]) + "</ul></li>"
         for f in files)
-    body = "".join(f'<h1 id="{esc(f["slug"])}">{esc(f["title"])}</h1>' + "".join(render_method(f, m) for m in f["methods"]) for f in files)
+    graph = json.dumps(flow_graph(files), sort_keys=True).replace("</", "<\\/")
+    drawflow_js, drawflow_css = (VENDOR / "drawflow.min.js").read_text(), (VENDOR / "drawflow.min.css").read_text()
+    known = [f"{f['slug']}--{m['slug']}" for f in files for m in f["methods"]]
+    body = "".join(f'<h1 id="{esc(f["slug"])}">{esc(f["title"])}</h1>' + "".join(render_method(f, m, known) for m in f["methods"]) for f in files)
     return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            "<title>Suite runbooks</title><style>" + CSS + "</style></head><body><div class=\"wrap\">"
+            "<title>Suite runbooks</title><style>" + CSS + drawflow_css + FLOW_CSS + "</style></head><body><div class=\"wrap\">"
             "<h1>Suite runbooks</h1>"
             f'<p class="src">Compiled from {len(files)} files by skills/suite/determdinistic/runbooks.py. Source hash {digest.hexdigest()[:12]}. '
             f'{total} methods, {bad} missing a trigger, mission or done line. Do not edit: rebuild with '
             "<code>python3 skills/suite/determdinistic/runbooks.py --write</code>.</p>"
-            f"<nav><ul>{nav}</ul></nav>{body}</div></body></html>\n")
+            f"<nav><ul>{nav}</ul></nav>"
+            f'<h2>Flow</h2><p class="src">{len(graph_nodes(files))} methods, {len(flow_graph(files)["edges"])} links between them. Drag nodes; the layout is not saved.</p>'
+            f'<div id="flow"></div><script type="application/json" id="flow-data">{graph}</script>'
+            f"<script>{drawflow_js}</script><script>{INIT}</script>{body}</div></body></html>\n")
 
 
 class Balance(HTMLParser):
@@ -194,8 +235,10 @@ class Balance(HTMLParser):
         for k, v in attrs:
             if k in ("src", "href") and v and re.match(r"(https?:)?//", v):
                 self.problems.append(f"external {k} {v}")
-        if tag in ("script", "iframe", "object", "embed"):
+        if tag in ("iframe", "object", "embed"):
             self.problems.append(f"<{tag}> is not allowed")
+        if tag == "script" and any(k == "src" for k, _ in attrs):
+            self.problems.append("<script src> is not allowed: scripts are inline")
 
     def handle_endtag(self, tag):
         if tag in self.VOID:
