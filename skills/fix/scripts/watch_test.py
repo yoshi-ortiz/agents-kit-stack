@@ -645,3 +645,11 @@ class PushbackHealingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    def test_runbook_html_rides_with_the_runbook_edit_that_rebuilt_it(self):
+        import versiongate
+        self.assertEqual(
+            versiongate.check_commit_msg("refactor(suite): tighten the babysitter dementia gate [dev.runbook]\n",
+                                         ["skills/suite/babysitter.md", "rail/runbooks.html"]), [])
+        self.assertTrue(versiongate.check_commit_msg("refactor(suite): tighten the babysitter dementia gate [dev.runbook]\n",
+                                                     ["skills/suite/babysitter.md", "skills/fix/scripts/pits.py"]))
+

@@ -41,8 +41,8 @@ def classify_path(relpath):
     if p.startswith("rail/evals/cooking/"):
         return {"dev.performance", "dev.runbook", "dev.skill"}
     if p == "context/contracts.md":
-        return {"dev.docs", "dev.performance"}
-    if p == "CHANGELOG.md":
+        return {"dev.docs", "dev.performance", "dev.vendor"}
+    if p in ("CHANGELOG.md", "rail/runbooks.html"):  # the compiled runbook page rides with the runbook edit that rebuilt it
         return set(CHANNELS)
     # 1. dev.performance: tests, evals, dementia auto-healing, hooks, guardrails
     if (

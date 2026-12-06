@@ -32,7 +32,7 @@ class RootCliTests(unittest.TestCase):
     def test_this_project_holds_every_gate(self):
         result = self.run_cli(root=False)
         self.assertEqual(result.returncode, 0, result.stdout)
-        for gate in ("index", "hygiene", "prompts"):
+        for gate in ("index", "hygiene", "prompts", "html"):
             self.assertIn(f"ok: {gate}", result.stdout)
 
     def test_a_sound_project_exits_zero(self):
@@ -109,8 +109,107 @@ class RootCliTests(unittest.TestCase):
     def test_json_verdict_and_an_unknown_gate(self):
         data = json.loads(self.run_cli("--json").stdout)
         self.assertTrue(data["ok"])
-        self.assertEqual(set(data["gates"]), {"index", "hygiene", "prompts"})
+        self.assertEqual(set(data["gates"]), {"index", "hygiene", "prompts", "html"})
         self.assertEqual(self.run_cli("nonsense").returncode, 2)
+
+
+RUNBOOK = "# Demo\n\n## Keep it small\n\nTrigger: editing a runbook.\n\nOne sentence mission.\n\n```csv\nsignal,action\nbig,split\n```\n\n```mermaid\nstateDiagram-v2\n    a --> b: ready\n```\n\nDone when the page builds.\n"
+BUILD = ROOT / "skills/suite/determdinistic/runbooks.py"
+
+
+class RunbookHtmlTests(unittest.TestCase):
+    """Constraints on the compiled runbook page: rebuilt on every change, deterministic, self-contained, whole."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        (self.root / "guardrail.toml").write_text('roadmap = "TODO.md"\n[context]\nroot = "AGENTS.md"\nfiles = ["*.md"]\n')
+        (self.root / "AGENTS.md").write_text("# Index\n")
+        (self.root / "skills/suite").mkdir(parents=True)
+        (self.root / "skills/suite/demo.md").write_text(RUNBOOK)
+
+    def build(self, *args):
+        return subprocess.run([sys.executable, str(BUILD), "--root", str(self.root), *args], capture_output=True, text=True, cwd="/")
+
+    def gate(self):
+        return subprocess.run([sys.executable, str(SCRIPT), "html", "--root", str(self.root)], capture_output=True, text=True, cwd="/")
+
+    def test_a_missing_page_fails_and_names_the_rebuild_command(self):
+        result = self.gate()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("rail/runbooks.html: missing", result.stdout)
+        self.assertIn("runbooks.py --write", result.stdout)
+
+    def test_a_fresh_build_passes_and_a_runbook_edit_makes_it_stale(self):
+        self.assertEqual(self.build("--write").returncode, 0)
+        self.assertEqual(self.gate().returncode, 0)
+        (self.root / "skills/suite/demo.md").write_text(RUNBOOK + "\n## Another method\n\nTrigger: later.\n")
+        stale = self.gate()
+        self.assertEqual(stale.returncode, 1)
+        self.assertIn("stale", stale.stdout)
+        self.assertEqual(self.build("--write").returncode, 0)
+        self.assertEqual(self.gate().returncode, 0)
+
+    def test_a_hand_edit_of_the_page_is_stale(self):
+        self.build("--write")
+        page = self.root / "rail/runbooks.html"
+        page.write_text(page.read_text().replace("Suite runbooks", "Edited", 1))
+        self.assertEqual(self.gate().returncode, 1)
+
+    def test_no_runbooks_means_no_page_and_a_pass(self):
+        (self.root / "skills/suite/demo.md").unlink()
+        self.assertEqual(self.gate().returncode, 0)
+
+    def test_parts_are_parsed_into_tables_and_a_transition_table(self):
+        self.build("--write")
+        text = (self.root / "rail/runbooks.html").read_text()
+        self.assertIn("<th>signal</th>", text)
+        self.assertIn("<td>big</td>", text)
+        self.assertIn("<td>a</td><td>b</td><td>ready</td>", text)
+        self.assertNotIn("missing:", text)
+
+    def test_a_method_without_its_parts_is_listed_as_missing_not_hidden(self):
+        (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## Bare\n\nJust prose here.\n")
+        self.build("--write")
+        text = (self.root / "rail/runbooks.html").read_text()
+        self.assertIn("missing: trigger, done", text)
+        self.assertIn("Bare", text)
+
+    def test_the_same_sources_give_the_same_bytes(self):
+        self.build("--write")
+        first = (self.root / "rail/runbooks.html").read_bytes()
+        self.build("--write")
+        self.assertEqual(first, (self.root / "rail/runbooks.html").read_bytes())
+
+    def test_markup_in_a_runbook_is_escaped_and_external_links_stay_text(self):
+        (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## M\n\nTrigger: x <script>alert(1)</script> [out](https://example.com).\n\nDone when ok.\n")
+        self.build("--write")
+        text = (self.root / "rail/runbooks.html").read_text()
+        self.assertNotIn("<script>", text)
+        self.assertNotIn("https://example.com", text.split("</style>")[1].replace("(https://example.com)", ""))
+        self.assertEqual(self.gate().returncode, 0)
+
+    def test_the_checker_rejects_external_urls_scripts_and_unbalanced_tags(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("runbooks", BUILD)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        found = " ".join(mod.problems('<div><a href="https://x.io">x</a><script>1</script></div><p>'))
+        for want in ("external href", "<script> is not allowed", "unclosed <p>"):
+            self.assertIn(want, found)
+        self.assertEqual(mod.problems("<div><p>fine</p></div>"), [])
+
+    def test_this_projects_page_is_current_small_self_contained_and_whole(self):
+        import time
+        started = time.time()
+        result = subprocess.run([sys.executable, str(BUILD), "--check"], capture_output=True, text=True, cwd="/")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertLess(time.time() - started, 2.0)
+        page = (ROOT / "rail/runbooks.html").read_text()
+        self.assertLess(len(page.encode()), 200_000)
+        methods = sum(len([l for l in p.read_text().splitlines() if l.startswith("## ")]) for p in (ROOT / "skills/suite").glob("*.md"))
+        self.assertEqual(page.count('class="card"'), methods)
 
 
 if __name__ == "__main__":
