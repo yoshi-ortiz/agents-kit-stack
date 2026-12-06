@@ -1,5 +1,7 @@
 """The project-root determdinistic.py: gates over the structured and indexed context, exit code the verdict."""
 import json
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -113,8 +115,16 @@ class RootCliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("nonsense").returncode, 2)
 
 
-RUNBOOK = "# Demo\n\n## Keep it small\n\nTrigger: editing a runbook.\n\nOne sentence mission.\n\n```csv\nsignal,action\nbig,split\n```\n\n```mermaid\nstateDiagram-v2\n    a --> b: ready\n```\n\nDone when the page builds.\n"
+RUNBOOK = "# Demo\n\n## Keep it small\n\nTrigger: editing a runbook.\n\nOne sentence mission.\n\n```python\nif big: stop(\"split\")\n```\n\n```csv\nsignal,action\nbig,\"split, then ship\"\n```\n\nDone when the page builds.\n"
 BUILD = ROOT / "skills/suite/determdinistic/runbooks.py"
+
+
+def load_runbooks():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("runbooks", BUILD)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 class RunbookHtmlTests(unittest.TestCase):
@@ -135,6 +145,10 @@ class RunbookHtmlTests(unittest.TestCase):
     def gate(self):
         return subprocess.run([sys.executable, str(SCRIPT), "html", "--root", str(self.root)], capture_output=True, text=True, cwd="/")
 
+    def page(self):
+        self.build("--write")
+        return (self.root / "rail/runbooks.html").read_text()
+
     def test_a_missing_page_fails_and_names_the_rebuild_command(self):
         result = self.gate()
         self.assertEqual(result.returncode, 1)
@@ -152,49 +166,91 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertEqual(self.gate().returncode, 0)
 
     def test_a_hand_edit_of_the_page_is_stale(self):
-        self.build("--write")
-        page = self.root / "rail/runbooks.html"
-        page.write_text(page.read_text().replace("Suite runbooks", "Edited", 1))
+        text = self.page()
+        (self.root / "rail/runbooks.html").write_text(text.replace("Suite runbooks", "Edited", 1))
         self.assertEqual(self.gate().returncode, 1)
 
     def test_no_runbooks_means_no_page_and_a_pass(self):
         (self.root / "skills/suite/demo.md").unlink()
         self.assertEqual(self.gate().returncode, 0)
 
-    def test_parts_are_parsed_into_tables_and_a_transition_table(self):
-        self.build("--write")
-        text = (self.root / "rail/runbooks.html").read_text()
-        self.assertIn("<th>signal</th>", text)
-        self.assertIn("<td>big</td>", text)
-        self.assertIn("<td>a</td><td>b</td><td>ready</td>", text)
-        self.assertNotIn("missing:", text)
-
-    def test_a_method_without_its_parts_is_listed_as_missing_not_hidden(self):
-        (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## Bare\n\nJust prose here.\n")
-        self.build("--write")
-        text = (self.root / "rail/runbooks.html").read_text()
-        self.assertIn("missing: trigger, done", text)
-        self.assertIn("Bare", text)
-
     def test_the_same_sources_give_the_same_bytes(self):
-        self.build("--write")
-        first = (self.root / "rail/runbooks.html").read_bytes()
-        self.build("--write")
-        self.assertEqual(first, (self.root / "rail/runbooks.html").read_bytes())
+        first = self.page()
+        self.assertEqual(first, self.page())
 
-    def test_markup_in_a_runbook_is_escaped_and_external_links_stay_text(self):
+    def test_each_runbook_has_exactly_four_collapsed_sections(self):
+        text = self.page()
+        self.assertEqual(text.count('<details class="sec"'), 4)
+        self.assertNotIn("<details class=\"sec\" open", text)
+        titles = re.findall(r'<details class="sec"><summary>(.*?)</summary>', text)
+        self.assertEqual(titles, ["Expected outputs", "Markdown | deterMDinistic", "Python recipe", "CSV prompt"])
+
+    def test_outputs_pair_each_trigger_input_with_its_done_output(self):
+        text = self.page()
+        self.assertIn("<td>editing a runbook.</td><td>the page builds.</td>", text)
+        self.assertNotIn("missing:", text.split("<table>")[1].split("</table>")[0])
+
+    def test_a_method_without_its_parts_is_flagged_in_outputs_and_on_its_node(self):
+        (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## Bare\n\nJust prose here.\n")
+        text = self.page()
+        self.assertIn("missing: trigger, done", text)
+        self.assertIn('"bad": "trigger, done"', text)
+        self.assertIn("not stated", text)
+
+    def test_markdown_and_determdinistic_share_one_tabbed_section(self):
+        text = self.page()
+        self.assertIn("## Keep it small", text)
+        self.assertIn("Keep it small  (line 3)", text)
+        self.assertIn("0 diagnostics", text)
+
+    def test_python_gates_are_listed_with_their_method_and_line(self):
+        text = self.page()
+        self.assertIn("Keep it small, line 9", text)
+        self.assertIn('if big: stop(&quot;split&quot;)', text)
+
+    @unittest.skipUnless(shutil.which("jq"), "jq is not installed")
+    def test_the_csv_prompt_command_posts_valid_json_carrying_the_csv_verbatim(self):
+        mod = load_runbooks()
+        f = mod.parse(self.root / "skills/suite/demo.md", "skills/suite/demo.md")
+        text, cmd = mod.csv_prompt(f)
+        self.assertIn("| curl", cmd)
+        out = subprocess.run(["sh", "-c", cmd.split(" | curl")[0] + "\n" + cmd.split("\n", 1)[1]], capture_output=True, text=True)
+        data = json.loads(out.stdout)
+        self.assertEqual(data["runbook"], "skills/suite/demo.md")
+        self.assertEqual(data["prompt"].rstrip("\n"), text)
+        self.assertIn('"split, then ship"', data["prompt"])
+
+    def test_a_runbook_without_python_or_csv_says_so_instead_of_hiding_the_section(self):
+        (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## One\n\nTrigger: a.\n\nDone when ok.\n")
+        text = self.page()
+        self.assertEqual(text.count('<details class="sec"'), 4)
+        self.assertIn("No python gates in this runbook.", text)
+        self.assertIn("No csv blocks in this runbook.", text)
+
+    def test_the_page_has_a_full_screen_button_a_theme_button_and_a_dashboard_beside_the_graph(self):
+        text = self.page()
+        for want in ('id="fs"', "Full screen", 'id="theme"', 'id="dash"', 'id="flow"', ":fullscreen", "prefers-color-scheme:dark",
+                     "[data-theme=dark]", "var(--acc)"):
+            self.assertIn(want, text)
+        self.assertLess(text.index('id="flow"'), text.index('id="dash"'))
+
+    def test_the_dashboard_counts_match_the_runbooks(self):
+        text = self.page()
+        dash = text.split('id="dash"')[1].split("</aside>")[0]
+        self.assertIn("<b>1</b><span>runbooks</span>", dash)
+        self.assertIn("<b>1</b><span>methods</span>", dash)
+        self.assertIn("<b>0</b><span>methods missing a part</span>", dash)
+        self.assertIn("1 python gates and 1 csv blocks in all.", dash)
+
+    def test_markup_in_a_runbook_is_escaped_in_every_section(self):
         (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## M\n\nTrigger: x <script>alert(1)</script> [out](https://example.com).\n\nDone when ok.\n")
-        self.build("--write")
-        text = (self.root / "rail/runbooks.html").read_text()
+        text = self.page()
         self.assertNotIn("<script>alert(1)", text)
         self.assertIn("&lt;script&gt;alert(1)", text)
         self.assertEqual(self.gate().returncode, 0)
 
-    def test_the_checker_rejects_external_urls_scripts_and_unbalanced_tags(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("runbooks", BUILD)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+    def test_the_checker_rejects_external_urls_scripts_with_src_and_unbalanced_tags(self):
+        mod = load_runbooks()
         found = " ".join(mod.problems('<div><a href="https://x.io">x</a><script src="a.js"></script></div><p>'))
         for want in ("external href", "<script src> is not allowed", "unclosed <p>"):
             self.assertIn(want, found)
@@ -202,28 +258,21 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertEqual(mod.problems("<script>var a = 1;</script>"), [])
 
     def test_the_flow_has_a_node_per_method_and_an_edge_per_link_to_a_sibling_method(self):
-        import re
         (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## One\n\nTrigger: a. See [two](other.md#two) and [out](../x.md).\n\nDone when ok.\n")
         (self.root / "skills/suite/other.md").write_text("# Other\n\n## Two\n\nTrigger: b.\n\nDone when ok.\n")
-        self.build("--write")
-        text = (self.root / "rail/runbooks.html").read_text()
+        text = self.page()
         graph = json.loads(re.search(r'id="flow-data">(.*?)</script>', text, re.S).group(1).replace("<\\/", "</"))
         self.assertEqual([n["key"] for n in graph["nodes"]], ["demo--one", "other--two"])
         self.assertEqual(graph["edges"], [["demo--one", "other--two"]])
         self.assertEqual(self.gate().returncode, 0)
 
-    def test_a_link_to_a_file_with_no_methods_or_outside_the_suite_is_text_not_an_edge(self):
-        import re
+    def test_a_link_to_a_file_with_no_methods_or_outside_the_suite_is_not_an_edge(self):
         (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## One\n\nTrigger: [bare](bare.md) [up](../up.md) [gone](demo.md#nope).\n\nDone when ok.\n")
         (self.root / "skills/suite/bare.md").write_text("# Bare\n\nno methods here\n")
-        self.build("--write")
-        text = (self.root / "rail/runbooks.html").read_text()
-        self.assertIn('"edges": []', text)
-        self.assertNotIn('href="#bare--', text)
+        self.assertIn('"edges": []', self.page())
 
     def test_the_page_runs_offline_with_the_vendored_library_inline(self):
-        self.build("--write")
-        text = (self.root / "rail/runbooks.html").read_text()
+        text = self.page()
         self.assertEqual(text.count("<script"), 3)
         self.assertNotIn("<script src", text)
 
@@ -235,9 +284,10 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertLess(time.time() - started, 2.0)
         page = (ROOT / "rail/runbooks.html").read_text()
         self.assertLess(len(page.encode()), 200_000)
-        methods = sum(len([l for l in p.read_text().splitlines() if l.startswith("## ")]) for p in (ROOT / "skills/suite").glob("*.md"))
-        self.assertEqual(page.count('class="card"'), methods)
-        import re
+        files = list((ROOT / "skills/suite").glob("*.md"))
+        methods = sum(len([l for l in p.read_text().splitlines() if l.startswith("## ")]) for p in files)
+        self.assertEqual(page.count("<tr data-method="), methods)
+        self.assertEqual(page.count('<details class="sec"'), 4 * len(files))
         graph = json.loads(re.search(r'id="flow-data">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
         self.assertEqual(len(graph["nodes"]), methods)
 
