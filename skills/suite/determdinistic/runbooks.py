@@ -197,7 +197,13 @@ FLOW_CSS = """.drawflow .drawflow-node{background:var(--paper);color:var(--ink);
 .drawflow .drawflow-node a{font-weight:700;text-decoration:none}.drawflow .drawflow-node .src{margin-top:.2rem}
 .drawflow .drawflow-node .input,.drawflow .drawflow-node .output{background:var(--paper);border:2px solid var(--ink);width:12px;height:12px}
 .drawflow .drawflow-node .input:hover,.drawflow .drawflow-node .output:hover{background:var(--acc)}
-.drawflow .connection .main-path{stroke:var(--ink);stroke-width:2px}.drawflow .connection .main-path:hover,.drawflow .connection .main-path.selected{stroke:var(--acc)}"""
+.drawflow .connection .main-path{stroke:var(--ink);stroke-width:4px}.drawflow .connection .main-path:hover,.drawflow .connection .main-path.selected{stroke:var(--acc)}
+.drawflow .drawflow-node.multi{background:var(--wash);border:2px solid var(--acc)}
+.drawflow-delete{background:var(--ink);color:var(--paper);border-color:var(--paper)}
+#marq{position:absolute;display:none;z-index:5;pointer-events:none;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+#flowbox:focus{outline:none}#flow{position:relative}
+button:disabled{opacity:.4;cursor:not-allowed}button:disabled:hover{background:var(--paper);color:var(--ink)}
+.hint{margin:0 0 .5rem}"""
 
 INIT = """const q=s=>document.querySelector(s);
 const g=JSON.parse(q('#flow-data').textContent);
@@ -210,6 +216,50 @@ const expand=on=>{box.classList.toggle('full',on);document.body.style.overflow=o
 fs.textContent=on?'Close':'Expand';fs.setAttribute('aria-pressed',on);fs.setAttribute('aria-label',on?'Close the expanded flow':'Expand the flow to the full viewport')};
 fs.onclick=()=>expand(!box.classList.contains('full'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('full'))expand(false)});
+const flow=q('#flow'),marq=document.createElement('div');marq.id='marq';flow.appendChild(marq);
+editor.zoom_min=0.2;editor.zoom_max=2.5;box.tabIndex=-1;editor.precanvas.style.transformOrigin='0 0';
+const sel=new Set(),delBtn=q('#del');let space=false,over=false,mq=null,drag=null;
+const view=()=>{editor.precanvas.style.transform='translate('+editor.canvas_x+'px,'+editor.canvas_y+'px) scale('+editor.zoom+')'};
+const zoomAt=(f,cx,cy)=>{const z=Math.min(editor.zoom_max,Math.max(editor.zoom_min,editor.zoom*f)),r=z/editor.zoom,b=flow.getBoundingClientRect(),x=cx-b.left,y=cy-b.top;
+editor.canvas_x=x-(x-editor.canvas_x)*r;editor.canvas_y=y-(y-editor.canvas_y)*r;editor.zoom=z;editor.zoom_last_value=z;view()};
+const refresh=()=>{delBtn.disabled=!(sel.size||editor.node_selected||editor.connection_selected)};
+const setSel=els=>{sel.forEach(n=>n.classList.remove('multi'));sel.clear();els.forEach(n=>{sel.add(n);n.classList.add('multi')});refresh()};
+const clearNative=()=>{if(editor.node_selected){editor.node_selected.classList.remove('selected');editor.node_selected=null;editor.dispatch('nodeUnselected',true)}
+if(editor.connection_selected){editor.connection_selected.classList.remove('selected');editor.removeReouteConnectionSelected();editor.connection_selected=null;
+const d=flow.querySelector('.drawflow-delete');if(d)d.remove()}};
+const removeSelected=()=>{if(sel.size){[...sel].forEach(n=>editor.removeNodeId(n.id));setSel([])}
+else if(editor.connection_selected){editor.removeConnection();clearNative()}
+else if(editor.node_selected){editor.removeNodeId(editor.node_selected.id);editor.node_selected=null}refresh()};
+delBtn.onclick=removeSelected;
+editor.on('nodeSelected',refresh);editor.on('connectionSelected',refresh);editor.on('nodeUnselected',refresh);editor.on('connectionUnselected',refresh);
+editor.on('nodeRemoved',refresh);editor.on('connectionRemoved',refresh);
+flow.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();e.stopImmediatePropagation();zoomAt(Math.exp(-e.deltaY*0.01),e.clientX,e.clientY)}
+else if(box.classList.contains('full')){e.preventDefault();e.stopImmediatePropagation();editor.canvas_x-=e.deltaX;editor.canvas_y-=e.deltaY;view()}},{passive:false,capture:true});
+let gs=1;flow.addEventListener('gesturestart',e=>{e.preventDefault();gs=1});
+flow.addEventListener('gesturechange',e=>{e.preventDefault();zoomAt(e.scale/gs,e.clientX,e.clientY);gs=e.scale});
+flow.addEventListener('mousedown',e=>{if(e.button!==0||space)return;
+const n=e.target.closest('.drawflow-node');
+if(!n){if(e.target!==flow&&e.target!==editor.precanvas)return;e.stopImmediatePropagation();clearNative();
+const b=flow.getBoundingClientRect();mq={x:e.clientX,y:e.clientY,b,add:e.shiftKey,base:e.shiftKey?[...sel]:[]};if(!e.shiftKey)setSel([]);return}
+if(e.target.closest('.input,.output,a,input,textarea,button'))return;
+if(e.shiftKey){e.stopImmediatePropagation();setSel(sel.has(n)?[...sel].filter(x=>x!==n):[...sel,n]);return}
+if(sel.size>1&&sel.has(n)){e.stopImmediatePropagation();drag={x:e.clientX,y:e.clientY,s:[...sel].map(el=>[el,el.offsetLeft,el.offsetTop])};return}
+if(!sel.has(n))setSel([])},true);
+document.addEventListener('mousemove',e=>{if(mq){const l=Math.min(mq.x,e.clientX),t=Math.min(mq.y,e.clientY),w=Math.abs(e.clientX-mq.x),h=Math.abs(e.clientY-mq.y);
+Object.assign(marq.style,{display:'block',left:l-mq.b.left+'px',top:t-mq.b.top+'px',width:w+'px',height:h+'px'});mq.r=[l,t,l+w,t+h]}
+if(drag){const k=editor.zoom;drag.s.forEach(([el,x,y])=>{el.style.left=x+(e.clientX-drag.x)/k+'px';el.style.top=y+(e.clientY-drag.y)/k+'px';editor.updateConnectionNodes(el.id)})}});
+document.addEventListener('mouseup',()=>{if(mq){marq.style.display='none';if(mq.r){const [l,t,r2,b2]=mq.r,hit=[...flow.querySelectorAll('.drawflow-node')].filter(n=>{const c=n.getBoundingClientRect();return c.left<r2&&c.right>l&&c.top<b2&&c.bottom>t});
+setSel([...new Set([...mq.base,...hit])])}mq=null}
+if(drag){drag.s.forEach(([el])=>{const id=el.id.slice(5),d=editor.drawflow.drawflow[editor.module].data[id];d.pos_x=el.offsetLeft;d.pos_y=el.offsetTop;editor.dispatch('nodeMoved',id)});drag=null}});
+box.addEventListener('mouseenter',()=>over=true);box.addEventListener('mouseleave',()=>over=false);
+box.addEventListener('mousedown',()=>box.focus({preventScroll:true}));
+document.addEventListener('keydown',e=>{const t=e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;
+if(e.code==='Space'&&(over||box.contains(document.activeElement))){space=true;e.preventDefault();flow.style.cursor='grab'}
+if(!box.contains(document.activeElement))return;
+if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeSelected()}
+if((e.metaKey||e.ctrlKey)&&e.key==='a'){e.preventDefault();setSel([...flow.querySelectorAll('.drawflow-node')])}
+if(e.key==='Escape'&&(sel.size||editor.node_selected||editor.connection_selected)){e.stopImmediatePropagation();setSel([]);clearNative();refresh()}},true);
+document.addEventListener('keyup',e=>{if(e.code==='Space'){space=false;flow.style.cursor=''}});
 const modes=['auto','light','dark'],th=q('#theme');let mode='auto';
 try{mode=modes.includes(localStorage.getItem('runbooks-theme'))?localStorage.getItem('runbooks-theme'):'auto'}catch(e){}
 const apply=()=>{if(mode==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=mode;
@@ -291,7 +341,8 @@ def compile_html(root, globs=None):
             f"Compiled from skills/suite by runbooks.py, source hash {digest.hexdigest()[:12]}. Rebuild with "
             "<code>python3 skills/suite/determdinistic/runbooks.py --write</code>; do not edit this file.</p></div>"
             '<button type="button" id="theme">Theme: auto</button></div>'
-            '<div id="flowbox"><div class="tools"><h2>Flow</h2><button type="button" id="fs" aria-pressed="false" aria-label="Expand the flow to the full viewport">Expand</button></div>'
+            '<div id="flowbox"><div class="tools"><h2>Flow</h2><div><button type="button" id="del" disabled>Delete selected</button> <button type="button" id="fs" aria-pressed="false" aria-label="Expand the flow to the full viewport">Expand</button></div></div>'
+            '<p class="src hint">Drag on the canvas to select. Space and drag pans. Shift-click adds to the selection. Click a link, then Delete, removes it. Pinch zooms; two fingers scroll in the expanded view. Edits are not saved yet.</p>'
             f'<div class="stage"><div id="flow" role="img" aria-label="Graph of {methods} runbook methods and {len(graph["edges"])} links"></div>{dashboard(files, graph)}</div></div>'
             + "".join(render_runbook(f) for f in files)
             + f'<script type="application/json" id="flow-data">{data}</script><script>{lib_js}</script><script>{INIT}</script></div></body></html>\n')
