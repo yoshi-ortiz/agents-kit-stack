@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/watch_test.py -k test_REF_32_a_ceo_messaging_the_lab_is_an_upstream_finding_and_a_cto_message_is_not -k test_REF_32_the_cli_names_the_upstream_reports_from_the_listing_or_the_labs_own_id
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK
+
+[exit 0]

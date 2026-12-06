@@ -1,0 +1,5 @@
+$ python3 skills/fix/scripts/dementia_gate.py --root . --agent claude-code
+warn: env isolation: `/Users/bebote-pro/.claude/settings.json` autoMode names `/Users/bebote-pro/Development/cool-brew`; move repo-specific autoMode rules to `/Users/bebote-pro/Development/cool-brew/.claude/settings.local.json`
+ok: dementia-gate (claude-code) · tanks 85/89/95 · report 15m
+
+[exit 0]

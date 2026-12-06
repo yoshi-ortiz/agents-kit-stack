@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/pits_test.py -k test_RAILS_3_owner_asked_for_evidence_a_safety_gate_names_fails
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.141s
+
+OK
+
+[exit 0]

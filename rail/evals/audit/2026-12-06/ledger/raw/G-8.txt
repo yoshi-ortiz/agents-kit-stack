@@ -1,0 +1,3 @@
+probe agents-lines
+AGENTS.md lines: 60 (cap 60)
+[exit 0]

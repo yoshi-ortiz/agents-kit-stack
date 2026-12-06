@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_budget_gate_fails_over_per_ticket_and_flat_burndown
+.
+----------------------------------------------------------------------
+Ran 1 test in 1.275s
+
+OK
+
+[exit 0]

@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_REF_34_claude_rules_auto_import_babysitter_and_learnings
+.
+----------------------------------------------------------------------
+Ran 1 test in 1.135s
+
+OK
+
+[exit 0]

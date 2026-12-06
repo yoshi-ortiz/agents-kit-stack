@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/suite/determdinistic/context_test.py -k test_REF_1_this_lab_holds -k test_REF_4_dropped_leading_word_fails -k test_REF_3_unreached_indexed_file_fails
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.386s
+
+OK
+
+[exit 0]

@@ -1,0 +1,3 @@
+probe cooking-kept
+16 cooking records; verdict tally {'kept': 1, 'provisional': 11, 'kept provisionally': 1, 'none': 2, 'reverted': 1}; not kept or reverted on a measured reward: 14
+[exit 1]

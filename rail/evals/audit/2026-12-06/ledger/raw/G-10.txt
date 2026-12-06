@@ -1,0 +1,6 @@
+$ python3 determdinistic.py
+ok: index
+ok: hygiene
+ok: prompts
+
+[exit 0]

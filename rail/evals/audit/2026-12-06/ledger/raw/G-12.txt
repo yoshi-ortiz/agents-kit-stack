@@ -1,0 +1,4 @@
+$ python3 skills/fix/scripts/dementia_gate.py --root . --agent codex
+ok: dementia-gate (codex) · tanks 85/89/95 · report 15m
+
+[exit 0]

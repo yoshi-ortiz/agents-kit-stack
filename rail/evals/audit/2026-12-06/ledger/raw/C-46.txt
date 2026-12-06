@@ -1,0 +1,37 @@
+$ python3 -m unittest skills/fix/scripts/pits_test.py -k test_tank_alerts_log_each_level_once_and_rearm_below_eighty_five
+E
+======================================================================
+ERROR: test_tank_alerts_log_each_level_once_and_rearm_below_eighty_five (skills.fix.scripts.pits_test.PitsTests.test_tank_alerts_log_each_level_once_and_rearm_below_eighty_five)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/pits_test.py", line 723, in test_tank_alerts_log_each_level_once_and_rearm_below_eighty_five
+    import tankgate
+ModuleNotFoundError: No module named 'tankgate'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.014s
+
+FAILED (errors=1)
+
+[exit 1]
+
+[whole file rerun]
+$ python3 -m unittest skills/fix/scripts/pits_test.py
+..................................tank careful: 5-hour 92% of the Pro plan; new sessions and subagents are refused; finish the open ticket, save the handoff and brief the reset time.
+......................
+----------------------------------------------------------------------
+Ran 56 tests in 4.547s
+
+OK
+
+[exit 0]
+$ python3 -m unittest skills/fix/scripts/watch_test.py -k test_REF_35_dementia_gate_five_pillars_hold
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+
+[exit 0]
+
+[note] (selected tests only; whole file exit 0)

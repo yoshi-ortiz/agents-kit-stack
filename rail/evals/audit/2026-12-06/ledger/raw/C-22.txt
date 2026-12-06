@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/watch_test.py -k test_REF_28_a_jump_names_the_sessions_stranded_under_the_replaced_ceo -k test_REF_28_the_cli_prints_the_roster_before_the_verdict -k test_REF_30_the_handoff_is_one_message_per_stranded_session_with_the_new_ceos_id -k test_REF_30_the_cli_prints_each_handoff_line_and_says_when_nothing_is_stranded
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+
+[exit 0]

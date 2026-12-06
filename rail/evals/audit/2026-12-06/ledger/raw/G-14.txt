@@ -1,0 +1,10 @@
+$ python3 skills/kit/packages.py
+
+FAIL: 5 problem(s)
+  - codex: missing @kit plugins in /Users/bebote-pro/.codex/config.toml: addy-osmani@kit, anthropic@kit, benjitaylor-skills@kit, cloudflare@kit, context7@kit, digital-samba@kit, elephant-goldfish-model@kit, hashicorp@kit, internal@kit, matt-pocock@kit, mindrally@kit, modern-web-guidance@kit, ponytail@kit, pstack@kit, superpowers@kit, tokeneconomizer@kit, tuist@kit, vercel-labs@kit. Run: python3 packages.py kit-starter-pack
+  - codex: 252 @kit skills missing from the plugin cache. Run: python3 packages.py kit-starter-pack
+  - uncommitted kit change: skills/kit/bigbang/loop.py. Commit it on the dev branch
+  - uncommitted kit change: skills/kit/bigbang/specs/shots-tanks.md. Commit it on the dev branch
+  - uncommitted kit change: skills/kit/specs/vendors/openai.md. Commit it on the dev branch
+
+[exit 1]

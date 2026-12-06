@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/pits_test.py -k test_REF_22_a_stalled_chain_with_an_open_ticket_gets_the_jump -k test_REF_22_a_due_jump_waits_for_the_owner_the_reading_and_the_hour
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+OK
+
+[exit 0]

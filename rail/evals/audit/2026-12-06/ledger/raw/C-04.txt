@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/watch_test.py -k test_REF_34_railgate_refuses_patronizing_brief_and_allows_quoted_reports
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+
+[exit 0]

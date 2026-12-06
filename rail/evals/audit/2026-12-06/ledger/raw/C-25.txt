@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_RAILS_7_worktree_progress_is_never_dropped
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.467s
+
+OK
+
+[exit 0]

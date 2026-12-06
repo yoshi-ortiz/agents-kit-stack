@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/kit/bigbang/modules_test.py -k test_pareto_splits_startup_from_growth_and_counts_wakes
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.017s
+
+OK
+
+[exit 0]

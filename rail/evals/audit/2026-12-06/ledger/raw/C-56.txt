@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/pits_test.py -k test_RAILS_27_cto_context_past_the_cap_must_hand_off
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.206s
+
+OK
+
+[exit 0]

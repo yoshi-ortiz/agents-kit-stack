@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/pits_test.py -k test_RAILS_5_peer_wakes_above_deliveries_fail
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.137s
+
+OK
+
+[exit 0]

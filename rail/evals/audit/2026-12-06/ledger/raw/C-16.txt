@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/pits_test.py -k test_RAILS_6_goldfish_subagents_without_a_refused_start_fail
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.070s
+
+OK
+
+[exit 0]

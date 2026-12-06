@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/watch_test.py -k test_REF_34_pushback_emits_cooking_stub_and_repeat_escalates_to_breach
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+OK
+
+[exit 0]

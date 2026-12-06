@@ -1,0 +1,3 @@
+probe owner-approved
+5 commits touched guardrail.toml; without an Owner-Approved trailer: 1 ['d5b35f1']
+[exit 1]

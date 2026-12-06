@@ -1,0 +1,45 @@
+$ python3 -m unittest skills/fix/scripts/pits_test.py -k test_REF_26_one_careful_line_for_the_alerts_the_gate_and_the_status -k test_REF_26_every_reading_is_logged_and_the_status_line_is_the_same_at_every_level
+EE
+======================================================================
+ERROR: test_REF_26_every_reading_is_logged_and_the_status_line_is_the_same_at_every_level (skills.fix.scripts.pits_test.PitsTests.test_REF_26_every_reading_is_logged_and_the_status_line_is_the_same_at_every_level)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/pits_test.py", line 759, in test_REF_26_every_reading_is_logged_and_the_status_line_is_the_same_at_every_level
+    import tankgate
+ModuleNotFoundError: No module named 'tankgate'
+
+======================================================================
+ERROR: test_REF_26_one_careful_line_for_the_alerts_the_gate_and_the_status (skills.fix.scripts.pits_test.PitsTests.test_REF_26_one_careful_line_for_the_alerts_the_gate_and_the_status)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/pits_test.py", line 784, in test_REF_26_one_careful_line_for_the_alerts_the_gate_and_the_status
+    import tankgate
+ModuleNotFoundError: No module named 'tankgate'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.021s
+
+FAILED (errors=2)
+
+[exit 1]
+
+[whole file rerun]
+$ python3 -m unittest skills/fix/scripts/pits_test.py
+..................................tank careful: 5-hour 92% of the Pro plan; new sessions and subagents are refused; finish the open ticket, save the handoff and brief the reset time.
+......................
+----------------------------------------------------------------------
+Ran 56 tests in 4.628s
+
+OK
+
+[exit 0]
+$ python3 -m unittest skills/fix/scripts/watch_test.py -k test_REF_25_the_jump_and_the_tank_gate_name_careful_at_the_same_line
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+OK
+
+[exit 0]
+
+[note] (selected tests only; whole file exit 0)

@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/pits_test.py -k test_REF_22_a_due_jump_waits_for_the_owner_the_reading_and_the_hour -k test_REF_27_an_owner_ordered_jump_skips_the_ask_and_the_idle_minutes_never_the_hour_or_the_reading -k test_REF_27_the_jumps_own_start_passes_the_tank_gate_once_and_nothing_else_does
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.005s
+
+OK
+
+[exit 0]

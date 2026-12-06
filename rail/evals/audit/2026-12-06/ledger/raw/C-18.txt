@@ -1,0 +1,8 @@
+$ python3 -m unittest skills/fix/scripts/watch_test.py -k test_REF_25_a_ceo_started_after_the_jump_and_detached_is_a_breach_one_nested_or_owner_started_is_not -k test_REF_25_the_jump_line_names_the_campus_cto_as_the_starter_and_never_detaches -k test_REF_33_the_session_gate_refuses_a_detach_a_lab_message_and_a_misplaced_shot
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+
+[exit 0]

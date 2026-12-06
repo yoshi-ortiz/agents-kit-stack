@@ -1,0 +1,3 @@
+probe measures-declared
+GOAL.md names four trends with thresholds in guardrail.toml; no threshold key for: dementia events, flat-session share, tokens per accepted receipt, startup shot size
+[exit 1]
