@@ -1,0 +1,52 @@
+{
+ "counters": {
+  "railgate session": {
+   "calls": 391,
+   "would_deny": 2,
+   "false_deny": 0,
+   "unjudged": 2,
+   "no_reading": 0
+  },
+  "receiptgate delivery": {
+   "calls": 283,
+   "would_deny": 0,
+   "false_deny": 0,
+   "unjudged": 0,
+   "no_reading": 0
+  },
+  "tankgate gate": {
+   "calls": 172,
+   "would_deny": 1,
+   "false_deny": 1,
+   "unjudged": 0,
+   "no_reading": 171
+  },
+  "receiptgate attach": {
+   "calls": 73,
+   "would_deny": 16,
+   "false_deny": 12,
+   "unjudged": 4,
+   "no_reading": 0
+  },
+  "railgate brief": {
+   "calls": 334,
+   "would_deny": 103,
+   "false_deny": 85,
+   "unjudged": 18,
+   "no_reading": 0
+  },
+  "receiptgate brief": {
+   "calls": 334,
+   "would_deny": 0,
+   "false_deny": 0,
+   "unjudged": 0,
+   "no_reading": 0
+  }
+ },
+ "live_denies_in_transcripts": {
+  "railgate": 0,
+  "receiptgate": 1,
+  "tankgate": 0
+ },
+ "tokens_saved": "not measurable"
+}

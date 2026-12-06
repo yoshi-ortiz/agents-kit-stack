@@ -1,0 +1,4 @@
+live refusals in transcripts (substring match on the gate text in a tool_result, cyber-skills and homelab-infra since 2026-11-27 not date-filtered):
+receiptgate 64
+railgate 16
+tankgate 14

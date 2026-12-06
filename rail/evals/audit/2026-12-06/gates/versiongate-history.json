@@ -1,0 +1,303 @@
+[
+ {
+  "sha": "00b23d1",
+  "after_gate": false,
+  "denied": true,
+  "subject": "REF-0: lab-v2, the refactored context on an orphan branch",
+  "why": "FAIL: versiongate: commit subject \"REF-0: lab-v2, the refactored context on an orphan branch\" must use Convent"
+ },
+ {
+  "sha": "349c0db",
+  "after_gate": false,
+  "denied": true,
+  "subject": "REF-0: close the refactor's gaps: suite reachable, step packs read, bigbang under kit",
+  "why": "FAIL: versiongate: commit subject \"REF-0: close the refactor's gaps: suite reachable, step packs read, bi\" mus"
+ },
+ {
+  "sha": "bd0f004",
+  "after_gate": false,
+  "denied": true,
+  "subject": "REF-0: suite skills, grounded instinct vs verbatim, the root context CLI, aligned tables a",
+  "why": "FAIL: versiongate: commit subject \"REF-0: suite skills, grounded instinct vs verbatim, the root context C\" mus"
+ },
+ {
+  "sha": "c6d70f2",
+  "after_gate": false,
+  "denied": true,
+  "subject": "REF-0: vendor index for Anthropic and OpenAI, vendor tier names checked, worktrees runbook",
+  "why": "FAIL: versiongate: commit subject \"REF-0: vendor index for Anthropic and OpenAI, vendor tier names checke\" mus"
+ },
+ {
+  "sha": "1d326cd",
+  "after_gate": false,
+  "denied": true,
+  "subject": "REF-0: layer LAB digest into agy AGENTS.md with cold-proved cooking record",
+  "why": "FAIL: versiongate: commit subject \"REF-0: layer LAB digest into agy AGENTS.md with cold-proved cooking re\" mus"
+ },
+ {
+  "sha": "b4dd64e",
+  "after_gate": false,
+  "denied": true,
+  "subject": "REF-0: add On Antigravity (agy) babysitting mechanics to shots.md",
+  "why": "FAIL: versiongate: commit subject \"REF-0: add On Antigravity (agy) babysitting mechanics to shots.md\" must use"
+ },
+ {
+  "sha": "741b2a0",
+  "after_gate": false,
+  "denied": true,
+  "subject": "REF-0: add Antigravity transcript adapter to pits.py and cold-CEO rule in shots.md",
+  "why": "FAIL: versiongate: commit subject \"REF-0: add Antigravity transcript adapter to pits.py and cold-CEO rule\" mus"
+ },
+ {
+  "sha": "7ab4c94",
+  "after_gate": false,
+  "denied": true,
+  "subject": "REF-0: add Quantum jump cure glossary entry and runtime drift gate hook",
+  "why": "FAIL: versiongate: commit subject \"REF-0: add Quantum jump cure glossary entry and runtime drift gate hoo\" mus"
+ },
+ {
+  "sha": "37f5bf9",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: mechanical gates for the dementia antipatterns: cooking record, pits RAILS-28 to 32, ",
+  "why": "FAIL: versiongate: commit subject \"LAB: mechanical gates for the dementia antipatterns: cooking record, p\" mus"
+ },
+ {
+  "sha": "633ba9d",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: tank gate and receipt gate as user-level hooks; incident 24",
+  "why": "FAIL: versiongate: commit subject \"LAB: tank gate and receipt gate as user-level hooks; incident 24\" must use "
+ },
+ {
+  "sha": "6c80168",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the receipt gate asks only for screenshots not yet attached",
+  "why": "FAIL: versiongate: commit subject \"LAB: the receipt gate asks only for screenshots not yet attached\" must use "
+ },
+ {
+  "sha": "6a60730",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the receipt gate stops a screenshot loop: attach hook refuses a repeat, brief asks on",
+  "why": "FAIL: versiongate: commit subject \"LAB: the receipt gate stops a screenshot loop: attach hook refuses a r\" mus"
+ },
+ {
+  "sha": "7a4c709",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the receipt gate asks what the screenshot says, so slop gets flagged",
+  "why": "FAIL: versiongate: commit subject \"LAB: the receipt gate asks what the screenshot says, so slop gets flag\" mus"
+ },
+ {
+  "sha": "d1d8e90",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: railgate, a table of boundary rails for owner briefs (not installed)",
+  "why": "FAIL: versiongate: commit subject \"LAB: railgate, a table of boundary rails for owner briefs (not install\" mus"
+ },
+ {
+  "sha": "85b4a2c",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: Delivery goes up every hop and counts only once the receiver woke; keeper flags stale",
+  "why": "FAIL: versiongate: commit subject \"LAB: Delivery goes up every hop and counts only once the receiver woke\" mus"
+ },
+ {
+  "sha": "f58efb3",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: tank alerts at 80 and 88 as events in the record hook, logged once per level; no poll",
+  "why": "FAIL: versiongate: commit subject \"LAB: tank alerts at 80 and 88 as events in the record hook, logged onc\" mus"
+ },
+ {
+  "sha": "1dce43f",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: cook a shot in checkpoints; cooking.py judges Checkpoint lines, caps a pass, marks ma",
+  "why": "FAIL: versiongate: commit subject \"LAB: cook a shot in checkpoints; cooking.py judges Checkpoint lines, c\" mus"
+ },
+ {
+  "sha": "9a10ebc",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: Remote Control off before a chain starts sessions; pits RAILS-36 fails a start the ap",
+  "why": "FAIL: versiongate: commit subject \"LAB: Remote Control off before a chain starts sessions; pits RAILS-36 \" mus"
+ },
+ {
+  "sha": "d533809",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: ledger graph names a main checkout holding uncommitted work with no live owner (RAILS",
+  "why": "FAIL: versiongate: commit subject \"LAB: ledger graph names a main checkout holding uncommitted work with \" mus"
+ },
+ {
+  "sha": "0f61791",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: Remote Control stays the owner's; revert the role-turns-it-off rule and RAILS-36 (uns",
+  "why": "FAIL: versiongate: commit subject \"LAB: Remote Control stays the owner's; revert the role-turns-it-off ru\" mus"
+ },
+ {
+  "sha": "4e92fc6",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: derail counts only turns that did not restate the end state after the first slip; one",
+  "why": "FAIL: versiongate: commit subject \"LAB: derail counts only turns that did not restate the end state after\" mus"
+ },
+ {
+  "sha": "e6b56d9",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the receipt gate's delivery mode fires only on a result claim (live/landed/merged) na",
+  "why": "FAIL: versiongate: commit subject \"LAB: the receipt gate's delivery mode fires only on a result claim (li\" mus"
+ },
+ {
+  "sha": "fe20597",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the quantum jump is one decision (jump.py) the LAB takes on an event; REF-22 contract",
+  "why": "FAIL: versiongate: commit subject \"LAB: the quantum jump is one decision (jump.py) the LAB takes on an ev\" mus"
+ },
+ {
+  "sha": "d8e6fc0",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: live means served; with [receipts] served set, a ticket reads live only when a commit",
+  "why": "FAIL: versiongate: commit subject \"LAB: live means served; with [receipts] served set, a ticket reads liv\" mus"
+ },
+ {
+  "sha": "c33ac71",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: quantum jump cure v0.0.5 spec (context/quantum-jump.md), R13 and R14 in requirements;",
+  "why": "FAIL: versiongate: commit subject \"LAB: quantum jump cure v0.0.5 spec (context/quantum-jump.md), R13 and \" mus"
+ },
+ {
+  "sha": "d5b35f1",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: quantum jump reads any agent's transcript (REF-23); ora-es word list; the open LAB wo",
+  "why": "FAIL: versiongate: commit subject \"LAB: quantum jump reads any agent's transcript (REF-23); ora-es word l\" mus"
+ },
+ {
+  "sha": "73092d8",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: jump.py names a CEO nested under the LAB and reads the gate's own tank line (REF-25)",
+  "why": "FAIL: versiongate: commit subject \"LAB: jump.py names a CEO nested under the LAB and reads the gate's own\" mus"
+ },
+ {
+  "sha": "40531fd",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: one careful line and a ledger for the tank (REF-26)",
+  "why": "FAIL: versiongate: commit subject \"LAB: one careful line and a ledger for the tank (REF-26)\" must use Conventi"
+ },
+ {
+  "sha": "8c47941",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the careful tank never blocks the quantum jump (REF-27)",
+  "why": "FAIL: versiongate: commit subject \"LAB: the careful tank never blocks the quantum jump (REF-27)\" must use Conv"
+ },
+ {
+  "sha": "d8257a2",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the tank gate lets the quantum jump's own start_session through at careful (owner-app",
+  "why": "FAIL: versiongate: commit subject \"LAB: the tank gate lets the quantum jump's own start_session through a\" mus"
+ },
+ {
+  "sha": "0cf9011",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: a jump names the sessions stranded under the replaced CEO (REF-28)",
+  "why": "FAIL: versiongate: commit subject \"LAB: a jump names the sessions stranded under the replaced CEO (REF-28\" mus"
+ },
+ {
+  "sha": "6bf0a26",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the quantum jump keeps the nesting; never detach a CEO (REF-25 reversed, incident 20)",
+  "why": "FAIL: versiongate: commit subject \"LAB: the quantum jump keeps the nesting; never detach a CEO (REF-25 re\" mus"
+ },
+ {
+  "sha": "4298b20",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the jump is replayed on raw rows, verified against campus git, and the LAB names itse",
+  "why": "FAIL: versiongate: commit subject \"LAB: the jump is replayed on raw rows, verified against campus git, an\" mus"
+ },
+ {
+  "sha": "65334a4",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the cure carries state, never threads; jump.py --handoff prints the one report-to mes",
+  "why": "FAIL: versiongate: commit subject \"LAB: the cure carries state, never threads; jump.py --handoff prints t\" mus"
+ },
+ {
+  "sha": "7f90b41",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the verify git test no longer reads --since=@0 (git reads it as now about one run in ",
+  "why": "FAIL: versiongate: commit subject \"LAB: the verify git test no longer reads --since=@0 (git reads it as n\" mus"
+ },
+ {
+  "sha": "29c2b46",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the breach line says what a detach costs (the LAB's wake), not that reports follow th",
+  "why": "FAIL: versiongate: commit subject \"LAB: the breach line says what a detach costs (the LAB's wake), not th\" mus"
+ },
+ {
+  "sha": "947a956",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the LAB is not in the delivery path; an upstream finding names a role's message to a ",
+  "why": "FAIL: versiongate: commit subject \"LAB: the LAB is not in the delivery path; an upstream finding names a \" mus"
+ },
+ {
+  "sha": "f857592",
+  "after_gate": false,
+  "denied": true,
+  "subject": "LAB: the campus runs its own jump; nesting, bubbling and misplacement are gated (REF-33)",
+  "why": "FAIL: versiongate: commit subject \"LAB: the campus runs its own jump; nesting, bubbling and misplacement \" mus"
+ },
+ {
+  "sha": "bb4505f",
+  "after_gate": false,
+  "denied": true,
+  "subject": "feat(kit): port darwin and sysadmin domain manifests from worktree branch",
+  "why": "FAIL: versiongate: commit subject must end with a suffix tag `[<channel>]` from (dev.docs, dev.skill, dev.runb"
+ },
+ {
+  "sha": "e12d013",
+  "after_gate": false,
+  "denied": true,
+  "subject": "feat(fix): align dementia gate, pushback healing, and per-harness context",
+  "why": "FAIL: versiongate: commit subject must end with a suffix tag `[<channel>]` from (dev.docs, dev.skill, dev.runb"
+ },
+ {
+  "sha": "d669039",
+  "after_gate": true,
+  "denied": true,
+  "subject": "feat(git): gate agentic versioning slop and set trunk base to main",
+  "why": "FAIL: versiongate: commit subject must end with a suffix tag `[<channel>]` from (dev.docs, dev.skill, dev.runb"
+ },
+ {
+  "sha": "d1fbdc7",
+  "after_gate": true,
+  "denied": false,
+  "subject": "feat(fix): gate agent commits by domain suffix and staged paths [dev.performance]",
+  "why": ""
+ },
+ {
+  "sha": "83cbc3d",
+  "after_gate": true,
+  "denied": false,
+  "subject": "docs(spec): document domain commit suffix rules in official spec [dev.docs]",
+  "why": ""
+ }
+]

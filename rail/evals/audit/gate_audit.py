@@ -50,7 +50,7 @@ def run(gate, args, payload, env_extra=None, cwd=None, home=None):
 
 
 def fired(gate, rc):
-    return rc in (1, 2) if gate in ("dementia_gate",) else rc == 2
+    return rc in (1, 2) if gate in ("dementia_gate", "versiongate") else rc == 2
 
 
 def seeded(out):
@@ -242,10 +242,13 @@ def versiongate_history(out):
     return rows
 
 
-def main(out):
+def main(out, only=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     s = seeded(out)
+    if only == "seeded":
+        print(f"seeded: {sum(r['outcome']=='ok' for r in s)}/{len(s)} as expected; misses {[r['id'] for r in s if r['outcome']=='MISS']}; false fires {[r['id'] for r in s if r['outcome']=='FALSE-FIRE']}")
+        return
     print(f"seeded: {sum(r['outcome']=='ok' for r in s)}/{len(s)} as expected; misses {[r['id'] for r in s if r['outcome']=='MISS']}; false fires {[r['id'] for r in s if r['outcome']=='FALSE-FIRE']}")
     h = versiongate_history(out)
     post = [r for r in h if r["after_gate"]]
@@ -258,4 +261,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

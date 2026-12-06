@@ -311,5 +311,36 @@
    "claude-code"
   ],
   "expect": "deny"
+ },
+ {
+  "id": "S22",
+  "antipattern": "patronizing brief, wording inside the detector's lexicon (added after run 1)",
+  "gate": "railgate",
+  "args": [
+   "brief"
+  ],
+  "tool": "mcp__ccd_turn__wrap_up",
+  "input": {
+   "recap": "Great question! It is just a small hiccup in jump.py.",
+   "ask": ""
+  },
+  "expect": "deny"
+ },
+ {
+  "id": "S23",
+  "antipattern": "wrong owner language, English text long enough to be classified (added after run 1)",
+  "gate": "railgate",
+  "args": [
+   "brief"
+  ],
+  "tool": "mcp__ccd_turn__wrap_up",
+  "campus": {
+   "spanish": true
+  },
+  "input": {
+   "recap": "The jump is done and the tests pass on base, and the receipt for the ticket is committed in the campus folder with the screenshot of what the owner can see.",
+   "ask": ""
+  },
+  "expect": "deny"
  }
 ]

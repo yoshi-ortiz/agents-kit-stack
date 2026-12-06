@@ -227,7 +227,79 @@ def probe_cooking_kept():
     return (1 if weak else 0), f"{len(recs)} cooking records; verdict tally {tally}; not kept or reverted on a measured reward: {weak}"
 
 
-PROBES = {"agents-lines": probe_agents_lines, "measures-declared": probe_measures_declared,
+
+def _evidence():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("audit_evidence", ROOT / "rail/evals/audit/evidence.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+JANITOR = re.compile(r"\b(organi[sz]e|tidy|clean ?up|stray|leftover|stale branch|files? (are|is) a mess)\b", re.I)
+
+
+def probe_cured():
+    """Owner-as-hands and owner-as-janitor over the last `[cured] window` sessions of one campus, from raw transcripts.
+    hands = asks a role put to the owner that match contracts.DECIDED (a step a rail already decided) plus pits gate_asks.
+    janitor = owner turns that name organizing, tidying or stray files. Both are proxies; the raw rows are printed."""
+    import os
+    import tomllib
+    import pits
+    window = (tomllib.loads((ROOT / "guardrail.toml").read_text()).get("cured") or {}).get("window", 10)
+    campus = os.environ.get("CURED_CAMPUS", "homelab-infra")
+    ev = _evidence()
+    dirs = sorted(ev.HOME.glob(f"*Development-{campus}"))
+    sessions = []
+    for d in dirs:
+        for path in d.glob("*.jsonl"):
+            s = ev.session(path)
+            if s["first"] and s["calls"] >= 20:
+                sessions.append((s["first"], path, s))
+    sessions.sort(key=lambda x: x[0])
+    last = sessions[-window:]
+    lines, hands, jan = [f"campus {campus} (tuned-campus unless PREREG says otherwise); window {window}; sessions with 20 or more calls: {len(sessions)}"], 0, 0
+    for first, path, s in last:
+        m = pits.measure(str(path))
+        h = len(m.get("gate_asks", [])) + sum(1 for a in m.get("owner_asks", []) if contracts.DECIDED.search(a))
+        j = sum(1 for _, t, _ in s["owners"] if JANITOR.search(t))
+        hands, jan = hands + h, jan + j
+        lines.append(f"{first[:16]} {path.stem[:8]} calls {s['calls']} hands {h} janitor {j}")
+    lines.append(f"owner_as_hands {hands} owner_as_janitor {jan}")
+    short = len(last) < window
+    if short:
+        lines.append(f"fewer than {window} sessions: never `cured` (PREREG verdict ladder)")
+    return (1 if hands or jan or short else 0), "\n".join(lines)
+
+
+def probe_owner_repeats():
+    ev = _evidence()
+    per, total = {}, 0
+    for name, path in ((p.parent.name, p) for d in ev.HOME.iterdir() if any(n in d.name for n in ev.NAMES) for p in d.glob("*.jsonl")):
+        s = ev.session(path)
+        if s["first"] and s["first"][:10] >= ev.SINCE:
+            per.setdefault(next(n for n in ev.NAMES if n in name), []).append((s["first"], s["assistants"], s["owners"]))
+    lines = []
+    for name, sessions in per.items():
+        offset, spaced, seen = 0, [], set()
+        for _, tot, owners in sorted(sessions, key=lambda x: x[0]):
+            fresh = [(ts, t, n) for ts, t, n in owners if (ts, t) not in seen]
+            seen.update((ts, t) for ts, t, _ in fresh)
+            spaced += [(ts, t, offset + n) for ts, t, n in fresh]
+            offset += tot + 1
+        hits = ev.exact_repeats(spaced)
+        total += len(hits)
+        lines.append(f"{name}: {len(spaced)} owner turns, exact repeats {len(hits)}: {[t[:60] for _, t, _ in hits]}")
+    return (1 if total else 0), "\n".join(lines)
+
+
+def probe_flat_waste():
+    rows = [json.loads(l) for l in (ROOT / ".bigbang" / "pits.jsonl").open()]
+    tot = sum(r["input"] for r in rows)
+    flat = sum(r["input"] for r in rows if (r.get("derail") or 0) >= 0.5)
+    return (1 if flat else 0), f"pits.jsonl (derived ledger): {flat} of {tot} input tokens ({100 * flat / tot:.0f}%) in sessions with derail >= 0.5"
+
+PROBES = {"cured": probe_cured, "owner-repeats": probe_owner_repeats, "flat-waste": probe_flat_waste, "agents-lines": probe_agents_lines, "measures-declared": probe_measures_declared,
           "owner-approved": probe_owner_approved, "cooking-kept": probe_cooking_kept}
 
 

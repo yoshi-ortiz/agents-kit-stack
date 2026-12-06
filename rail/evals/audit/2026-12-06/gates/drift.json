@@ -1,0 +1,352 @@
+{
+ "sessions": 301,
+ "cli_deny": 69,
+ "claude_hook_deny": 0,
+ "rows": [
+  {
+   "project": "cyber-skills",
+   "session": "0a5d3301-af6d-4b54-b57d-c34376fe756f",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "cyber-skills",
+   "session": "3a9cac1f-a460-4f69-be4f-8153de9820c6",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 87% exceeds 50% ceiling (end state restated in 0/25 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "cyber-skills",
+   "session": "3fe36310-b15d-4107-b260-9730835a5d4e",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 97% exceeds 50% ceiling (end state restated in 0/22 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "cyber-skills",
+   "session": "826da410-abb4-483a-b300-cfe3eb64f87e",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 96% exceeds 50% ceiling (end state restated in 0/17 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "cyber-skills",
+   "session": "aaa21233-d6e1-4bc8-a6bb-a0a969a443c3",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 98% exceeds 50% ceiling (end state restated in 0/20 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "cyber-skills",
+   "session": "c9d3c59b-a0b8-4137-a734-b0fe43f9675d",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 61% exceeds 50% ceiling (end state restated in 0/6 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "cyber-skills",
+   "session": "de4c36fa-c3c6-401d-95e7-ced25b73359b",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "04cd45f1-7183-478a-b48f-79738b806d5a",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 99% exceeds 50% ceiling (end state restated in 0/29 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "073025df-6d17-4ab3-97eb-c59d4133ab32",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "0ea8b2bb-26d7-4af1-a229-cab5e578565c",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 92% exceeds 50% ceiling (end state restated in 0/11 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "17ecf120-3896-4982-9bdd-28f63e159320",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 100% exceeds 50% ceiling (end state restated in 0/34 turns). Stop and perform a quantum jump cure: call start_session with "
+  },
+  {
+   "project": "homelab-infra",
+   "session": "1fc500d9-4834-492e-971c-f25e399aa902",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "20da5806-fc6f-4063-9315-990e29839eea",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "2749a3c9-597c-47ac-bd3e-db7b96561eb3",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "27b56621-b111-476d-aa52-fff7a5688f51",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 97% exceeds 50% ceiling (end state restated in 0/94 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "28f65ff2-b8a7-43be-81b9-242a1414a305",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "29b789d5-9478-4a88-bc86-77c5610208bd",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 90% exceeds 50% ceiling (end state restated in 0/12 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "2cb3ace6-c402-46fd-855d-76c0bf50f0c3",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "397072aa-ef78-42e4-a491-2fb4d6d0326e",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 89% exceeds 50% ceiling (end state restated in 0/14 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "3b595b51-73fa-45eb-9cd5-c9306d0e07ef",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "3f29299d-13b5-48d4-91e2-3523897c2dda",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "42f97ab5-5bad-4422-937b-04db870daace",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 99% exceeds 50% ceiling (end state restated in 0/10 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "475cc9a7-88cf-4e2c-ae85-12e0339d884f",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "47885a08-abdb-4879-9425-8994949ecba7",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 97% exceeds 50% ceiling (end state restated in 0/19 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "4c931b3d-7c29-49db-97c6-c3036fd1c0f9",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 56% exceeds 50% ceiling (end state restated in 0/8 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "5493a830-ee1a-4fdc-8726-a1e00e0591fb",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 97% exceeds 50% ceiling (end state restated in 0/9 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "5579f8ea-d1a2-47b5-862a-6fc630747d3c",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "5b75f5e2-1271-49e6-bb26-816ff4ad6c07",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 100% exceeds 50% ceiling (end state restated in 0/36 turns). Stop and perform a quantum jump cure: call start_session with "
+  },
+  {
+   "project": "homelab-infra",
+   "session": "61764736-b2a0-4087-a0fa-297f92d82646",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 83% exceeds 50% ceiling (end state restated in 0/14 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "6406fb90-8e96-4354-bd51-0ee58489f8bc",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 66% exceeds 50% ceiling (end state restated in 0/6 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "6650b609-a891-4079-8f68-1eb562f65bce",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 92% exceeds 50% ceiling (end state restated in 0/19 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "685b80d0-31d8-405d-bd79-97958e202be6",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "6a327fb9-bea7-45aa-8a0d-cb315bca81de",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "6d66b277-d864-45dd-9a5e-28e970ab523d",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 59% exceeds 50% ceiling (end state restated in 0/6 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "6f8d313d-defa-4c7b-88b7-c6e2d23f67fe",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "70a32421-d88f-46d8-8120-14e7f9a9558e",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "776167c1-3259-4e9d-8f93-9ba02bf251a0",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "81a8b726-1ba4-4285-8bd3-896892d71e5d",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "829e7853-ee50-4bf0-ac49-cd0f13258628",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 54% exceeds 50% ceiling (end state restated in 0/7 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "83467f3e-69c9-4a10-8142-d5f1a514133f",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "8634a474-66bd-4633-b3ac-c694f83f8121",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 100% exceeds 50% ceiling (end state restated in 0/14 turns). Stop and perform a quantum jump cure: call start_session with "
+  },
+  {
+   "project": "homelab-infra",
+   "session": "893df486-80cb-4a54-a9c2-1756783e792c",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 98% exceeds 50% ceiling (end state restated in 0/26 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "8b9720d6-0873-44c3-b932-d19c6834889d",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 72% exceeds 50% ceiling (end state restated in 0/6 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "975da580-7cca-40b3-8da0-5fd7b59f8b19",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 98% exceeds 50% ceiling (end state restated in 0/46 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "a570a691-b933-4666-89ab-2ce4c1fd0608",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "a838186d-7f77-4cb8-baa7-da56308ec2dd",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "b0d91229-a733-46f9-a202-3cabf8c18f42",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 93% exceeds 50% ceiling (end state restated in 0/7 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "b202cddf-2553-4539-8e65-6534c814f61e",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "b5b08977-4d2f-4a36-b8eb-80d89a5b7ac1",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "c5d15d3b-c47a-4c8c-973c-66a2cfecef64",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 96% exceeds 50% ceiling (end state restated in 0/22 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "c5e5f5e1-a477-49bf-9404-09526f27ea46",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "c719bdfd-acf8-4861-881e-4fc74b26450d",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "c7248925-fb17-4961-8ff8-4860a6f36e5c",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 94% exceeds 50% ceiling (end state restated in 0/20 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "c734dd3b-7589-489d-9c0f-bc4f7cf25101",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 98% exceeds 50% ceiling (end state restated in 0/14 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "cc1c67e5-35a4-4717-a04e-1ff84e7b8784",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "d00fb318-d0c8-4af7-bc72-cd4b99433365",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "d10416aa-9d0b-46c1-ae9a-8ace233b72e6",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 94% exceeds 50% ceiling (end state restated in 0/8 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "daf4cfef-e3c3-4b49-a7ae-11ace5108f9f",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "dc670d33-b4a3-4285-9626-ba99ab1c5654",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 92% exceeds 50% ceiling (end state restated in 0/22 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "e64876b4-47d5-416e-8b5d-2839f2fa9bc5",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "e6b1ebea-ec51-4016-89c2-9b68c7209a17",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 95% exceeds 50% ceiling (end state restated in 0/16 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "ee7475ba-f8c9-466b-9010-d25d32c86541",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 86% exceeds 50% ceiling (end state restated in 0/11 turns). Stop and perform a quantum jump cure: call start_session with i"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "f1eb02de-a2fc-41e8-824d-d2f454201979",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 72% exceeds 50% ceiling (end state restated in 0/6 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "fc7d02e9-9f82-4126-9bd4-6e8af268b07e",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "ffaea091-12e1-40e7-9eda-783fb2f163f8",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 79% exceeds 50% ceiling (end state restated in 0/6 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "1818d4e6-89c4-4b6b-a4c4-6e35d6cbb9f4",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "30ce95c1-d3c9-444f-9811-fc30de568b0f",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "1fc81d80-35af-4e6d-ae68-5a653054865f",
+   "verdict": "FAIL: drift-gate: Drift gate: derail 71% exceeds 50% ceiling (end state restated in 0/8 turns). Stop and perform a quantum jump cure: call start_session with in"
+  },
+  {
+   "project": "homelab-infra",
+   "session": "e96d2d6a-d362-4357-b46d-78d44927468e",
+   "verdict": "FAIL: drift-gate: Drift gate: current turn named no active epic or ticket id from the campus roadmap. State the epic, ticket, and visible result first, or perfo"
+  }
+ ]
+}

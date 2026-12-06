@@ -1,0 +1,12 @@
+diff --git a/GOAL.md b/GOAL.md
+index 439736e..afbd711 100644
+--- a/GOAL.md
++++ b/GOAL.md
+@@ -1,6 +1,6 @@
+ # Goal
+ 
+-Run once, cured for life. One `bigbang` run puts a checkout on the rail; from then on **check** and **fix** keep every agent
++Goal, not yet met (claim:G-1: `claims.py probe cured` reads owner-as-hands 3 on the last 10 homelab-infra sessions): run once, cured for life. One `bigbang` run puts a checkout on the rail; from then on **check** and **fix** keep every agent
+ on it, on every host, and the owner never steers the same thing twice. Pillars, parts and reward: [SPEC.md](SPEC.md).
+ 
+ ## Cured
