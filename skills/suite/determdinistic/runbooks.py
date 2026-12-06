@@ -195,7 +195,7 @@ FLOW_CSS = """.drawflow .drawflow-node{background:var(--paper);color:var(--ink);
 .drawflow .drawflow-node:hover{border-color:var(--acc);box-shadow:none}.drawflow .drawflow-node.selected{background:var(--wash);border:2px solid var(--acc);box-shadow:none}
 .drawflow .drawflow-node.bad{border-left:6px solid var(--acc)}
 .drawflow .drawflow-node a{font-weight:700;text-decoration:none}.drawflow .drawflow-node .src{margin-top:.2rem}
-.drawflow .drawflow-node .input,.drawflow .drawflow-node .output{background:var(--paper);border:2px solid var(--ink);width:12px;height:12px}
+.drawflow .drawflow-node .input,.drawflow .drawflow-node .output{background:var(--paper);border:2px solid var(--ink);width:18px;height:18px}
 .drawflow .drawflow-node .input:hover,.drawflow .drawflow-node .output:hover{background:var(--acc)}
 .drawflow .connection .main-path{stroke:var(--ink);stroke-width:4px}.drawflow .connection .main-path:hover,.drawflow .connection .main-path.selected{stroke:var(--acc)}
 .drawflow .drawflow-node.multi{background:var(--wash);border:2px solid var(--acc)}
@@ -217,7 +217,7 @@ fs.textContent=on?'Close':'Expand';fs.setAttribute('aria-pressed',on);fs.setAttr
 fs.onclick=()=>expand(!box.classList.contains('full'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('full'))expand(false)});
 const flow=q('#flow'),marq=document.createElement('div');marq.id='marq';flow.appendChild(marq);
-editor.zoom_min=0.2;editor.zoom_max=2.5;box.tabIndex=-1;editor.precanvas.style.transformOrigin='0 0';
+editor.zoom_min=0.2;editor.zoom_max=2.5;box.tabIndex=-1;editor.precanvas.style.transformOrigin='0 0';editor.force_first_input=true;
 const sel=new Set(),delBtn=q('#del');let space=false,over=false,mq=null,drag=null;
 const view=()=>{editor.precanvas.style.transform='translate('+editor.canvas_x+'px,'+editor.canvas_y+'px) scale('+editor.zoom+')'};
 const zoomAt=(f,cx,cy)=>{const z=Math.min(editor.zoom_max,Math.max(editor.zoom_min,editor.zoom*f)),r=z/editor.zoom,b=flow.getBoundingClientRect(),x=cx-b.left,y=cy-b.top;
