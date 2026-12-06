@@ -240,10 +240,11 @@ class RunbookHtmlTests(unittest.TestCase):
         script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
         self.assertLessEqual(len(script.splitlines()), 300)
         for want in ("'wheel'", "ctrlKey", "gesturechange", "mousedown", "removeSelected", "removeConnection", "removeNodeId",
-                     "id='marq'", "zoom_min=0.2", "Delete", "'Escape'", "code==='Space'"):
+                     "id='marq'", "zoom_min=0.2", "force_first_input=true", "Delete", "'Escape'", "code==='Space'"):
             self.assertIn(want, script)
         self.assertIn('id="del"', text)
         self.assertIn("stroke-width:4px", text)  # a link thinner than this is hard to click, so it cannot be removed
+        self.assertIn("width:18px;height:18px", text)  # a port smaller than this is hard to hit, so nodes seem not to connect
         if shutil.which("node"):
             with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
                 f.write(script)
