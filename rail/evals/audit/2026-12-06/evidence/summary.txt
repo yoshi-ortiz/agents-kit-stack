@@ -1,0 +1,7 @@
+transcripts since 2026-11-27: 105 sessions, generated 2026-12-06T00:59:34
+cyber-skills: 27 sessions, 3047 calls, input 796916326, output 2509601, owner turns 282
+homelab-infra: 78 sessions, 5789 calls, input 1109466016, output 2938841, owner turns 165
+owner repeats in cyber-skills transcripts: exact 0 (pre-registered rule), looser overlap 0 (not pre-registered)
+owner repeats in homelab-infra transcripts: exact 1 (pre-registered rule), looser overlap 3 (not pre-registered)
+requirements.md: 15 verbatim R blocks, exact repeated lines 0
+.bigbang/pits.jsonl: 42 rows, input 419319996 (a derived ledger; compare, not trusted)
