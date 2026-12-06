@@ -171,7 +171,7 @@ build time,"2 seconds at most, byte-identical rebuilds",root_test.py
 text contrast,"4.5 to 1 at least on paper and on a selected node, in both themes",root_test.py
 every method,"is a node",root_test.py
 sections per method,"nouls, text, recipe and prompt folded in each node",owed: no test yet
-app script,"300 lines at most, no framework",owed: no test yet
+app script,"300 lines at most, no framework",root_test.py
 server,"40 lines at most, stdlib",owed: no test yet
 edit round trip,"an edit survives a reload and lands as a row in the log",owed: no test yet
 verdicts,"each of the four verdicts is produced by a fixture and --diff exits 1 on any gap",owed: no test yet
@@ -185,6 +185,19 @@ verdicts,"each of the four verdicts is produced by a fixture and --diff exits 1 
 - Only one of the three python gates (the Lap gate) ends in `stop` or `proceed`; the Cooking gate ends in `revert` and
   `keep`. The exit list above is what the gates use, not a closed set, and a gate with no known verb shows no exits.
 - Editing text inside a Drawflow node while dragging is untested: prototype it before the sections are built.
+- No undo. Touch pinch is Drawflow's stepped pinch, untested on a touch device. Edits are lost on reload until the log exists.
+
+### Editing the flow
+
+```csv
+action,gesture,note
+select,"drag on empty canvas to draw a box; shift-click adds or removes a node; Ctrl or Cmd A selects all","Escape clears"
+move,"drag a node; drag any node of a selection to move them all","links follow"
+remove a link,"click the link, then Delete or Backspace, or the round button on the link, or Delete selected","the link is 4 px so it can be hit"
+remove nodes,"select them, then Delete, Backspace or Delete selected","their links go with them"
+pan,"hold Space and drag, or two fingers on the trackpad in the expanded view","inline, two fingers still scroll the page"
+zoom,"pinch, or Ctrl and scroll; Safari pinch gestures too","anchored at the cursor, 0.2 to 2.5"
+```
 
 ### Editor choice
 
