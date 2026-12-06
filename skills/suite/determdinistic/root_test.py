@@ -186,8 +186,8 @@ class RunbookHtmlTests(unittest.TestCase):
         (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## M\n\nTrigger: x <script>alert(1)</script> [out](https://example.com).\n\nDone when ok.\n")
         self.build("--write")
         text = (self.root / "rail/runbooks.html").read_text()
-        self.assertNotIn("<script>", text)
-        self.assertNotIn("https://example.com", text.split("</style>")[1].replace("(https://example.com)", ""))
+        self.assertNotIn("<script>alert(1)", text)
+        self.assertIn("&lt;script&gt;alert(1)", text)
         self.assertEqual(self.gate().returncode, 0)
 
     def test_the_checker_rejects_external_urls_scripts_and_unbalanced_tags(self):
@@ -195,10 +195,37 @@ class RunbookHtmlTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("runbooks", BUILD)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        found = " ".join(mod.problems('<div><a href="https://x.io">x</a><script>1</script></div><p>'))
-        for want in ("external href", "<script> is not allowed", "unclosed <p>"):
+        found = " ".join(mod.problems('<div><a href="https://x.io">x</a><script src="a.js"></script></div><p>'))
+        for want in ("external href", "<script src> is not allowed", "unclosed <p>"):
             self.assertIn(want, found)
         self.assertEqual(mod.problems("<div><p>fine</p></div>"), [])
+        self.assertEqual(mod.problems("<script>var a = 1;</script>"), [])
+
+    def test_the_flow_has_a_node_per_method_and_an_edge_per_link_to_a_sibling_method(self):
+        import re
+        (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## One\n\nTrigger: a. See [two](other.md#two) and [out](../x.md).\n\nDone when ok.\n")
+        (self.root / "skills/suite/other.md").write_text("# Other\n\n## Two\n\nTrigger: b.\n\nDone when ok.\n")
+        self.build("--write")
+        text = (self.root / "rail/runbooks.html").read_text()
+        graph = json.loads(re.search(r'id="flow-data">(.*?)</script>', text, re.S).group(1).replace("<\\/", "</"))
+        self.assertEqual([n["key"] for n in graph["nodes"]], ["demo--one", "other--two"])
+        self.assertEqual(graph["edges"], [["demo--one", "other--two"]])
+        self.assertEqual(self.gate().returncode, 0)
+
+    def test_a_link_to_a_file_with_no_methods_or_outside_the_suite_is_text_not_an_edge(self):
+        import re
+        (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## One\n\nTrigger: [bare](bare.md) [up](../up.md) [gone](demo.md#nope).\n\nDone when ok.\n")
+        (self.root / "skills/suite/bare.md").write_text("# Bare\n\nno methods here\n")
+        self.build("--write")
+        text = (self.root / "rail/runbooks.html").read_text()
+        self.assertIn('"edges": []', text)
+        self.assertNotIn('href="#bare--', text)
+
+    def test_the_page_runs_offline_with_the_vendored_library_inline(self):
+        self.build("--write")
+        text = (self.root / "rail/runbooks.html").read_text()
+        self.assertEqual(text.count("<script"), 3)
+        self.assertNotIn("<script src", text)
 
     def test_this_projects_page_is_current_small_self_contained_and_whole(self):
         import time
@@ -210,6 +237,9 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertLess(len(page.encode()), 200_000)
         methods = sum(len([l for l in p.read_text().splitlines() if l.startswith("## ")]) for p in (ROOT / "skills/suite").glob("*.md"))
         self.assertEqual(page.count('class="card"'), methods)
+        import re
+        graph = json.loads(re.search(r'id="flow-data">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
+        self.assertEqual(len(graph["nodes"]), methods)
 
 
 if __name__ == "__main__":
