@@ -7,8 +7,8 @@ A runbook is a file of methods (recipys.md): each `##` heading is a method with 
 `csv` rules and a done line. The page has a Swiss-style layout with light and dark themes, and three parts:
 
   Flow       the methods as a drag-and-drop node graph (Drawflow, vendored in vendor/drawflow/ and inlined): one node per
-             method, one edge per link from a method to a sibling suite method; a full-screen button opens it with a
-             dashboard of counts beside it.
+             method, one edge per link from a method to a sibling suite method; an expand button takes it to the full viewport,
+             with the dashboard of counts beside it.
   Runbooks   one block per file with four collapsed sections and nothing else: expected outputs (each method's trigger
              as input, its done line as output), the markdown source beside what determdinistic extracts from it, the
              python gates, and the csv blocks as a prompt with a ready `jq` command to post it.
@@ -163,9 +163,9 @@ button:hover{background:var(--ink);color:var(--paper)}
 .stage{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.5rem}
 #flow{height:30rem;border:1px solid var(--ink);background:radial-gradient(var(--hair) 1px,transparent 1px) 0 0/24px 24px,var(--paper)}
 #dash{align-self:start;font-variant-numeric:tabular-nums;min-width:0}#dash table{font-size:.8125rem}#dash th,#dash td{padding-right:.4rem}
-#flowbox:fullscreen,#flowbox.full{padding:1rem;overflow:auto;margin:0}
+#flowbox.full{padding:1rem;overflow:auto;margin:0}
 #flowbox.full{position:fixed;inset:0;z-index:20}
-#flowbox:fullscreen #flow,#flowbox.full #flow{height:calc(100vh - 6rem)}
+#flowbox.full #flow{height:calc(100vh - 6rem)}
 .totals{display:grid;grid-template-columns:repeat(2,1fr);gap:0 1rem;margin:0 0 1rem}
 .totals div{border-top:1px solid var(--ink);padding:.4rem 0 .6rem}.totals b{display:block;font-size:2.4rem;line-height:1;letter-spacing:-.04em}
 .totals span,.src{color:var(--mid);font-size:.8125rem}
@@ -192,7 +192,7 @@ pre{overflow-x:auto;margin:.25rem 0 .75rem;padding:.6rem;background:var(--wash);
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}"""
 
 FLOW_CSS = """.drawflow .drawflow-node{background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-radius:0;width:210px;padding:8px 10px;box-shadow:none}
-.drawflow .drawflow-node:hover{border-color:var(--acc);box-shadow:none}.drawflow .drawflow-node.selected{border:2px solid var(--acc);box-shadow:none}
+.drawflow .drawflow-node:hover{border-color:var(--acc);box-shadow:none}.drawflow .drawflow-node.selected{background:var(--wash);border:2px solid var(--acc);box-shadow:none}
 .drawflow .drawflow-node.bad{border-left:6px solid var(--acc)}
 .drawflow .drawflow-node a{font-weight:700;text-decoration:none}.drawflow .drawflow-node .src{margin-top:.2rem}
 .drawflow .drawflow-node .input,.drawflow .drawflow-node .output{background:var(--paper);border:2px solid var(--ink);width:12px;height:12px}
@@ -206,12 +206,10 @@ const id={};g.nodes.forEach(n=>{id[n.key]=editor.addNode(n.key,1,1,n.x,n.y,n.bad
 '<a href="#'+n.file+'">'+n.label+'</a><div class="src">'+n.sub+'</div>'+(n.bad?'<div class="src bad">missing: '+n.bad+'</div>':''));});
 g.edges.forEach(([a,b])=>editor.addConnection(id[a],id[b],'output_1','input_1'));
 const box=q('#flowbox'),fs=q('#fs');
-const label=()=>{const on=document.fullscreenElement===box||box.classList.contains('full');
-fs.textContent=on?'Exit full screen':'Full screen';fs.setAttribute('aria-pressed',on)};
-fs.onclick=()=>{if(document.fullscreenElement){document.exitFullscreen()}else if(box.classList.contains('full')){box.classList.remove('full');label()}
-else if(box.requestFullscreen){box.requestFullscreen().catch(()=>{box.classList.add('full');label()})}else{box.classList.add('full');label()}};
-document.addEventListener('fullscreenchange',label);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('full')){box.classList.remove('full');label()}});
+const expand=on=>{box.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';
+fs.textContent=on?'Close':'Expand';fs.setAttribute('aria-pressed',on);fs.setAttribute('aria-label',on?'Close the expanded flow':'Expand the flow to the full viewport')};
+fs.onclick=()=>expand(!box.classList.contains('full'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('full'))expand(false)});
 const modes=['auto','light','dark'],th=q('#theme');let mode='auto';
 try{mode=modes.includes(localStorage.getItem('runbooks-theme'))?localStorage.getItem('runbooks-theme'):'auto'}catch(e){}
 const apply=()=>{if(mode==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=mode;
@@ -220,7 +218,7 @@ th.onclick=()=>{mode=modes[(modes.indexOf(mode)+1)%3];try{localStorage.setItem('
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const t=q('#'+b.dataset.copy).textContent;
 const done=()=>{b.textContent='Copied'};(navigator.clipboard?navigator.clipboard.writeText(t).then(done,()=>{}):Promise.resolve()).catch(()=>{})});
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{const t=document.getElementById(a.getAttribute('href').slice(1));
-if(t){if(box.classList.contains('full'))box.classList.remove('full');label();const d=t.querySelector('details');if(d)d.open=true}}));"""
+if(t){expand(false);const d=t.querySelector('details');if(d)d.open=true}}));"""
 
 
 def section(title, body, open_=False):
@@ -287,13 +285,13 @@ def compile_html(root, globs=None):
     data = json.dumps(graph, sort_keys=True).replace("</", "<\\/")
     lib_js, lib_css = (VENDOR / "drawflow.min.js").read_text(), (VENDOR / "drawflow.min.css").read_text()
     return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            "<title>Suite runbooks</title><style>" + CSS + lib_css + FLOW_CSS + "</style></head><body><div class=\"wrap\">"
-            "<div class=\"bar\"><div><h1>Suite runbooks</h1>"
+            "<title>Prompts ontology: Suite runbooks</title><style>" + CSS + lib_css + FLOW_CSS + "</style></head><body><div class=\"wrap\">"
+            "<div class=\"bar\"><div><h1>Prompts ontology: Suite runbooks</h1>"
             f"<p>{methods} methods in {len(files)} runbooks, {bad} missing a trigger, mission or done line. "
             f"Compiled from skills/suite by runbooks.py, source hash {digest.hexdigest()[:12]}. Rebuild with "
             "<code>python3 skills/suite/determdinistic/runbooks.py --write</code>; do not edit this file.</p></div>"
             '<button type="button" id="theme">Theme: auto</button></div>'
-            '<div id="flowbox"><div class="tools"><h2>Flow</h2><button type="button" id="fs" aria-pressed="false">Full screen</button></div>'
+            '<div id="flowbox"><div class="tools"><h2>Flow</h2><button type="button" id="fs" aria-pressed="false" aria-label="Expand the flow to the full viewport">Expand</button></div>'
             f'<div class="stage"><div id="flow" role="img" aria-label="Graph of {methods} runbook methods and {len(graph["edges"])} links"></div>{dashboard(files, graph)}</div></div>'
             + "".join(render_runbook(f) for f in files)
             + f'<script type="application/json" id="flow-data">{data}</script><script>{lib_js}</script><script>{INIT}</script></div></body></html>\n')
