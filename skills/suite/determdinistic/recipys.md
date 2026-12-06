@@ -199,6 +199,54 @@ pan,"hold Space and drag, or two fingers on the trackpad in the expanded view","
 zoom,"pinch, or Ctrl and scroll; Safari pinch gestures too","anchored at the cursor, 0.2 to 2.5"
 ```
 
+### To be: blocks that stack and nest
+
+Status: spec only. The page today draws flat nodes with a round left port and a round right port. A link could only be made
+by dropping exactly on a 12 px port, which is why nodes seemed not to connect: dropping on a node body did nothing, and
+that is checked and fixed (18 px ports, a drop on the body connects to the first input). The target below replaces the
+shapes and adds what a flat graph cannot do.
+
+A block looks like a Scratch block: a notch at the top, a bump at the bottom, and a mouth that can hold a stack.
+
+```csv
+anchor,where,shape,connects to,link kind
+in,left,"triangle pointing into the block",an out anchor,hands off
+out,right,"triangle pointing away from the block",an in anchor,hands off
+previous,top,"triangle pointing down into the block",a next anchor,then
+next,bottom,"triangle pointing down out of the block",a previous anchor,then
+mouth,"inside a C-shaped block","a slot, no triangle",a stack dropped into it,inside
+```
+
+```csv
+link kind,drawn as,means in the runbooks
+hands off,"a curve, right to left, any distance","the method links to another method"
+then,"no line: blocks touch and the notch meets the bump","the next block follows in the file, in order"
+inside,"no line: the child sits in the parent's mouth","the section or method belongs to the block around it"
+```
+
+- An out anchor only connects to an in anchor, and a next only to a previous, so the triangle direction is the rule. While a
+  block is dragged, anchors it can join light up and the rest dim.
+- A drop within 24 px of a compatible anchor snaps; a drop on a block body joins the first compatible anchor.
+- Anchors are 16 px triangles in a 24 px hit area, and every connect, nest and unnest has a keyboard path.
+- Dragging a block takes the blocks below it; dropping a stack in a mouth nests it; dragging a block out of a mouth unnests
+  it. A chevron on a C block collapses its mouth.
+- Two levels nest in v1: a runbook holds its methods stacked in file order, and a method holds its four sections.
+- New log ops carry these edits: `nest` (node, parent), `unnest`, and `reorder` (node, the sibling it follows). Order and
+  containment get the same four verdicts as any section.
+
+Engine, by what the registries and the vendored source show; the choice is a recommendation until a prototype settles it.
+
+```csv
+option,size,nesting and snapping,verdict
+Drawflow 0.0.60,64 KB,"none: its node model is a flat list, with no parent, group or snap",stays for hand-off links only if blocks sit on top; otherwise drop
+Blockly 13.5.0,17.6 MB unpacked,"yes, it is Scratch's engine",far over the 200 KB budget
+scratch-blocks 2.2.17,2.8 MB unpacked,"yes, the Scratch fork",over budget
+custom blocks,"400 lines at most, no dependency","only what the spec lists, on pointer events",recommended
+```
+
+Prototype before building: about 150 lines for drag, snap, nest and unnest with pointer events, checked with a trackpad and
+a touch device. If it cannot do those, relax the 200 KB budget for Blockly and say so.
+
 ### Editor choice
 
 Chosen 2026-12-06 from the registries (npm, Docker Hub, GitHub), data: not a rule.
