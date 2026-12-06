@@ -99,3 +99,29 @@ billing dispute,normal,"route to billing, confirm the amount"
 ```
 
 Reply in two sentences. Done when the customer knows what happens next.
+
+## Flow view
+
+Trigger: drawing, editing or rebuilding the runbook node graph on `rail/runbooks.html`.
+
+Drawflow draws the suite runbooks as a drag-and-drop node graph; `runbooks.py` feeds it one node per method and one edge
+per link between methods, inlines the vendored library, and `determdinistic.py html` fails when the page is stale.
+Nothing else is added: the page never runs a flow, saves a layout or loads from the network.
+
+Choice made 2026-12-06 from the registries (npm, Docker Hub, GitHub), data: not a rule.
+
+```csv
+option,kind,size,deps,stars,last_push,licence,verdict
+Drawflow 0.0.60,editor,64 KB unpacked,0,6k,2024-10,MIT,"chosen: one script and one css file inline, no build"
+Rete 2.0.6,editor and engines,221 KB,1,12k,2026-12,MIT,fallback if a runner must live in the page
+React Flow 13.0.3,React canvas,1.3 MB,4,39k,2026-12,MIT,only inside a React app
+Baklava.js 2.8.1,Vue editor and engine,142 KB,2,2k,2026-10,MIT,only inside a Vue app
+litegraph.js 0.7.18,canvas editor,3.1 MB,0,8k,2024-08,MIT,heaviest and idle
+Node-RED 5.0.10,editor and runner,234 MB image,12,24k,2026-11,Apache-2.0,use as a product; do not embed
+n8n,editor and runner,375 MB image,n/a,213k,2026-12,fair-code,"use as a product; check the licence first"
+```
+
+Drawflow is idle since 2024-10 and below 1.0: pin the version in `vendor/drawflow/SOURCE.txt` and swap only on a
+failing page. Sizes are package or image sizes, not shipped bundle or memory.
+
+Done when the page shows a node for every method, a missing-part flag on each incomplete one, and the gate passes.
