@@ -106,7 +106,10 @@ Trigger: drawing, editing or rebuilding the runbook node graph on `rail/runbooks
 
 Drawflow draws the suite runbooks as a drag-and-drop node graph; `runbooks.py` feeds it one node per method and one edge
 per link between methods, inlines the vendored library, and `determdinistic.py html` fails when the page is stale.
-Nothing else is added: the page never runs a flow, saves a layout or loads from the network.
+Each runbook block holds four collapsed sections and nothing else: expected outputs (trigger in, done line out),
+markdown beside what determdinistic extracts, python gates, and the csv blocks as a prompt with a `jq` command that posts
+it. The page is Swiss in layout, themed light and dark through the graph too, and has a full-screen flow with a dashboard
+beside it. It never runs a flow, saves a layout or loads from the network.
 
 Choice made 2026-12-06 from the registries (npm, Docker Hub, GitHub), data: not a rule.
 
