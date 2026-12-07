@@ -1,10 +1,10 @@
 feature,what it does,status,checked by
-Blocks from the runbooks,"each runbook is a block holding its methods, each with nouls, text, recipe and prompt sections",built,test_the_model_has_a_block_per_method_and_a_hand_off_per_link_to_a_sibling_method
+Blocks from the runbooks,"each runbook is a block holding its methods, each with nouls, text, recipe, prompt and flow sections",built,test_the_model_has_a_block_per_method_and_a_hand_off_per_link_to_a_sibling_method
 Triangle notches,"the top and bottom of every block draw as triangles",built,test_the_editor_script_stays_light_and_wires_every_edit_feature
 Stack nest and snap,"a method goes in a runbook mouth and a section in a method mouth; other pairings are refused",browser-checked,
 Move a method,"drag it; the blocks below it come along",browser-checked,
-New method palette,"drag New method into a runbook and name it; it has four empty sections",built,test_the_toolbox_makes_new_methods_with_four_sections_and_hand_offs
-New hand-off,"drag the hand-off block into a method and pick its target",built,test_the_toolbox_makes_new_methods_with_four_sections_and_hand_offs
+New method palette,"drag New method into a runbook and name it; it has five empty sections",built,test_the_toolbox_makes_new_methods_with_five_sections_and_hand_offs
+New hand-off,"drag the hand-off block into a method and pick its target",built,test_the_toolbox_makes_new_methods_with_five_sections_and_hand_offs
 Edit a section,"click a section; a modal dialog edits its text, and Escape with unsaved text asks once more",built,test_the_section_editor_is_a_native_modal_dialog_with_the_unsaved_text_guard
 Undo and redo,"buttons and Cmd+Z or Ctrl+Y; one user action is one step, including section edits, new blocks and group moves",built,test_undo_and_redo_are_buttons_and_every_user_action_is_one_undo_step
 Key and value pairs,"nouls is edited as key and value rows with validation; extra pairs are the determdinistic bullets under the method",built,test_the_nouls_editor_is_key_value_rows_with_validation_and_save_is_the_default_button
@@ -25,3 +25,9 @@ Touch use,"dragging, the palette and the dialog on a touch screen",untested,
 Keyboard use,"moving, nesting and selecting blocks without a mouse",untested,
 A real mouse and trackpad,"every gesture here was driven with synthetic events",untested,
 A browser with WebMCP,"no browser here exposes document.modelContext",untested,
+Code edits that land,"a gate (python), rules (csv) or flow (mermaid) edit is checked, then written into the runbook's single fence of that language, so the block does not stay faded",built,test_a_code_edit_is_written_into_its_single_fence_and_a_bad_csv_is_refused
+Gates that parse,"a recipe edit must be Python and is code-exact: indentation counts, a refused edit is dropped with the reason",built,test_a_recipe_edit_is_code_exact_and_must_parse_before_it_is_logged
+Hand-offs that land,"a hand-off edit is checked against the real methods, written into the method as a `Hands to` link line (or that line removed), and put back if the runbook would not parse to the same methods",built,test_a_hand_off_edit_is_written_as_a_link_line_checked_and_never_half_written
+One writer at a time,"the log and the runbooks are written to a temporary file and renamed, under one lock, so no reader or second server sees half a write",built,test_a_hand_off_edit_is_written_as_a_link_line_checked_and_never_half_written
+Declared layout,"rail/runbooks.layout.csv places each runbook and marks the loop; the page rebuilds when it changes",built,test_a_new_runbook_block_whose_file_exists_is_the_real_runbook_not_a_second_one
+Flow arrows,"each hand-off between the loop runbooks is an arrow you can select and delete: Delete removes the link from the runbook, and undo brings it back",browser-checked,

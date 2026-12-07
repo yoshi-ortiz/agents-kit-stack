@@ -24,13 +24,17 @@ only the vendored engine and the page's own code inline, well-formed tags, a bui
 present as a block and as an outputs row, exactly four sections per runbook.
 """
 import argparse
+import ast
 import copy
 import csv
 import hashlib
 import importlib.util
 import html
 import io
+import contextlib
+import fcntl
 import json
+import os
 import re
 import subprocess
 import sys
@@ -117,6 +121,7 @@ def parse(path, rel):
         m["prose_text"] = "\n".join(prose).strip()
         m["gates"] = [(b, n) for lang, b, n in fences if lang == "python"]
         m["csvs"] = [(b, n) for lang, b, n in fences if lang == "csv"]
+        m["flows"] = [(b, n) for lang, b, n in fences if lang == "mermaid"]
         m["missing"] = [p for p in REQUIRED if not m[p]]
     fields = method_fields(raw)
     for m in methods:
@@ -177,7 +182,8 @@ def build_model(files):
             links = sorted({t for _, u in m["links"] if (t := target_key(u, known)) and t != own})
             sections = [["nouls", "\n".join(f"{k}: {v}" for k, v in [("Trigger", m["trigger"]), ("Done when", m["done"]), *m["fields"].items()])],
                         ["text", m["prose_text"]],
-                        ["recipe", "\n\n".join(b for b, _ in m["gates"])], ["prompt", "\n\n".join(b for b, _ in m["csvs"])]]
+                        ["recipe", "\n\n".join(b for b, _ in m["gates"])], ["prompt", "\n\n".join(b for b, _ in m["csvs"])],
+                        ["flow", "\n\n".join(b for b, _ in m["flows"])]]
             methods.append({"key": own, "name": m["name"], "line": m["line"], "bad": ", ".join(m["missing"]), "sections": sections, "links": links,
                             "handoffs": [{"id": f"{own}->{t}", "to": t} for t in links]})
         out.append({"key": f["slug"], "title": f["title"], "file": f["file"], "methods": methods})
@@ -191,7 +197,8 @@ TIME = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z?$")
 
 
 MAX_VALUE = 8000
-FOUR = ("nouls", "text", "recipe", "prompt")
+FOUR = ("nouls", "text", "recipe", "prompt", "flow")  # the sections of a method; the name is kept for the tests that import it
+CODE = {"recipe": "python", "prompt": "csv", "flow": "mermaid"}
 
 
 def valid_row(cells):
@@ -207,8 +214,32 @@ def read_log(root):
     return [r for r in csv.DictReader(io.StringIO(path.read_text())) if valid_row([r.get(k) or "" for k in HEAD]) and None not in r]
 
 
+LAYOUT = "rail/runbooks.layout.csv"
+
+
+def read_layout(root):
+    """Where each runbook sits, and which runbooks are the loop (`flow`), declared in rail/runbooks.layout.csv. The hand-offs between
+    the loop runbooks are drawn as arrows; nothing else is painted. Rows with a bad kind or a non-number place are skipped."""
+    path = Path(root) / LAYOUT
+    out = {"pos": {}, "flow": []}
+    if not path.is_file():
+        return out
+    for r in csv.DictReader(io.StringIO(path.read_text())):
+        try:
+            x, y = int(r["x"]), int(r["y"])
+            if r["kind"] == "runbook" and r["key"]:
+                out["pos"][r["key"]] = [x, y]
+                if r["flow"] == "yes":
+                    out["flow"].append(r["key"])
+        except (TypeError, ValueError, KeyError):
+            continue
+    return out
+
+
 def load_state(root, globs=None):
-    return build_model([parse(p, p.relative_to(root).as_posix()) for p in sources(root, globs)])
+    model = build_model([parse(p, p.relative_to(root).as_posix()) for p in sources(root, globs)])
+    model["layout"] = read_layout(root)
+    return model
 
 
 def ident(key, slugs):
@@ -243,7 +274,68 @@ def pairs(text):
     return out
 
 
+def atomic_write(path, text):
+    """Write beside the file, then rename over it: a reader or a crash sees the old text or the new, never half."""
+    tmp = Path(f"{path}.{os.getpid()}.tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+@contextlib.contextmanager
+def locked(root):
+    """One writer at a time across processes: the log and the runbooks change together or not at all."""
+    lock = Path(root) / "rail" / ".runbooks.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock, "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def exact(text):
+    return "\n".join(l.rstrip() for l in (text or "").strip().splitlines())
+
+
+def bad_code(rows):
+    """Reason the first code edit (`recipe` python, `prompt` csv) is malformed, else ''; code must parse before it is logged."""
+    for r in rows:
+        kind = r[2].rsplit("::", 1)[-1] if r[1] == "set" and "::" in r[2] else ""
+        who = r[2].split("::")[0]
+        if kind == "recipe":
+            try:
+                ast.parse(r[4])
+            except SyntaxError as e:
+                return f"recipe of {who} is not Python: {e.msg} (line {e.lineno})"
+        elif kind == "prompt":
+            widths = {len(c) for c in csv.reader(io.StringIO(r[4])) if c}
+            if len(widths) > 1:
+                return f"prompt of {who} is not a csv table: rows have {min(widths)} and {max(widths)} columns"
+    return ""
+
+
+def apply_code(root, rows):
+    """Write each logged code edit into the runbook itself when it replaces exactly one fence of that language; the rest stays for the bot."""
+    files = {p: parse(p, p.relative_to(root).as_posix()) for p in sources(root)}
+    for r in rows:
+        if r[1] != "set" or "::" not in r[2] or r[2].rsplit("::", 1)[-1] not in CODE:
+            continue
+        node, kind = r[2].rsplit("::", 1)
+        for path, f in files.items():
+            m = next((m for m in f["methods"] if f"{f['slug']}--{m['slug']}" == node), None)
+            fences = m and m[{"recipe": "gates", "prompt": "csvs", "flow": "flows"}[kind]]
+            if not fences or len(fences) != 1:
+                continue
+            lines = path.read_text().split("\n")
+            start = fences[0][1] - 1  # the opening fence line; the body runs to the next bare fence
+            end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "```")
+            lines[start + 1:end] = r[4].rstrip("\n").split("\n")
+            atomic_write(path, "\n".join(lines))
+            files[path] = parse(path, f["file"])  # line numbers moved; later rows in this batch need the new ones
+            break
+
+
 def same_section(sec, a, b):
+    if sec in CODE:  # code: indentation is meaning, so only trailing space is ignored
+        return exact(a) == exact(b)
     return pairs(a) == pairs(b) if sec == "nouls" else norm(a) == norm(b)
 
 
@@ -255,12 +347,36 @@ def fold(state, rows):
     exp = copy.deepcopy(state)
     exp["unplaced"] = []
     iden = lambda m: slug(m["name"]) if m.get("new") else ident(m["key"], slugs)
+    rk = lambda r: slug(r["title"]) if r.get("new") else r["key"]  # a new runbook is the file its title names
     flat = lambda: [(r, m) for r in exp["runbooks"] for m in r["methods"]] + [(None, m) for m in exp["unplaced"]]
     find = lambda node: (next(((r, m) for r, m in flat() if m["key"] == node), None)
                          or next(((r, m) for r, m in flat() if not m.get("new") and ident(m["key"], slugs) == ident(node, slugs)), (None, None)))
-    touched, edges, secs = set(), set(), set()
+    touched, edges, secs, alias = set(), set(), set(), {}
     for row in rows:
         op, node, field, value = row["op"], row["node"], row.get("field", ""), row.get("value", "")
+        node, field = alias.get(node, node), alias.get(field, field)
+        if op == "add_node" and field == "newrunbook" and slug(value or "New runbook") in {r["key"] for r in state["runbooks"]}:
+            alias[node] = slug(value or "New runbook")  # the runbook was built: its block is the real one, not a second pending copy
+            continue
+        if op == "add_node" and field == "newrunbook":
+            exp["runbooks"].append({"key": node, "title": value or "New runbook", "file": "(new)", "new": True, "methods": []})
+            continue
+        new_rb = next((x for x in exp["runbooks"] if x["key"] == node and x.get("new")), None)
+        if new_rb and op == "rename":
+            real = next((r for r in exp["runbooks"] if not r.get("new") and r["key"] == slug(value)), None)
+            if real:  # named after a runbook that exists: this block is that runbook, its pending methods go into it
+                real["methods"].extend(new_rb["methods"])
+                exp["runbooks"].remove(new_rb)
+                alias[node] = real["key"]
+            else:
+                new_rb["title"] = value
+            continue
+        if new_rb and op == "del_node":
+            for m in new_rb["methods"]:
+                m["gone"] = True  # taking a new runbook away takes the methods it held away with it
+                exp["unplaced"].append(m)
+            exp["runbooks"].remove(new_rb)
+            continue
         if op == "add_node" and field == "newmethod":
             exp["unplaced"].append({"key": node, "name": value or "New method", "line": 0, "bad": "", "new": True, "links": [], "handoffs": [],
                                     "sections": [[k, ""] for k in FOUR]})
@@ -324,11 +440,11 @@ def fold(state, rows):
                 gone_home.remove(m)
                 continue
             if m["key"] in touched:
-                want = None if (r is None or m.get("gone")) else (r["key"], prev)
+                want = None if (r is None or m.get("gone")) else (rk(r), prev)
                 if st is None or want != (st["runbook"], st["prev"]):
                     differs.add(m["key"])
-                    verb = ("delete" if m.get("gone") else f"add a method named {m['name']} to " + (f"runbook {r['key']} after {prev or 'the first place'}" if r else "a runbook")
-                            if m.get("new") else "take out of its runbook" if r is None else f"put in runbook {r['key']} after {prev or 'the first place'}")
+                    verb = ("delete" if m.get("gone") else f"add a method named {m['name']} to " + (f"runbook {rk(r)} after {prev or 'the first place'}" if r else "a runbook")
+                            if m.get("new") else "take out of its runbook" if r is None else f"put in runbook {rk(r)} after {prev or 'the first place'}")
                     tasks.append(f"{m['key']}: {verb}; the runbook has it in {st['runbook'] if st else 'nowhere'} after {(st or {}).get('prev') or 'the first place'}"
                                  + (f" ({st['file']}:{st['line']})" if st else ""))
             if r is not None:
@@ -352,6 +468,12 @@ def fold(state, rows):
                         differs.add(f"{m['key']}::{sec}")
                         extra = " Pairs beyond Trigger and Done when go in the method as `- Key: value` bullets." if sec == "nouls" and set(pairs(content)) - {"trigger", "done when"} else ""
                         tasks.append(f"{m['key']}::{sec}: make the {sec} of {m['name']} read: {clip(norm(content), 80)}{where}.{extra}")
+    have = {r["key"] for r in state["runbooks"]}
+    for r in exp["runbooks"]:
+        if r.get("new") and slug(r["title"]) not in have:
+            differs.add(r["key"])
+            held = ", ".join(m["name"] for m in r["methods"])
+            tasks.append(f"{r['key']}: create the runbook skills/suite/{slug(r['title'])}.md titled {r['title']}" + (f", holding {held}" if held else ""))
     return exp, differs, tasks
 
 
@@ -360,21 +482,81 @@ def expected(root):
     return {"model": exp, "differs": sorted(differs), "tasks": tasks, "rows": len(read_log(root))}
 
 
+def bad_links(root, rows):
+    """Reason the first hand-off edit names a method that does not exist, or links a method to itself, else ''."""
+    known = {f"{f['slug']}--{m['slug']}" for f in (parse(p, p.relative_to(root).as_posix()) for p in sources(root)) for m in f["methods"]}
+    for r in rows:
+        if r[1] in ("add_edge", "del_edge") and r[2] in known:  # a block the page just made is not in a runbook yet
+            if r[3] not in known:
+                return f"hand-off from {r[2]} to {r[3]}: no such method"
+            if r[3] == r[2]:
+                return f"hand-off from {r[2]} to itself"
+    return ""
+
+
+GENERATED = re.compile(r"^(Hands to|Helpers?:|Asks)\b")
+
+
+def links_to(lines, tgt, key):
+    return [i for i, l in enumerate(lines) if any(target_key(u, [key]) == key for _, u in LINK.findall(l))]
+
+
+def apply_links(root, rows):
+    """Write each hand-off edit into its method as a `Hands to [name](file.md#method).` line, or take that line away; a link
+    written any other way stays for the bot. A write stands only if the runbook still parses to the same methods and the
+    link is there (or gone); otherwise the old text is put back."""
+    for r in rows:
+        if r[1] not in ("add_edge", "del_edge") or r[2] == r[3]:
+            continue
+        files = {p: parse(p, p.relative_to(root).as_posix()) for p in sources(root)}
+        src = next(((p, f, m) for p, f in files.items() for m in f["methods"] if f"{f['slug']}--{m['slug']}" == r[2]), None)
+        tgt = next(((f, m) for f in files.values() for m in f["methods"] if f"{f['slug']}--{m['slug']}" == r[3]), None)
+        if not src or not tgt:
+            continue
+        path, f, m = src
+        ref = f"{Path(tgt[0]['file']).name}#{tgt[1]['slug']}"
+        orig = path.read_text()
+        lines = orig.split("\n")
+        start = m["line"] - 1
+        end = next((x["line"] - 1 for x in f["methods"] if x["line"] > m["line"]), len(lines))
+        have = [start + i for i in links_to(lines[start:end], ref, r[3])]
+        if r[1] == "add_edge" and not have:
+            at = max(i for i in range(start, end) if lines[i].strip()) + 1
+            lines[at:at] = ["", f"Hands to [{tgt[1]['name']}]({ref})."]
+        elif r[1] == "del_edge" and have and all(GENERATED.match(lines[i]) and len(LINK.findall(lines[i])) == 1 for i in have):
+            for i in reversed(have):
+                del lines[i]
+                if lines[i - 1].strip() == "" and (i >= len(lines) or lines[i].strip() == ""):
+                    del lines[i - 1]  # the blank line that set the removed line apart goes with it
+        else:
+            continue
+        atomic_write(path, "\n".join(lines))
+        after = parse(path, f["file"])
+        again = next((x for x in after["methods"] if x["slug"] == m["slug"]), None)
+        linked = bool(again) and any(target_key(u, [r[3]]) == r[3] for _, u in again["links"])
+        if [x["slug"] for x in after["methods"]] != [x["slug"] for x in f["methods"]] or linked != (r[1] == "add_edge"):
+            atomic_write(path, orig)
+
+
 def append_rows(root, text):
     """Append validated csv rows (no header) to the log; (rows added, reason or '')."""
     rows = list(csv.reader(io.StringIO(text)))
     if not rows or any(not valid_row(r) for r in rows):
         return 0, "rows must be at,op,node,field,value with a known op, short values and no line breaks"
+    if why := bad_code(rows) or bad_links(Path(root), rows):
+        return 0, why
     path = Path(root) / LOG
     path.parent.mkdir(parents=True, exist_ok=True)
-    new = not path.is_file() or not path.read_text().strip()
-    out = io.StringIO()
-    w = csv.writer(out, lineterminator="\n")
-    if new:
-        w.writerow(HEAD)
-    w.writerows(rows)
-    with open(path, "a") as f:
-        f.write(out.getvalue())
+    with locked(root):  # the log and the runbooks it changes move together, one writer at a time
+        new = not path.is_file() or not path.read_text().strip()
+        out = io.StringIO()
+        w = csv.writer(out, lineterminator="\n")
+        if new:
+            w.writerow(HEAD)
+        w.writerows(rows)
+        atomic_write(path, (path.read_text() if not new and path.is_file() else "") + out.getvalue())
+        apply_code(Path(root), rows)
+        apply_links(Path(root), rows)
     return len(rows), ""
 
 
@@ -415,7 +597,7 @@ def refresh_page(root):
     want, path = compile_html(root, globs), Path(root) / out
     if not path.is_file() or path.read_text() != want:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(want)
+        atomic_write(path, want)
 
 
 def make_server(root, port=0, host="127.0.0.1"):
@@ -496,9 +678,9 @@ def csv_prompt(f):
     return text, cmd
 
 
-CSS = """:root{--paper:#fff;--ink:#000;--mid:#595959;--hair:#d0d0d0;--acc:#d6001c;--wash:#f2f2f2}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#000;--ink:#fff;--mid:#a6a6a6;--hair:#3a3a3a;--acc:#ff4338;--wash:#161616}}
-:root[data-theme=dark]{--paper:#000;--ink:#fff;--mid:#a6a6a6;--hair:#3a3a3a;--acc:#ff4338;--wash:#161616}
+CSS = """:root{--bt:#111111;--ok:#1a7f37;--paper:#fff;--ink:#000;--mid:#595959;--hair:#d0d0d0;--acc:#d6001c;--wash:#f2f2f2}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bt:#ffffff;--ok:#4cc26a;--paper:#000;--ink:#fff;--mid:#a6a6a6;--hair:#3a3a3a;--acc:#ff4338;--wash:#161616}}
+:root[data-theme=dark]{--bt:#ffffff;--ok:#4cc26a;--paper:#000;--ink:#fff;--mid:#a6a6a6;--hair:#3a3a3a;--acc:#ff4338;--wash:#161616}
 *{box-sizing:border-box}html{background:var(--paper)}
 body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.45 "Helvetica Neue",Helvetica,"Nimbus Sans",Arial,sans-serif}
 .wrap{max-width:76rem;margin:0 auto;padding:1.5rem 1rem 4rem;display:grid;grid-template-columns:repeat(12,1fr);column-gap:1rem}
@@ -547,7 +729,16 @@ pre{overflow-x:auto;margin:.25rem 0 .75rem;padding:.6rem;background:var(--wash);
 .journey b{display:inline}.journey span{display:block;color:var(--mid);font-size:.8125rem;min-height:2.4em}
 .journey li[data-state=done]{border-top-color:var(--ink)}.journey li[data-state=now]{border-top:4px solid var(--acc)}
 @media (max-width:60rem){.journey{grid-template-columns:1fr 1fr}}
+.anc{position:fixed;display:none;width:16px;height:20px;z-index:30;background:var(--acc);cursor:crosshair;clip-path:polygon(0 0,100% 50%,0 100%);touch-action:none}
+#linkline{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:31;display:none}
+#linkline line{stroke:var(--acc);stroke-width:2;stroke-dasharray:6 4}
 #marq{position:absolute;display:none;z-index:5;pointer-events:none;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.blocklyText,.blocklyNonEditableField>text,.blocklyEditableField>text{fill:var(--bt)!important}
+#saved.ok{color:var(--ok)}
+.code{display:grid;grid-template-columns:auto 1fr;border:1px solid var(--ink);background:var(--wash);margin:.25rem 0}
+.code[hidden]{display:none}
+#gut{margin:0;padding:.5rem .6rem .5rem .5rem;text-align:right;color:var(--mid);font:.8125rem/1.45 ui-monospace,Menlo,Consolas,monospace;overflow:hidden;user-select:none;border-right:1px solid var(--hair)}
+.code textarea{border:0;margin:0;white-space:pre;overflow:auto;field-sizing:content;height:auto;min-block-size:3lh;max-block-size:16lh}
 .multi>.blocklyPath{stroke:var(--acc)!important;stroke-width:3px!important}
 .pending>.blocklyPath{stroke:var(--acc)!important;stroke-width:3px!important;stroke-dasharray:9 5!important}
 .kvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:.5rem;align-items:end;margin:.4rem 0}
@@ -562,10 +753,12 @@ dialog textarea{width:100%;font:.8125rem/1.45 ui-monospace,Menlo,Consolas,monosp
 dialog .row{display:flex;flex-direction:row-reverse;gap:.5rem;justify-content:flex-start;margin-top:.5rem}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}"""
 
-THEME = {"light": {"bg": "#ffffff", "runbook": "#444444", "method": "#000000", "section": "#595959", "link": "#d6001c", "grid": "#d0d0d0"},
+THEME = {"light": {"bg": "#ffffff", "runbook": "#ececec", "method": "#ffffff", "section": "#f1f1f1", "link": "#fde8ea", "grid": "#d0d0d0"},
          "dark": {"bg": "#000000", "runbook": "#3a3a3a", "method": "#5c5c5c", "section": "#6e6e6e", "link": "#c4001a", "grid": "#3a3a3a"}}
 
-INIT = (HERE / "runbooks_app.js").read_text().replace("__THEME__", json.dumps(THEME))
+def init_script():
+    """Read at every build, so a running server serves the editor script as it is now, not as it was when the server started."""
+    return (HERE / "runbooks_app.js").read_text().replace("__THEME__", json.dumps(THEME))
 
 
 def section(title, body, open_=False):
@@ -642,6 +835,9 @@ def compile_html(root, globs=None):
     for p in paths:
         digest.update(p.relative_to(root).as_posix().encode() + b"\0" + p.read_bytes() + b"\0")
     model = build_model(files)
+    model["layout"] = read_layout(root)
+    if (Path(root) / LAYOUT).is_file():
+        digest.update(b"layout\0" + (Path(root) / LAYOUT).read_bytes())  # a moved block makes the page stale
     model["sha"] = digest.hexdigest()[:12]
     methods = sum(len(r["methods"]) for r in model["runbooks"])
     handoffs = sum(len(m["links"]) for r in model["runbooks"] for m in r["methods"])
@@ -658,6 +854,7 @@ def compile_html(root, globs=None):
             '<div id="flowbox"><div class="tools"><h2>Flow</h2><div><button type="button" id="undo" disabled>Undo</button> <button type="button" id="redo" disabled>Redo</button> <button type="button" id="fs" aria-pressed="false" aria-label="Expand the flow to the full viewport">Expand</button></div></div>'
             '<p class="src hint">Drag a block to stack or nest it. Two fingers scroll, pinch zooms, Delete removes the selected block. '
             '<span id="saved">Checking for the log.</span></p>'
+            '<svg id="linkline" aria-hidden="true"><line></line></svg>'
             '<ol id="journey" class="journey"><li><b>Edit the flow</b><span></span></li><li><b>Saved to the log</b><span></span></li>'
             '<li><b>Ask the bot</b><span></span><button type="button" id="ask" disabled>Ask the bot to implement</button></li>'
             '<li><b>Runbooks match</b><span></span></li></ol>'
@@ -665,13 +862,13 @@ def compile_html(root, globs=None):
             + render_features() + "".join(render_runbook(f) for f in files)
             + '<dialog id="edit" aria-labelledby="et"><form method="dialog"><h1 id="et"></h1>'
             '<label class="src" id="evl" for="ev">Expected content. The runbook is changed to match it.</label>'
-            '<textarea id="ev" rows="14" spellcheck="false" autofocus></textarea>'
+            '<div class="code" id="cw"><pre id="gut" aria-hidden="true">1</pre><textarea id="ev" rows="14" spellcheck="false" wrap="off" autofocus></textarea></div>'
             '<div id="kv" hidden><p class="src">Key and value pairs. Trigger and Done when are the method\'s own lines; any other pair is a <code>- Key: value</code> bullet in the method.</p>'
             '<div id="kvrows"></div><div class="row"><button type="button" id="kvadd">Add pair</button></div>'
             '<p class="bad" id="kvmsg" role="status" style="visibility:hidden"></p></div>'
             '<p class="bad" id="ew" role="status" style="visibility:hidden">You have unsaved text. Press Escape again to discard it.</p>'
             '<div class="row"><button value="save" id="es">Save edit</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>'
-            + f'<script type="application/json" id="model">{data}</script>{engine}<script>{WEBMCP.read_text()}</script><script>{INIT}</script></div></body></html>\n')
+            + f'<script type="application/json" id="model">{data}</script>{engine}<script>{WEBMCP.read_text()}</script><script>{init_script()}</script></div></body></html>\n')
 
 
 class Balance(HTMLParser):
@@ -770,7 +967,7 @@ def main(argv=None):
     if a.write:
         text = compile_html(root, globs)
         (root / out).parent.mkdir(parents=True, exist_ok=True)
-        (root / out).write_text(text)
+        atomic_write(root / out, text)
         print(f"wrote {out}: {len(text.encode())} bytes")
         found = problems(text)
         for p in found:
