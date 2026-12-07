@@ -309,6 +309,9 @@ that campus chain. LAB coaches the CEO and repairs shared methods.
   specialists may run concurrently when their files do not overlap.
 - Use bounded `wait_threads` calls with cursors for real threads. Review existing
   evidence; avoid repeated full transcript reads, list polling and idle wakes.
+- At briefing time, read the active model row in the [vendor index](../../vendors/README.md).
+  Give the frontier, the deciding receipt and the allowed fallback in the task prompt.
+  Append corrections and new evidence to that prompt's chat as the shot progresses.
 
 ## On Antigravity (agy)
 

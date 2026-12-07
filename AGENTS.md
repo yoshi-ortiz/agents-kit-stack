@@ -25,14 +25,13 @@ The full model is the [babysitter](skills/suite/babysitter.md). Hosts that skip 
 
 ## Flow
 
-[sketch](skills/sketch/SKILL.md) → [build](skills/build/SKILL.md) → [ship](skills/ship/SKILL.md) → [check](skills/check/SKILL.md) → repeat; each step's `SKILL.md` is its core runbook, its `PACK.md` its loads.
-LAB personas outside the loop: [kit](skills/kit/SKILL.md) (setup) and [fix](skills/fix/SKILL.md) (pit crew).
+The suite is six runbooks: the loop [project](skills/suite/project.md) → [implement](skills/suite/implement.md) → [ship-and-land](skills/suite/ship-and-land.md) → [observe](skills/suite/observe.md) → repeat, with [kit](skills/kit/SKILL.md) for setup and [fix](skills/fix/SKILL.md) as the pit crew. Until the hard cut, the skills [sketch](skills/sketch/SKILL.md), [build](skills/build/SKILL.md), [ship](skills/ship/SKILL.md) and [check](skills/check/SKILL.md) are the loop's current names. Spec: [prompts ontology](context/prompts-ontology.md).
 
 ## Non-negotiables
 
 1. **Multi-agent parity.** Every agent in [kit's PACK.md](skills/kit/PACK.md) gets the harness core and the catalog.
 2. **Zero-context catalog.** Catalog skills load on demand, explicit-only on every host that supports it.
-3. **Model-visible harness core.** The four steps, `kit`, `fix` and [determdinistic](skills/suite/determdinistic/SKILL.md) stay model-invocable on every agent; internal tooling (`skills/suite/internal/*`) publishes explicit-only.
+3. **Model-visible harness core.** The six flow runbooks and [determdinistic](skills/suite/determdinistic/SKILL.md) stay model-invocable on every agent; `skills/suite/internal/*` publishes explicit-only and a `runbook`-tagged file publishes nothing.
 4. **No false-positive verification.** Installed means each agent's real skill directory and a live probe.
 
 ## Pointers
