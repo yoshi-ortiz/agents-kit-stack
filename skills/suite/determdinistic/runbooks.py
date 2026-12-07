@@ -27,6 +27,7 @@ import argparse
 import copy
 import csv
 import hashlib
+import importlib.util
 import html
 import io
 import json
@@ -62,6 +63,20 @@ DONE = re.compile(r"^\W*Done when\b\W*(.*)$", re.I)
 LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 REQUIRED = ("trigger", "mission", "done")
 HEREDOC = "RUNBOOK_CSV_EOF"
+
+
+def _determdinistic():
+    spec = importlib.util.spec_from_file_location("determdinistic_fields", HERE / "determdinistic.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def method_fields(raw):
+    """{method heading line: {key: value}}: the `- Key: value` bullets determdinistic reads under each heading, in file order."""
+    found = _determdinistic().audit(raw)[0]  # (report, normalized text)
+    return {s["line"]: {k: " ".join(str(v).split()) for k, v in (s.get("values") or {}).items()} for s in found["sections"] if s.get("line")}
 
 
 def slug(text):
@@ -103,6 +118,9 @@ def parse(path, rel):
         m["gates"] = [(b, n) for lang, b, n in fences if lang == "python"]
         m["csvs"] = [(b, n) for lang, b, n in fences if lang == "csv"]
         m["missing"] = [p for p in REQUIRED if not m[p]]
+    fields = method_fields(raw)
+    for m in methods:
+        m["fields"] = fields.get(m["line"], {})
     return {"file": rel, "slug": slug(Path(rel).stem), "title": title or rel, "raw": raw, "methods": methods}
 
 
@@ -157,7 +175,8 @@ def build_model(files):
         for m in f["methods"]:
             own = f"{f['slug']}--{m['slug']}"
             links = sorted({t for _, u in m["links"] if (t := target_key(u, known)) and t != own})
-            sections = [["nouls", f"Trigger: {m['trigger']}\nDone when: {m['done']}"], ["text", m["prose_text"]],
+            sections = [["nouls", "\n".join(f"{k}: {v}" for k, v in [("Trigger", m["trigger"]), ("Done when", m["done"]), *m["fields"].items()])],
+                        ["text", m["prose_text"]],
                         ["recipe", "\n\n".join(b for b, _ in m["gates"])], ["prompt", "\n\n".join(b for b, _ in m["csvs"])]]
             methods.append({"key": own, "name": m["name"], "line": m["line"], "bad": ", ".join(m["missing"]), "sections": sections, "links": links,
                             "handoffs": [{"id": f"{own}->{t}", "to": t} for t in links]})
@@ -212,6 +231,20 @@ def positions(state):
 
 def norm(text):
     return " ".join((text or "").split())
+
+
+def pairs(text):
+    """{key: value} from `Key: value` lines, keys lower-cased, values with spacing and a final full stop ignored."""
+    out = {}
+    for line in (text or "").splitlines():
+        m = re.match(r"^\s*([^:]+?)\s*:\s*(.*)$", line)
+        if m:
+            out[m.group(1).lower()] = norm(m.group(2)).rstrip(" .")
+    return out
+
+
+def same_section(sec, a, b):
+    return pairs(a) == pairs(b) if sec == "nouls" else norm(a) == norm(b)
 
 
 def fold(state, rows):
@@ -315,9 +348,10 @@ def fold(state, rows):
             for sec, content in m["sections"]:
                 if (m["key"], sec) in secs:
                     cur = next((c for k, c in (sm["sections"] if sm else []) if k == sec), None)
-                    if cur is None or norm(cur) != norm(content):
+                    if cur is None or not same_section(sec, cur, content):
                         differs.add(f"{m['key']}::{sec}")
-                        tasks.append(f"{m['key']}::{sec}: make the {sec} of {m['name']} read: {clip(norm(content), 80)}{where}")
+                        extra = " Pairs beyond Trigger and Done when go in the method as `- Key: value` bullets." if sec == "nouls" and set(pairs(content)) - {"trigger", "done when"} else ""
+                        tasks.append(f"{m['key']}::{sec}: make the {sec} of {m['name']} read: {clip(norm(content), 80)}{where}.{extra}")
     return exp, differs, tasks
 
 
@@ -502,11 +536,17 @@ pre{overflow-x:auto;margin:.25rem 0 .75rem;padding:.6rem;background:var(--wash);
 @media (max-width:60rem){.journey{grid-template-columns:1fr 1fr}}
 #marq{position:absolute;display:none;z-index:5;pointer-events:none;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .multi>.blocklyPath{stroke:var(--acc)!important;stroke-width:3px!important}
+.pending>.blocklyPath{stroke:var(--acc)!important;stroke-width:3px!important;stroke-dasharray:9 5!important}
+.kvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:.5rem;align-items:end;margin:.4rem 0}
+.kvrow label{display:flex;flex-direction:column;font-size:.8125rem;color:var(--mid)}
+.kvrow input{font:inherit;color:var(--ink);background:var(--wash);border:1px solid var(--ink);padding:.35rem .5rem}
+@media (max-width:48rem){.kvrow{grid-template-columns:1fr}}
+button:disabled{opacity:.4;cursor:not-allowed}
 dialog{border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:1rem;width:min(44rem,92vw)}
 dialog:modal{overscroll-behavior:contain}dialog::backdrop{background:rgba(0,0,0,.5);overflow:hidden;overscroll-behavior:contain}
 dialog h1{font-size:1.25rem;line-height:1.2;letter-spacing:-.01em;margin:0 0 .5rem}
 dialog textarea{width:100%;font:.8125rem/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--wash);color:var(--ink);border:1px solid var(--ink);padding:.5rem;margin:.25rem 0}
-dialog .row{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.5rem}
+dialog .row{display:flex;flex-direction:row-reverse;gap:.5rem;justify-content:flex-start;margin-top:.5rem}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}"""
 
 THEME = {"light": {"bg": "#ffffff", "runbook": "#444444", "method": "#000000", "section": "#595959", "link": "#d6001c", "grid": "#d0d0d0"},
@@ -602,7 +642,7 @@ def compile_html(root, globs=None):
             f"Compiled from skills/suite by runbooks.py, source hash {digest.hexdigest()[:12]}. Rebuild with "
             "<code>python3 skills/suite/determdinistic/runbooks.py --write</code>; do not edit this file.</p></div>"
             '<button type="button" id="theme">Theme: auto</button></div>'
-            '<div id="flowbox"><div class="tools"><h2>Flow</h2><button type="button" id="fs" aria-pressed="false" aria-label="Expand the flow to the full viewport">Expand</button></div>'
+            '<div id="flowbox"><div class="tools"><h2>Flow</h2><div><button type="button" id="undo" disabled>Undo</button> <button type="button" id="redo" disabled>Redo</button> <button type="button" id="fs" aria-pressed="false" aria-label="Expand the flow to the full viewport">Expand</button></div></div>'
             '<p class="src hint">Drag a block to stack or nest it. Two fingers scroll, pinch zooms, Delete removes the selected block. '
             '<span id="saved">Checking for the log.</span></p>'
             '<ol id="journey" class="journey"><li><b>Edit the flow</b><span></span></li><li><b>Saved to the log</b><span></span></li>'
@@ -611,10 +651,13 @@ def compile_html(root, globs=None):
             f'<div class="stage"><div id="flow" role="img" aria-label="Blocks for {len(files)} runbooks, {methods} methods and {handoffs} hand-offs"></div>{dashboard(files, model)}</div></div>'
             + render_features() + "".join(render_runbook(f) for f in files)
             + '<dialog id="edit" aria-labelledby="et"><form method="dialog"><h1 id="et"></h1>'
-            '<label class="src" for="ev">Expected content. The runbook is changed to match it.</label>'
+            '<label class="src" id="evl" for="ev">Expected content. The runbook is changed to match it.</label>'
             '<textarea id="ev" rows="14" spellcheck="false" autofocus></textarea>'
+            '<div id="kv" hidden><p class="src">Key and value pairs. Trigger and Done when are the method\'s own lines; any other pair is a <code>- Key: value</code> bullet in the method.</p>'
+            '<div id="kvrows"></div><div class="row"><button type="button" id="kvadd">Add pair</button></div>'
+            '<p class="bad" id="kvmsg" role="status" style="visibility:hidden"></p></div>'
             '<p class="bad" id="ew" role="status" style="visibility:hidden">You have unsaved text. Press Escape again to discard it.</p>'
-            '<div class="row"><button value="cancel" formnovalidate>Cancel</button><button value="save">Save edit</button></div></form></dialog>'
+            '<div class="row"><button value="save" id="es">Save edit</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>'
             + f'<script type="application/json" id="model">{data}</script>{engine}<script>{WEBMCP.read_text()}</script><script>{INIT}</script></div></body></html>\n')
 
 

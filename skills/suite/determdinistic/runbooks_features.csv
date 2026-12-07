@@ -6,6 +6,9 @@ Move a method,"drag it; the blocks below it come along",browser-checked,
 New method palette,"drag New method into a runbook and name it; it has four empty sections",built,test_the_toolbox_makes_new_methods_with_four_sections_and_hand_offs
 New hand-off,"drag the hand-off block into a method and pick its target",built,test_the_toolbox_makes_new_methods_with_four_sections_and_hand_offs
 Edit a section,"click a section; a modal dialog edits its text, and Escape with unsaved text asks once more",built,test_the_section_editor_is_a_native_modal_dialog_with_the_unsaved_text_guard
+Undo and redo,"buttons and Cmd+Z or Ctrl+Y; one user action is one step, including section edits, new blocks and group moves",built,test_undo_and_redo_are_buttons_and_every_user_action_is_one_undo_step
+Key and value pairs,"nouls is edited as key and value rows with validation; extra pairs are the determdinistic bullets under the method",built,test_the_nouls_editor_is_key_value_rows_with_validation_and_save_is_the_default_button
+Pending blocks stay readable,"a block the runbooks lack gets a dashed outline, never a fade, so its text keeps full contrast",built,test_pending_blocks_are_outlined_not_faded_so_their_text_stays_readable
 Box select,"Shift-drag on the empty canvas selects methods and hand-offs",built,test_box_selection_is_shift_drag_on_the_empty_canvas_and_acts_on_methods_and_hand_offs
 Move or delete a selection,"drag one selected method and the others gather after it; Delete removes them all",browser-checked,
 Pan and zoom,"two fingers pan, pinch or Ctrl and scroll zoom, 0.2 to 2.5",browser-checked,
