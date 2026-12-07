@@ -9,6 +9,7 @@
   packages.py prune [<plugin>...]      list unused @kit plugins; turn off only the ones named, in ~/.claude/settings.json
   packages.py portable                refresh shared skill commands from the published catalog
   packages.py dev-sync [--push] [--allow-main] [--local-only]  sync repo and catalog skills locally (add --push to push)
+  packages.py canary [off|status]      link THIS checkout's skills in place of the installed ones, from any branch; `off` restores them
   packages.py use <skill>...           print a catalog skill from the index, so it enters the context only when called
   packages.py tag [<tag>...]           list declared PACK.md tags or filter catalog skills by one or more tags
   packages.py tools                    deny PACK.md `# Tools` in ~/.claude/settings.json, so no session loads them
@@ -1604,6 +1605,69 @@ def export(pack, names, is_global):
     return 0
 
 
+CANARY = ".agents/kit-canary.json"  # under HOME: what each link pointed at before the canary, so `canary off` can put it back
+
+
+def canary(args, dry):
+    """Try this checkout's skills on every agent before they reach the base: link them in place of the installed ones, from any
+    branch or worktree, remember what each link pointed at, and prove each link resolves to a skill here. `off` restores."""
+    gate(["usage: packages.py canary [off|status] [--dry-run]"] if len(args) > 1 or (args and args[0] not in ("off", "status")) else [])
+    mode = args[0] if args else "on"
+    record = HOME / CANARY
+    saved = json.loads(record.read_text()) if record.is_file() else {}
+    if mode == "status":
+        print(f"canary: on, {saved['checkout']} ({saved['branch']}), {len(saved['previous'])} links" if saved else "canary: off")
+        return 0
+    if mode == "off":
+        if not saved:
+            print("ok: no canary to remove")
+            return 0
+        for link, target in saved["previous"].items():
+            link = Path(link)
+            if link.is_symlink():
+                link.unlink()
+            if target:
+                link.symlink_to(target, target_is_directory=True)
+        record.unlink()
+        print(f"ok: canary off; restored {len(saved['previous'])} links (a portable stub that dev-sync replaced returns with kit-starter-pack)")
+        return 0
+    skills = Path(__file__).resolve().parent.parent
+    git = ["git", "-C", str(skills.parent)]
+    top = run([*git, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    gate(["canary must run from a source checkout"] if top.returncode or Path(top.stdout.strip()).resolve() != skills.parent else [])
+    branch = run([*git, "branch", "--show-current"], capture_output=True, text=True).stdout.strip() or "detached"
+    shared = HOME / ".agents/skills"
+    roots = [HOME / ".claude/skills", HOME / ".cursor/skills", HOME / ".gemini/config/skills"]
+    sources = repository_skills()
+    gate(["no first-party skill packages found"] if not sources else [])
+    links = {}
+    for name, source in {**sources, **reference_dirs()}.items():
+        links[shared / name] = source
+        links.update({root / name: shared / name for root in roots})
+    real = [str(l) for l in links if l.exists() and not l.is_symlink() and not (l / ".kit-stub").is_file()]
+    gate([f"{l}: a real folder, not a link; move it aside first" for l in real])
+    if dry:
+        print(f"would link {len(sources)} skills from {skills.parent} ({branch}): {', '.join(sources)}")
+        return 0
+    previous = saved.get("previous", {})  # the first canary's baseline wins: a second run must not record the first canary as original
+    for link, target in links.items():
+        if str(link) not in previous:
+            previous[str(link)] = os.readlink(link) if link.is_symlink() else None
+        if link.is_symlink():
+            link.unlink()
+        elif link.exists():
+            shutil.rmtree(link)  # a portable stub
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(target, target_is_directory=True)
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps({"checkout": str(skills.parent), "branch": branch, "previous": previous}, indent=1))
+    bad = [n for n in sources if (shared / n / "SKILL.md").resolve().parent != sources[n].resolve()
+           or any((root / n / "SKILL.md").resolve() != (sources[n] / "SKILL.md").resolve() for root in roots)]
+    gate([f"canary: {n} does not resolve to {sources[n]} on every agent" for n in bad])  # the live probe: every agent reads this checkout
+    print(f"ok: canary on, {len(sources)} skills from {skills.parent} ({branch}): {', '.join(sources)}; undo with `canary off`")
+    return 0
+
+
 def dev_sync(args, dry):
     flags = set(args)
     gate(["usage: packages.py dev-sync [--push] [--allow-main] [--local-only] [--dry-run]"]
@@ -1693,6 +1757,8 @@ def main(argv):
     verb, rest = argv[0], argv[1:]
     if verb == "dev-sync":
         return dev_sync(rest, dry)
+    if verb == "canary":
+        return canary(rest, dry)
     if verb == "kit-starter-pack":
         repos = [r for r, _ in pack.rows.values()]
         if dry:
