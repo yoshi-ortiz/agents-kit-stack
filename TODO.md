@@ -42,6 +42,17 @@ Cost: red first, standard library only, no model tokens in the command. Code: `s
 - TAKE-6 · entry: a tool-boundary gate on `git reset --hard` in a worktree whose ledger owner is not the caller · visible: the call refused with the command named; the hook install waits for the owner's one yes
 - TAKE-7 · entry: a cold session on a fixture campus with an orphaned dirty worktree, given only the ticket id · visible: the transcript runs `bigbang ledger takeover` first, every earlier commit stays reachable, and the delivery line is present; the record is committed under `rail/evals/cold/` with `verdict: pass`
 
+## Epic: STATE-0 · each writer owns its own state and only real invariants are locked · benchmark: STATE-1 to STATE-6 have green tagged tests, STATE-7 waits for the owner
+Order: STATE-1, STATE-2, STATE-3, STATE-4, STATE-5, STATE-6, STATE-7
+Cost: red first, standard library only, no model tokens. Spec: [prompts ontology](context/prompts-ontology.md#state-ownership). STATE-1 comes first because it is an experiment: it ranks the shared files so the split starts where the conflicts are.
+- STATE-1 · entry: the hotspot command over this repository's branches and worktrees · visible: a ranked list of files changed on more than one branch, with the branch count for each, and the first three named as the split order
+- STATE-2 · entry: two writers edit two different runbooks through the writer at the same time on a fixture · visible: both writes land and neither waits for the other, with no global lock taken
+- STATE-3 · entry: two writers edit the same runbook from the same read · visible: the second write is refused with `stale: reread`, and the first write is intact
+- STATE-4 · entry: two writers append to the flow log through their own files, then `resolve` reads them in both orders · visible: the same merged state, byte for byte, in both orders
+- STATE-5 · entry: two writers send `place` rows for one runbook · visible: the latest row wins when read, and the result is the same in any order
+- STATE-6 · entry: `python3 determdinistic.py index` on a repository whose `[logs]` incidents path is a directory of entry files · visible: the entries are read, ids come from the file names, and an RSI append creates a file and takes no lock
+- STATE-7 · entry: `python3 determdinistic.py` with `rail/runbooks.html` absent · visible: the root check passes and `runbooks.py --write` builds the page; parked until the owner picks whether the page is committed
+
 ## Epic: REF-0 · the refactored context holds its own tests · benchmark: every line below has a green tagged test
 Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15, REF-16, REF-17, REF-18, REF-19, REF-20, REF-21, REF-22
 - REF-1 · entry: `python3 skills/suite/determdinistic/context.py` on this repo · visible: `ok`, every indexed file reached from `AGENTS.md` within `[context] depth`
