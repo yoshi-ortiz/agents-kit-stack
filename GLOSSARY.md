@@ -264,13 +264,14 @@ A **rail** written down with its rule, its check and what a breach looks like. S
 _Avoid_: principle (a principle becomes a contract once it has a check)
 
 **Flow**:
-The loop every campus runs: **sketch** → **build** → **ship** → **check** → repeat. Each **step** is a skill whose
+The loop every campus runs: **project** → **implement** → **ship-and-land** → **observe** → repeat, with **kit** and **fix** outside the lap (the `sketch`, `build`, `ship` and `check` names retire at the pending hard cut). Each **step** is a skill whose
 `SKILL.md` is its core runbook and whose `PACK.md` names what it loads on demand.
 _Avoid_: pipeline, stage
 
 **Step**:
-One skill of the **flow**: `sketch` (frontier with the owner), `build` (a ticket to green), `ship` (green to
-live), `check` (measure the lap, name the next frontier).
+One skill of the **flow**: `project` (frontier with the owner; still `sketch`), `implement` (a ticket to green; still
+`build`), `ship-and-land` (green to live; still `ship`), `observe` (measure the lap, audit performance and project
+state, run **RSI**, name the next frontier; still `check`).
 _Avoid_: phase, stage
 
 **Persona**:
@@ -280,11 +281,12 @@ _Avoid_: step (personas are not laps)
 
 **Suite**:
 `skills/suite/`: the LAB's academic disciplines. Each file is a **runbook** of named **methods**, linked from a
-step by anchor and loaded only when its trigger fires; never published as a skill.
+step by anchor and loaded only when its trigger fires. Published unless its header carries the **runbook tag**
+(decided 2026-12-07; REF-8 still enforces never-published until the publish change lands).
 _Avoid_: library, docs
 
 **Runbook**:
-A file of **methods**. The core runbook of each **step** is its `SKILL.md`; every other runbook lives in the
+A file of **methods**. Any skill may hold runbooks. The core runbook of each **step** is its `SKILL.md`; every other runbook lives in the
 **suite**.
 _Avoid_: playbook, guide, doc
 
@@ -322,10 +324,73 @@ A dated `HALLUCINATIONS.md` entry for a fact an agent stated or acted on that it
 the claim, the truth, the source, and the **rail** that now checks it.
 _Avoid_: mistake, error (those are broader)
 
+**Frustration**:
+The **owner**'s signal that a delivery was not a clean implementation. `watch.py` reads it from owner turns only: a
+repeated request, an interrupt, the phrase "I already said", or swearing and shouting. It is the first thing RSI reads,
+because it shows a failure no gate caught.
+_Avoid_: mood, sentiment (the **stars** record sentiment)
+
 **Pushback**:
-A **shot** stopping for a reason the chain could have resolved itself. Each one becomes an **incident**, a
-**hallucination** when a false fact caused it, and a **ticket** for its **rail**.
+A **frustration** event that restates or corrects an earlier ask: two owner corrections sharing 30% of their words.
+Each one is walked back to its **root cause**, then
+becomes an **incident**, a **hallucination** when a false fact caused it, and a **ticket** for its **rail**.
 _Avoid_: refusal (a refusal at a **safety gate** is correct), blocker
+
+**Stall**:
+A **shot** stopping for a reason the chain could have resolved itself. This was the old meaning of **pushback**.
+_Avoid_: pushback (now the owner's side), blocker
+
+**Root cause**:
+The earliest agent move after the first stating of an ask that did not serve it. Each one gets one class:
+`lost-goal`, `agent-litigation`, `unclean-implementation`, `ambiguous-prompt`, `stale-context` or `missing-rail`.
+Defined in the [prompts ontology](context/prompts-ontology.md#find-the-root-cause).
+_Avoid_: reason, blame
+
+**Burn**:
+The tokens spent from the first stating of an ask to the turn where the **owner** stops repeating it. The Pareto ranks
+**root causes** by **pushbacks** times burn.
+_Avoid_: cost (cost includes useful spend)
+
+**RSI**:
+Learning from the **owner** to deliver better results each time, spending no tokens on **dementia**. Three outcomes in
+order: behavioral prompt design, **rail** alignment, and clearing **obsolete context**. It proposes method changes and
+**cooking** decides. It edits context files directly, citing evidence.
+_Avoid_: self-improvement, fine-tuning
+
+**Obsolete context**:
+An indexed file that no transcript read in the last `[rsi] sessions` sessions and no **ticket** cites, or a line that a
+later owner turn contradicts. RSI edits it to clear the contradiction.
+_Avoid_: stale docs, cruft
+
+**Learning**:
+One line in the learnings log: a lesson, its transcript evidence, and its baseline-versus-result numbers. Appended once
+per kept change and corrected only with evidence.
+_Avoid_: note (a **note** is a project fact), insight
+
+**Cooking**:
+Running a method change on the same **episode** as its baseline. The change is kept on a better **reward** and reverted
+otherwise. A provisional record expires on its date.
+_Avoid_: testing, A/B test
+
+**Prompts ontology**:
+The typed map of every **runbook**, **method**, gate and hand-off, edited on `rail/runbooks.html`. The Markdown files stay
+its only source of truth. Spec: [prompts ontology](context/prompts-ontology.md).
+_Avoid_: schema (it is more than a schema), knowledge graph
+
+**pseudoCODER**:
+The gate dialect of **reciPYs**. A gate fence has a trigger, an exit and a named hand-off. A linter checks it and a
+generator compiles it into runnable hooks, so a gate cannot stay prose.
+_Avoid_: pseudo-code (pseudoCODER runs)
+
+**Transcript**:
+The saved record of one agent session, found by the `transcript` skill. The skill returns its metadata and a
+**briefing**: the last three owner inputs and the last agent response, trimmed verbatim.
+_Avoid_: log, history
+
+**Runbook tag**:
+The header tag `runbook` that marks an internal **runbook**. It is never published and is reached only by a `Hands to`
+link. An untagged runbook is published and invokable.
+_Avoid_: private, hidden
 
 **Pits**:
 The measurement of where a session's tokens went, Pareto first, from its own transcript. **check** measures;

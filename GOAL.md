@@ -13,7 +13,7 @@ in the leading tokens and a cold run that shows the behavior changed.
 ## Flow
 
 Every campus runs the same steps, one skill each: `kit` (every agent in `PACK.md` has the harness core, the catalog and its
-domain manifests) → `sketch` → `build` → `ship` → `check` → repeat, with `fix` as the pit crew. A step is done when its
+domain manifests) → `project` → `implement` → `ship-and-land` → `observe` → repeat, with `fix` as the pit crew (the old names `sketch`, `build`, `ship` and `check` retire at the pending hard cut, [spec](context/prompts-ontology.md#flow)). A step is done when its
 `SKILL.md` says so: a seen prototype, a green test and a committed receipt, a landed ticket, a ledger row.
 
 ## Loops

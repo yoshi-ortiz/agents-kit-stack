@@ -4,6 +4,21 @@ The refactor's test spec. Each line is one test that must hold on `lab-v2`: `ent
 `visible:` is what passes. A line is done only when its tagged test (`_<tid>_`) is green on base; this page
 never says so itself. Steer by chat; edits land with `Owner-Approved: <owner>`.
 
+## Epic: LOGIC-0 · the behavioral observer reads every glossary term it owns · benchmark: every observer term is `detector` or `rail` in the coverage report, each with a green tagged test
+Order: LOGIC-1, LOGIC-2, LOGIC-3, LOGIC-4, LOGIC-5, LOGIC-6, LOGIC-7, LOGIC-8, LOGIC-9, LOGIC-10, LOGIC-11
+Cost: stdlib Python over saved transcripts, zero model tokens in the observer; cooking replays saved transcripts, never live episodes; build tasks run on the mid model at low effort; every ticket is S or M. Spec: [prompts ontology](context/prompts-ontology.md). Ids start at LOGIC because `REF_23` to `REF_38` already tag shipped tests.
+- LOGIC-1 · entry: `python3 determdinistic.py index` on this repo · visible: a coverage report listing each glossary term as `detector`, `rail` or `none`, and a FAIL naming every observer term that is `none`
+- LOGIC-2 · entry: `python3 skills/fix/scripts/rsi.py --audit` on a campus whose `guardrail.toml` sets a `[logs]` table · visible: it reads the incidents, hallucinations, learnings and pushback paths from the table, and names the key it is missing when one is absent
+- LOGIC-3 · entry: `transcript` given a claude-code or codex session id on a fixture · visible: the transcript path and metadata (host, session id, folder, start, end, turns, token totals), and a named FAIL for a host it cannot find
+- LOGIC-4 · entry: `transcript` on a fixture transcript with five owner turns · visible: the last three owner inputs and the last agent reply, each verbatim and cut to 400 characters, with no model call
+- LOGIC-5 · entry: the burn reader on a fixture where the owner repeats one ask three times · visible: the tokens between the first stating and the last repeat, matching the transcript's own token totals
+- LOGIC-6 · entry: the root-cause walk on one fixture per class · visible: each pushback gets exactly one of `lost-goal`, `agent-litigation`, `unclean-implementation`, `ambiguous-prompt`, `stale-context`, `missing-rail`, and a clean session gets none
+- LOGIC-7 · entry: the ranking command over a fixture campus with two root causes of different burn · visible: a table ordered by pushbacks times burn, the same on every run
+- LOGIC-8 · entry: the ranking command with `--apply` on a fixture · visible: one incident per pushback appended to the incidents path from `[logs]`, none duplicated on a second run
+- LOGIC-9 · entry: the ranking command on one real campus's saved transcripts · visible: its ranked table, and the two provisional cooking records of 2026-12-10 marked kept or reverted
+- LOGIC-10 · entry: the obsolete-context finder on a fixture with an indexed file no transcript read and no ticket cites · visible: the file named as a proposal, and nothing edited
+- LOGIC-11 · entry: the contradiction finder on a fixture where two files define one term in different words · visible: a FAIL naming the term and both files and lines
+
 ## Epic: REF-0 · the refactored context holds its own tests · benchmark: every line below has a green tagged test
 Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15, REF-16, REF-17, REF-18, REF-19, REF-20, REF-21, REF-22
 - REF-1 · entry: `python3 skills/suite/determdinistic/context.py` on this repo · visible: `ok`, every indexed file reached from `AGENTS.md` within `[context] depth`

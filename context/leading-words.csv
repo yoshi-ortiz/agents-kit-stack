@@ -53,10 +53,14 @@ design/README.md,head:4,design,pretrained
 docs/README.md,head:4,docs,pretrained
 vendors/openai.md,head:4,Codex,pretrained
 vendors/anthropic.md,head:4,Claude,pretrained
+vendors/cursor.md,head:4,Cursor,pretrained
+vendors/xai.md,head:4,xAI,pretrained
 skills/suite/worktrees.md,head:4,worktree,pretrained
 context/quantum-jump.md,head:4,quantum jump cure,term
 context/quantum-jump.md,head:4,dementia,term
 context/learnings.md,head:4,pushback,pretrained
+context/prompts-ontology.md,head:4,ontology,pretrained
+context/prompts-ontology.md,head:4,runbook,term
 context/dementia-gate.md,head:4,dementia,term
 context/dementia-gate.md,head:4,tank,pretrained
 skills/suite/project.md,head:4,behavioral loop,pretrained

@@ -14,6 +14,7 @@ Specs, one file per topic. Read a file when its line applies.
 - [learnings](learnings.md): cooked pushback learnings, detectors and tool-boundary gates (auto-loaded by Claude)
 - [dementia gate](dementia-gate.md): aligned five-pillar dementia gate spec (auto-cure, 85/89/95 tanks, 15m reports, autonomy, persona vs proof)
 - [quantum jump](quantum-jump.md): the working dementia cure, v0.0.5 spec: trigger, actor, handoff, success
+- [prompts ontology](prompts-ontology.md): behavioral spec of the runbook map, pseudoCODER, transcript, pushback and RSI
 - [leading words](leading-words.csv): the words each context file front-loads, tested by
   `python3 skills/suite/determdinistic/context.py`; the root [determdinistic.py](../determdinistic.py) runs it with the
   roadmap, hygiene and prompt gates: `python3 determdinistic.py`

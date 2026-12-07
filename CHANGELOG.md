@@ -2,6 +2,11 @@
 
 Curated changes grouped by impact. Versions follow monotonic Semantic Versioning (`vMAJOR.MINOR.PATCH`) and explicit baseline channel tags (`dev.<channel>`).
 
+## [Unreleased]
+
+### Added
+- Vendor model sources and distribution changes can use the `[dev.vendor]` commit and tag channel.
+
 ## [dev.behavioral] - 2026-12-03
 
 ### Added

@@ -219,6 +219,31 @@ Built: the claude-code and codex adapters, the five findings, the summary and `j
 (`watch.py`, `watch_replay.py`, `watch_test.py`, in the guardrail test command). Owed: an adapter ticket in `TODO.md` for each other PACK
 agent, `muse` and `groq`.
 
+## Rail for a working chain with flat progress
+
+The idle `decide()` path treats any working session as a veto, and its historical verifier uses base commit timestamps. The busy-chain path uses the current burndown and reserves the start against a named open ticket. `watch.py` supplies evidence about how the chain drifted. That report stays separate from the jump decision.
+
+Two designs were considered. A transcript hook could stop and restart after repeated signs of drift. It would react quickly, but its decision depends on model wording and repeats the failure mode of the retired drift hook. The preferred design keeps progress with the campus burndown, makes `jump.py` the one decision point, and lets the campus CTO execute a recorded decision through the host. Transcript findings explain a decision and help choose the next experiment.
+
+| Boundary | Proposed contract | Owner |
+| --- | --- | --- |
+| `read_progress(campus, goal) → Progress` | Campus root, configured base, goal and open ticket, base SHA, most recent verified live gain, and measured input since that gain. Missing campus facts or spend evidence return `unproven`. | Campus burndown and spend ledger |
+| `decide(progress, sessions, tank, attempts) → Decision` | Keep idle handling. On a host event, an open ticket past the campus flat budget with no new live gain returns `quiesce` even if the chain is busy. An owner stop, an outstanding owner-only decision, or pending delivery gets its own wait or delivery verdict. Preserve the fresh reading and one-hour cooldown. | `jump.py` |
+| `replace(decision) → Attempt` | Campus CTO stops new dispatch from the old chain, preserves work and receipts, and waits for writers to acknowledge quiescence. Reserve one attempt under a campus lock before starting one nested CEO in the campus folder with `shot ROADMAP.md`. Bind the reservation to campus, calling CTO, old CEO, and ticket. Record the returned child ID before routing stranded reports. An unsupported host reports the missing capability. | Campus CTO and host adapter |
+| `verify(attempt, progress) → Verdict` | A newly live ticket for the same goal within the existing hour window keeps the jump. Use the campus's tagged test and committed receipt rules, including served evidence where configured. Unrelated base commits and snapshots without a verified test do not count. | Campus burndown and `jump.py --verify` |
+
+Use completed turns, child deliveries, and budget events as decision inputs. A checkpoint can show work in flight and help the CTO decide where to quiesce. It does not reset the flat token budget. An old chain stays inspectable, with its owner stops in force. An ambiguous start times out into reconciliation against the actual host session tree before any retry. Log the exact host, model and effort so changing model is a separate hillclimb attempt. Do not route the same recovery repeatedly during the cooldown.
+
+On a campus event, run `jump.py --cwd CAMPUS --ticket ID --self CTO_ID --record` with the complete host listing, including the calling CTO. `quiesce` holds new CTO and SWE ledger dispatch. Once the old writers are idle, exactly one invocation can return `jump`. The caller starts the child through the host and supplies a new listing with `--confirm NEW_CEO_ID`. `--verify` requires a freshly computed burndown for base. If the start outcome is ambiguous, the reservation stays held while the caller reconciles the host listing. The command cannot interrupt an active tool or create desktop nesting on its own.
+
+`BusyJumpTests` replays 58.9M Codex input against homelab's 20M threshold in a throwaway `dev` repo. Pending delivery, an active child in a different worktree, and an incomplete listing prevent a start. Two concurrent decisions yield one reservation. The verifier rejects an unrelated ticket and a fixture-only receipt, then accepts the requested ticket with served evidence. Live host quiescence and nesting remain unproven. Loklik still needs current campus facts before replay.
+
+### Codex hook entry
+
+The project `.codex/hooks.json` registers the shared `skills/fix/scripts/quantum_hook.py` adapter. Its `Stop` event reads usage and burndown for a cold shot on the configured roadmap (`shot TODO.md` for the LAB, `shot ROADMAP.md` for Figma). Over the campus flat budget, it records one observed hold against that session. Bigbang then blocks new CTO or goldfish dispatch. `PreToolUse` refuses covered shell, patch, agent and Figma execution calls by the old session. A question or a productive shot stays clear. The signal is measured spend and ticket state, independent of whether the model repeats the ticket in prose.
+
+Check the deployment with `python3 skills/fix/scripts/quantum_hook.py --root CAMPUS --check`. The configured base must contain the roadmap and the burndown row must match the current base and roadmap. Codex requires review and trust for new project hooks. The observation does not grant start authority: only the campus CTO can take it through the existing quiesce, reserve and confirm flow. The adapter does not interrupt tools already running or start a session. Live enforcement and nested replacement need host evidence.
+
 ## What is not here
 
 - `unproven`: a campus CTO taking the jump on an event with no owner prompt; it has run by hand, from the LAB, only.
