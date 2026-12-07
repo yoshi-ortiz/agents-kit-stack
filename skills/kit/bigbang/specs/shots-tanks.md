@@ -120,7 +120,7 @@ Every tank emits one JSON row per run:
 | `cursor` | `cursor-agent -p --output-format json` | to read from the saved fixture | flags checked 2026-11-27; usage unverified |
 | `pi` | `pi -p --mode json` | to read from the saved fixture | flags checked 2026-11-27; usage unverified |
 | `zed` | none | — | `unmeasured`: no headless agent CLI |
-| `antigravity` | none | — | `unmeasured`: no headless CLI (open decision 5) |
+| `antigravity` | `agy -p --output-format json` | `agy_usage` parsed a quota-error capture | `unmeasured`: a passing headless usage capture is still required |
 
 ### Codex execution boundary
 
@@ -184,3 +184,11 @@ Probe fails: card missing; `partial`; `covers` or `harness` differs from now; a 
 - `revert`: anything else, including a red `test`.
 
 One change per attempt. On `revert` the agent runs `git revert --no-edit HEAD`; the row stays.
+
+### Codex completion hillclimb
+
+Run `gate-red-test` and `cold-roadmap-shot` as a pair. The implementation fix is the same. The direct prompt names the ticket and fix; the cold prompt gives only `shot ROADMAP.md` and requires a committed receipt. A failed cold grade after a passed direct grade narrows the investigation to goal recovery or delivery. Use the transcript to determine where it stopped. This fixture exercises one local delivery; it cannot prove a desktop CEO → CTO → goldfish chain or weeks of work on campus projects.
+
+Pin `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6.1-terra`, and `gpt-6-luna` separately. Record the client build, model, effort, permissions, fixture commit and cache usage. Use a common supported effort for the model comparison. Use the assigned role effort in a separate comparison of real operating choices. Run the same pair on Antigravity's Gemini 4 setup and Claude 5.5 as harness controls, recording both the host and exact model. Record unavailable routing, quota, permission and missing usage separately from a model that starts and leaves the goal open.
+
+Start with the existing three-repetition convention. Grade the committed end state first. On failed runs, read the saved transcript for the first actionable divergence: missed goal, unnecessary owner ask, abandoned allowed work, or a delivery claim without the receipt. To hillclimb, hold the model and host fixed, change one instruction or rail, and replay the pair. The token-per-pass rule above applies only where there are measured passes. A change from zero passes to a pass is a completion gain to replicate, with no baseline tokens/pass. Preserve the baseline and changed artifacts before the next run replaces the current card.
