@@ -235,11 +235,39 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertNotIn("requestFullscreen", re.findall(r"<script>(.*?)</script>", text, re.S)[-1])
         self.assertLess(text.index('id="flow"'), text.index('id="dash"'))
 
+    def test_the_expanded_flow_gives_the_canvas_three_quarters_of_the_width(self):
+        text = self.page()
+        self.assertIn("#flowbox.full .stage{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}", text)
+
+    def test_the_section_editor_is_a_native_modal_dialog_with_the_unsaved_text_guard(self):
+        text = self.page()
+        dialog = re.search(r'<dialog id="edit".*?</dialog>', text, re.S).group(0)
+        for want in ('aria-labelledby="et"', '<h1 id="et">', "autofocus", '<form method="dialog">', 'value="save"', 'value="cancel"', 'role="status"'):
+            self.assertIn(want, dialog)
+        for banned in ('role="dialog"', "aria-modal"):
+            self.assertNotIn(banned, dialog)
+        self.assertIn("dialog:modal{overscroll-behavior:contain}", text)
+        script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
+        for want in ("showModal()", "addEventListener('cancel'", "returnValue"):
+            self.assertIn(want, script)
+
+    def test_the_toolbox_makes_new_methods_with_four_sections_and_hand_offs(self):
+        script = re.findall(r"<script>(.*?)</script>", self.page(), re.S)[-1]
+        self.assertIn("kind:'flyoutToolbox'", script)
+        self.assertIn("type:'newmethod'", script)
+        self.assertIn("KINDS.map(k=>sec(k,''))", script)
+        self.assertIn("type:'handoff'", script)
+
+    def test_box_selection_is_shift_drag_on_the_empty_canvas_and_acts_on_methods_and_hand_offs(self):
+        script = re.findall(r"<script>(.*?)</script>", self.page(), re.S)[-1]
+        for want in ("e.shiftKey", "pointerdown", "isM(x)||x.type==='handoff'", "const gather=", "dispose(true)", "classList.toggle('multi'"):
+            self.assertIn(want, script)
+
     def test_the_editor_script_stays_light_and_wires_every_edit_feature(self):
         text = self.page()
         script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
         self.assertLessEqual(len(script.splitlines()), 300)
-        for want in ("Blockly.inject", "renderer:'zelos'", "pinch:true", "wheel:true", "sounds:false", "setTheme", "defineBlocksWithJsonArray",
+        for want in ("Blockly.inject", "Blockly.blockRendering.register('runbooks'", "makeNotch", "pinch:true", "wheel:true", "sounds:false", "setTheme", "defineBlocksWithJsonArray",
                      "hands off to", "Blockly.Events.disable", "svgResize", "'Escape'", "check:'method'", "check:['section','link']"):
             self.assertIn(want, script)
         if shutil.which("node"):
@@ -405,17 +433,54 @@ class FlowLogTests(unittest.TestCase):
         self.assertEqual(differs, {"a--a2"})
         self.assertEqual([m["key"] for m in exp["unplaced"]], ["a--a2"])
 
-    def test_hand_offs_are_removed_or_retargeted_by_id(self):
+    def test_hand_offs_are_judged_as_edges_between_a_method_and_a_target(self):
         hid = "a--a1->b--b1"
         self.assertEqual(self.state["runbooks"][0]["methods"][0]["handoffs"], [{"id": hid, "to": "b--b1"}])
-        exp, differs, _ = self.fold(("del_node", hid, "", ""))
+        exp, differs, _ = self.fold(("del_edge", "a--a1", "b--b1", ""))
         self.assertEqual(differs, {hid})
         self.assertTrue(exp["runbooks"][0]["methods"][0]["handoffs"][0]["gone"])
         (self.root / "skills/suite/a.md").write_text("# A\n\n## A1\n\nTrigger: t1.\n\nDone when d1.\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
-        _, differs, _ = self.fold(("del_node", hid, "", ""), state=self.rb.load_state(self.root))
+        exp, differs, _ = self.fold(("del_edge", "a--a1", "b--b1", ""), state=self.rb.load_state(self.root))
+        self.assertEqual((differs, exp["runbooks"][0]["methods"][0]["handoffs"]), (set(), []))
+        _, differs, tasks = self.fold(("add_edge", "a--a2", "b--b1", ""))
+        self.assertEqual(differs, {"a--a2->b--b1"})
+        self.assertIn("hand off to b--b1", tasks[0])
+        _, differs, _ = self.fold(("add_edge", "a--a1", "b--b1", ""))  # the runbook already has it
         self.assertEqual(differs, set())
-        _, differs, _ = self.fold(("set", hid, "target", "a--a2"))
-        self.assertEqual(differs, {hid})
+        _, differs, _ = self.fold(("del_edge", "a--a1", "b--b1", ""), ("add_edge", "a--a1", "b--b1", ""))  # an undo
+        self.assertEqual(differs, set())
+
+    def test_a_new_method_is_unbuilt_until_the_runbooks_have_one_by_that_name_in_that_place(self):
+        rows = (("add_node", "n1", "newmethod", "Fresh one"), ("nest", "n1", "b", ""))
+        exp, differs, tasks = self.fold(*rows)
+        self.assertEqual(differs, {"n1"})
+        self.assertIn("add a method named Fresh one to runbook b after the first place", tasks[0])
+        self.assertEqual([m["key"] for m in exp["runbooks"][1]["methods"]], ["n1", "b--b1"])
+        (self.root / "skills/suite/b.md").write_text("# B\n\n## Fresh one\n\nTrigger: t.\n\nDone when d.\n\n## B1\n\nTrigger: t3.\n\nDone when d3.\n")
+        _, differs, _ = self.fold(*rows, state=self.rb.load_state(self.root))
+        self.assertEqual(differs, set())
+        exp, differs, _ = self.fold(*rows, ("rename", "n1", "", "Renamed"))
+        self.assertEqual(exp["runbooks"][1]["methods"][0]["name"], "Renamed")
+        exp, differs, _ = self.fold(*rows, ("del_node", "n1", "", ""))
+        self.assertEqual(differs, set())  # a method nobody built, deleted again, leaves nothing to do
+
+    def test_a_section_edit_differs_until_the_runbook_says_the_same_thing(self):
+        text = "Trigger: new trigger\nDone when: new done"
+        exp, differs, tasks = self.fold(("set", "a--a1::nouls", "nouls", text))
+        self.assertEqual(differs, {"a--a1::nouls"})
+        self.assertIn("make the nouls of A1 read: Trigger: new trigger Done when: new done", tasks[0])
+        (self.root / "skills/suite/a.md").write_text("# A\n\n## A1\n\nTrigger: new trigger\n\nDone when new done. See [b](b.md#b1).\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
+        # whitespace and the colon after "Done when" are not part of the content, so a plain reading of the same words holds
+        state = self.rb.load_state(self.root)
+        self.assertEqual(state["runbooks"][0]["methods"][0]["sections"][0], ["nouls", "Trigger: new trigger\nDone when: new done. See [b](b.md#b1)."])
+        _, differs, _ = self.fold(("set", "a--a1::nouls", "nouls", state["runbooks"][0]["methods"][0]["sections"][0][1]), state=state)
+        self.assertEqual(differs, set())
+
+    def test_sections_carry_their_full_content_in_the_model(self):
+        sections = dict(self.state["runbooks"][0]["methods"][0]["sections"])
+        self.assertEqual(list(sections), ["nouls", "text", "recipe", "prompt"])
+        self.assertIn("Trigger: t1.", sections["nouls"])
+        self.assertIn("d1", sections["nouls"])
 
     def test_rows_naming_nothing_known_are_ignored(self):
         _, differs, _ = self.fold(("nest", "ghost--x", "b", ""), ("rename", "a--a1", "", "new"), ("move", "a--a1", "x,y", "3,4"))
@@ -429,11 +494,18 @@ class FlowLogTests(unittest.TestCase):
         self.assertEqual((raw[0], len(raw)), ("at,op,node,field,value", 4))
         self.assertEqual([r["op"] for r in self.rb.read_log(self.root)], ["nest", "reorder", "del_node"])
 
-    def test_rows_with_an_unknown_op_a_long_value_or_a_line_break_are_refused_and_nothing_is_written(self):
-        for bad in ("2026-12-06T10:00:00Z,rm_rf,a,b,c\n", "2026-12-06T10:00:00Z,set,a,b," + "x" * 301 + "\n",
-                    'not-a-time,set,a,b,c\n', '2026-12-06T10:00:00Z,set,a,b,"c\nd"\n', "2026-12-06T10:00:00Z,set,a\n"):
-            self.assertEqual(self.rb.append_rows(self.root, bad)[0], 0, bad)
+    def test_rows_with_an_unknown_op_a_long_field_or_a_line_break_in_the_node_are_refused_and_nothing_is_written(self):
+        for bad in ("2026-12-06T10:00:00Z,rm_rf,a,b,c\n", "2026-12-06T10:00:00Z,set," + "x" * 301 + ",b,c\n",
+                    "2026-12-06T10:00:00Z,set,a,b," + "x" * 8001 + "\n", 'not-a-time,set,a,b,c\n', '2026-12-06T10:00:00Z,set,"a\nb",b,c\n',
+                    "2026-12-06T10:00:00Z,set,a\n"):
+            self.assertEqual(self.rb.append_rows(self.root, bad)[0], 0, bad[:60])
         self.assertFalse((self.root / "rail/runbooks.flow.csv").exists())
+
+    def test_only_the_value_may_be_long_or_span_lines_so_a_section_text_fits_in_a_row(self):
+        long_text = "line one\n" + "x" * 3000 + "\nline three"
+        row = f'2026-12-06T10:00:00.000Z,set,a--a1::text,text,"{long_text}"\n'
+        self.assertEqual(self.rb.append_rows(self.root, row), (1, ""))
+        self.assertEqual(self.rb.read_log(self.root)[0]["value"], long_text)
 
     def test_diff_exits_1_while_an_edit_is_pending_and_0_after(self):
         self.rb.append_rows(self.root, "2026-12-06T10:00:00.000Z,reorder,a--a1,a--a2,\n")
@@ -582,12 +654,12 @@ class WebMcpTests(unittest.TestCase):
         self.assertIn("name:'read-page'", text)
         self.assertIn("annotations:{readOnlyHint:true}", text)
 
-    def test_the_runbooks_page_ships_four_named_tools_with_honest_hints(self):
+    def test_the_runbooks_page_ships_five_named_tools_with_honest_hints(self):
         page = (ROOT / "rail/runbooks.html").read_text()
         script = re.findall(r"<script>(.*?)</script>", page, re.S)[-1]
         block = script.split("const TOOLS=[")[1].split("(async()=>{let d=null;")[0]
         names = re.findall(r"\{name:'([^']+)'", block)
-        self.assertEqual(names, ["list-runbooks", "get-runbook", "get-pending-edits", "move-method"])
+        self.assertEqual(names, ["list-runbooks", "get-runbook", "get-pending-edits", "move-method", "edit-section"])
         self.assertLessEqual(len(names), 8)
         for name in names:
             self.assertRegex(name, r"^[A-Za-z0-9_.-]{1,128}$")
@@ -595,7 +667,7 @@ class WebMcpTests(unittest.TestCase):
             self.assertIn("readOnlyHint:true", reader)
         self.assertIn("untrustedContentHint:true", block.split("{name:'get-runbook'")[1].split("{name:'get-pending-edits'")[0])
         self.assertIn("untrustedContentHint:true", block.split("{name:'get-pending-edits'")[1].split("{name:'move-method'")[0])
-        self.assertNotIn("readOnlyHint", block.split("{name:'move-method'")[1])  # the one tool that changes state says nothing read-only
+        self.assertNotIn("readOnlyHint", block.split("{name:'move-method'")[1])  # the tools that change state say nothing read-only
         self.assertNotIn("fetch(", block)  # tools read the page's own state, never the network
         self.assertIn("webmcp(TOOLS);", script)
 
