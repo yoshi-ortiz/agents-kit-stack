@@ -301,6 +301,39 @@ class KitTest(unittest.TestCase):
             policy.write_text("policy:\n  allow_implicit_invocation: false\n")
             self.assertEqual(K.agent_coverage(pack)[0], [])
 
+    def test_canary_links_this_checkout_from_any_branch_proves_it_and_off_restores_the_installed_skills(self):
+        repo = self.h / "repo"
+        subprocess.run(["git", "init", "-q", "-b", "dev.skill/ora", str(repo)], check=True)
+        for name in ("kit", "ora"):
+            skill = repo / "skills" / name / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text(f"---\nname: {name}\ndescription: Test skill.\n---\n")
+        script = repo / "skills/kit/packages.py"
+        script.touch()
+        installed = self.h / "installed/ora"  # what an agent had before: the base's ora
+        installed.mkdir(parents=True)
+        shared = self.h / ".agents/skills"
+        shared.mkdir(parents=True)
+        (shared / "ora").symlink_to(installed, target_is_directory=True)
+        with mock.patch.object(K, "__file__", str(script)):
+            self.assertEqual(K.canary([], True), 0)  # a dry run changes nothing
+            self.assertEqual((shared / "ora").resolve(), installed.resolve())
+            self.assertEqual(K.canary([], False), 0)  # on a branch dev-sync would refuse
+            for root in (shared, self.h / ".claude/skills", self.h / ".cursor/skills", self.h / ".gemini/config/skills"):
+                self.assertEqual((root / "ora/SKILL.md").resolve(), (repo / "skills/ora/SKILL.md").resolve(), root)
+            self.assertEqual(K.canary(["status"], False), 0)
+            self.assertEqual(K.canary([], False), 0)  # a second run keeps the first baseline
+            self.assertEqual(K.canary(["off"], False), 0)
+            self.assertEqual((shared / "ora").resolve(), installed.resolve())  # back to what was installed
+            self.assertFalse((shared / "kit").exists() or (shared / "kit").is_symlink())  # a link that did not exist is removed
+            self.assertFalse((self.h / ".agents/kit-canary.json").exists())
+            self.assertEqual(K.canary(["off"], False), 0)  # nothing to undo is not an error
+            (self.h / ".claude/skills/ora").mkdir(parents=True)
+            with self.assertRaises(SystemExit):
+                K.canary([], False)  # a real folder is never replaced
+            with self.assertRaises(SystemExit):
+                K.canary(["on", "extra"], False)
+
     def test_dev_sync_pushes_only_an_allowed_branch_and_links_after_push(self):
         repo, remote = self.h / "repo", self.h / "remote.git"
         subprocess.run(["git", "init", "-q", "-b", "dev", str(repo)], check=True)
