@@ -1,0 +1,23 @@
+feature,what it does,status,checked by
+Blocks from the runbooks,"each runbook is a block holding its methods, each with nouls, text, recipe and prompt sections",built,test_the_model_has_a_block_per_method_and_a_hand_off_per_link_to_a_sibling_method
+Triangle notches,"the top and bottom of every block draw as triangles",built,test_the_editor_script_stays_light_and_wires_every_edit_feature
+Stack nest and snap,"a method goes in a runbook mouth and a section in a method mouth; other pairings are refused",browser-checked,
+Move a method,"drag it; the blocks below it come along",browser-checked,
+New method palette,"drag New method into a runbook and name it; it has four empty sections",built,test_the_toolbox_makes_new_methods_with_four_sections_and_hand_offs
+New hand-off,"drag the hand-off block into a method and pick its target",built,test_the_toolbox_makes_new_methods_with_four_sections_and_hand_offs
+Edit a section,"click a section; a modal dialog edits its text, and Escape with unsaved text asks once more",built,test_the_section_editor_is_a_native_modal_dialog_with_the_unsaved_text_guard
+Box select,"Shift-drag on the empty canvas selects methods and hand-offs",built,test_box_selection_is_shift_drag_on_the_empty_canvas_and_acts_on_methods_and_hand_offs
+Move or delete a selection,"drag one selected method and the others gather after it; Delete removes them all",browser-checked,
+Pan and zoom,"two fingers pan, pinch or Ctrl and scroll zoom, 0.2 to 2.5",browser-checked,
+Expand,"the canvas takes 3/4 of the width and the dashboard 1/4",built,test_the_expanded_flow_gives_the_canvas_three_quarters_of_the_width
+Theme,"auto, light and dark, blocks included, every colour pair 4.5 to 1",built,test_every_text_and_block_colour_pair_holds_contrast_in_both_themes
+Saved change log,"every edit is a row in rail/runbooks.flow.csv, written by the runner and buffered in the browser until it is up",built,test_the_server_appends_valid_rows_and_refuses_the_rest
+Fade what is not implemented,"a block the runbooks do not match yet is faded; implementing it in the runbook clears the fade",built,test_a_nest_that_the_runbooks_do_not_show_yet_differs_and_names_the_edit
+Task list for the agent,"runbooks.py --diff names each edit the runbooks lack and exits 1 while any exists",built,test_diff_exits_1_while_an_edit_is_pending_and_0_after
+Agent tools through WebMCP,"five tools: list, read, pending edits, move a method, edit a section",built,test_the_runbooks_page_ships_five_named_tools_with_honest_hints
+Ask the bot to implement,"sends the pending tasks to a webhook routine, which edits the runbooks and rebuilds the page",not live,test_the_bot_endpoint_forwards_the_pending_tasks_with_the_sender_key_and_never_returns_it
+Webhook routine and sender key,"the routine that wakes on the post and does the editing",not built,
+Touch use,"dragging, the palette and the dialog on a touch screen",untested,
+Keyboard use,"moving, nesting and selecting blocks without a mouse",untested,
+A real mouse and trackpad,"every gesture here was driven with synthetic events",untested,
+A browser with WebMCP,"no browser here exposes document.modelContext",untested,

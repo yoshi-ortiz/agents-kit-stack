@@ -41,19 +41,28 @@ const rescan=()=>{known.clear();ws.getAllBlocks(false).filter(b=>b.type==='hando
 const load=state=>{Blockly.Events.disable();Blockly.serialization.workspaces.load(state,ws);Blockly.Events.enable();rescan()};
 const fade=ids=>ws.getAllBlocks(false).forEach(b=>{const on=ids.includes(b.id);b.getSvgRoot().style.opacity=on?'.4':'';b.setTooltip(on?'Not in the runbook yet: change the runbook to match this edit':'')});
 const WS='runbooks-ws:'+M0.sha,LOG='runbooks-log';
-let pending=[],saving=false,online=false,lastTasks=[];
+let pending=[],saving=false,online=false,lastTasks=[],rowsSaved=0,diffs=0,botNote='',botWait=false,asking=false;
 try{pending=JSON.parse(localStorage.getItem(LOG)||'[]')}catch(e){}
 const keep=()=>{try{localStorage.setItem(LOG,JSON.stringify(pending));localStorage.setItem(WS,JSON.stringify(Blockly.serialization.workspaces.save(ws)))}catch(e){}};
 const csv=a=>a.map(r=>r.map(c=>/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join(',')).join('\n');
+const journey=()=>{const edits=rowsSaved+pending.length,li=document.querySelectorAll('#journey li');
+const st=(i,state,text)=>{li[i].dataset.state=state;li[i].querySelector('span').textContent=text};
+const done=online&&!pending.length;
+st(0,edits?'done':'now',edits?edits+' rows of edits':'drag a block, edit a section or add a method');
+st(1,!edits?'todo':done?'done':'now',!edits?'':done?'in rail/runbooks.flow.csv':'waiting for runbooks.py --serve');
+st(2,!diffs&&!botNote?'todo':'now',botNote||(!edits?'':!diffs?'nothing for the bot to do':done?diffs+' tasks wait for the bot':'needs the saved log'));
+q('#ask').disabled=!(done&&diffs>0&&!asking&&!botWait);
+st(3,edits&&done&&!diffs?'done':'todo',!edits?'':diffs?diffs+' blocks still faded':'every edit is in the runbooks')};
 const say=t=>{q('#saved').textContent=t};
-const saved=d=>say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.');
-const offline=()=>{fade(pending.map(r=>r[2]));say(location.protocol==='http:'?(pending.length?'Not saved to the repo yet: '+pending.length+' edits wait in this browser and are saved as soon as runbooks.py --serve is reachable.':'Waiting for runbooks.py --serve to save edits.'):'Open this page through runbooks.py --serve to save edits to the repo.')};
+const know=d=>{rowsSaved=d.rows;diffs=d.differs.length;journey()};
+const saved=d=>{say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.');know(d)};
+const offline=()=>{fade(pending.map(r=>r[2]));journey();say(location.protocol==='http:'?(pending.length?'Not saved to the repo yet: '+pending.length+' edits wait in this browser and are saved as soon as runbooks.py --serve is reachable.':'Waiting for runbooks.py --serve to save edits.'):'Open this page through runbooks.py --serve to save edits to the repo.')};
 async function flush(reload){if(saving||!pending.length)return;saving=true;const rows=pending.slice();
 try{const r=await fetch('/log',{method:'POST',headers:{'content-type':'text/csv'},body:csv(rows)});if(!r.ok)throw 0;const d=await r.json();
 pending=pending.slice(rows.length);keep();online=true;lastTasks=d.tasks||[];if(reload){load(build(d.model))}fade(d.differs);saved(d)}
 catch(e){online=false;offline()}saving=false;if(pending.length&&online)flush()}
 const row=(op,node,field,value)=>[new Date().toISOString(),op,node,field||'',value||''];
-const emit=r=>{if(r.length){pending.push(...r);keep();online?flush():offline()}};
+const emit=r=>{if(r.length){pending.push(...r);keep();journey();online?flush():offline()}};
 const place=b=>{const p=b.getParent();
 const rows=[p?(p.type==='runbook'?row('nest',b.id,p.id):row('reorder',b.id,p.id)):row('unnest',b.id,'')];
 for(let n=b.getNextBlock();n;n=n.getNextBlock())rows.push(row('reorder',n.id,n.getPreviousBlock().id));return rows};
@@ -123,7 +132,13 @@ if(location.protocol==='http:'){try{const r=await fetch('/expected');if(r.ok)d=a
 if(d){load(build(d.model));online=true;lastTasks=d.tasks||[];fade(d.differs);saved(d);flush(true)}
 else{let s=null;try{s=JSON.parse(localStorage.getItem(WS)||'null')}catch(e){}load(s||build(M0));offline()}})();
 webmcp(TOOLS);
-setInterval(()=>{if(pending.length&&!online&&!saving&&location.protocol==='http:')flush(true)},4000);
+setInterval(async()=>{if(pending.length&&!online&&!saving&&location.protocol==='http:')flush(true);
+if(botWait&&online){try{const d=await (await fetch('/expected')).json();fade(d.differs);lastTasks=d.tasks||[];know(d);
+if(!d.differs.length){botWait=false;botNote='The bot finished: every edit is in the runbooks. Reload to see the rebuilt page.';journey()}}catch(e){}}},4000);
+q('#ask').onclick=async()=>{asking=true;botNote='Sending to the bot';journey();
+try{const r=await fetch('/bot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'implement'})});const d=await r.json();
+botWait=!!d.ok;botNote=d.ok?'Sent '+d.tasks+' tasks. Waiting for the bot to change the runbooks.':(d.reason||'The bot did not accept the request')}
+catch(e){botNote='The runner did not answer'}asking=false;journey()};
 const box=q('#flowbox'),fs=q('#fs');
 const expand=on=>{box.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';
 fs.textContent=on?'Close':'Expand';fs.setAttribute('aria-pressed',on);fs.setAttribute('aria-label',on?'Close the expanded flow':'Expand the flow to the full viewport');
