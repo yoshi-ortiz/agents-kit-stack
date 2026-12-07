@@ -887,5 +887,31 @@ class FeaturesInventoryTests(unittest.TestCase):
         self.assertIn("untested", section)
 
 
+class RootShortcutTests(unittest.TestCase):
+    """`./runbooks.py` at the repo root is the one way to run the editor that saves."""
+    SHORTCUT = ROOT / "runbooks.py"
+
+    def test_it_is_executable_tracked_and_hands_everything_to_the_real_script(self):
+        import os
+        self.assertTrue(os.access(self.SHORTCUT, os.X_OK))
+        tracked = subprocess.run(["git", "ls-files", "runbooks.py"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        self.assertEqual(tracked, ["runbooks.py"])
+        out = subprocess.run([str(self.SHORTCUT), "--bot-prompt"], capture_output=True, text=True, cwd="/")
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("untrusted data", out.stdout)
+
+    def test_with_no_arguments_it_serves_and_with_arguments_it_does_not(self):
+        self.assertIn('or ["--serve"]', self.SHORTCUT.read_text())
+        import threading
+        proc = subprocess.Popen([str(self.SHORTCUT), "--serve", "--port", "0"], stdout=subprocess.PIPE, text=True, cwd="/")
+        self.addCleanup(proc.wait)
+        self.addCleanup(proc.terminate)
+        line = []
+        t = threading.Thread(target=lambda: line.append(proc.stdout.readline()), daemon=True)
+        t.start()
+        t.join(10)
+        self.assertRegex(line[0] if line else "", r"serving http://127\.0\.0\.1:\d+/")
+
+
 if __name__ == "__main__":
     unittest.main()
