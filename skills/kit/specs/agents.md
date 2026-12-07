@@ -66,4 +66,5 @@ leaves the workflow unverified. Claim zero startup tokens only where startup con
 - **Verify (gates + per-agent coverage)**: `python3 skills/kit/packages.py`
 - **Local sync (all agents, default)**: `python3 skills/kit/packages.py dev-sync`
 - **Push + sync (`dev` branch)**: `python3 skills/kit/packages.py dev-sync --push`
+- **Canary (any branch or worktree)**: `python3 skills/kit/packages.py canary` links this checkout's skills on every agent and probes each link; `canary status` reports it and `canary off` restores what was installed before
 - **Codex startup context probe**: `codex debug prompt-input "hello"`
