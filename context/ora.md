@@ -1,14 +1,14 @@
 # Ora
 
-The **owner** reads the agent's whole last message in their own language, as emoji bullets in a plain `bro` register, and
-every brief closes with a short translated TLDR. Nothing else is Ora's job: no cadence, no lexicon, no role rules. The skill
+The **owner** reads the agent's last message restated in their own language, as short emoji bullets in the plain `bro` register,
+and every brief closes, after a blank line, with a translated TLDR. Nothing else is Ora's job: no cadence, no lexicon, no role rules. The skill
 is [skills/ora](../skills/ora/SKILL.md); it replaces the retired `skills/suite/ora.md` and `ora-es.md`.
 
 ## Goal
 
 When won, the owner sees two things and nothing more:
 
-1. **The last message, translated in full.** The agent's final message of a turn arrives in the owner's native language, as
+1. **The last message, restated.** The agent's final message of a turn arrives in the owner's native language, as
    emoji bullets, one fact each. Facts, identifiers, commands and paths are unchanged; only the prose is translated.
 2. **A closing TLDR on briefs.** A brief ends with a TLDR in the owner's language: one line, saying only what the bullets say.
 
