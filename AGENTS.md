@@ -21,7 +21,7 @@ The full model is the [babysitter](skills/suite/babysitter.md). Hosts that skip 
 - **Models.** CEO runs the mid model (the elephant), CTO the top model at medium effort; goldfish run the mid model at low effort, the small one for CLI chores.
 - **Lookup.** Before answering "latest", "find vX" or "where is X": run `git worktree list`, `git tag --sort=-creatordate`, `git log --all --oneline`, and search sibling campuses under `~/Development`.
 - **Coach an EXEC.** Read `skills/suite/babysitter.md` only when coaching, shot, splendor or EXEC words appear; on a campus visit read the campus `AGENTS.md`, `guardrail.toml` and backlog first, then give the CEO one live decision (goal, what changed, source, deciding check).
-- **Briefs & tank.** Owner briefs follow `skills/suite/ora.md`; the tank is the Pro plan percent; drive carefully at 88%.
+- **Tank.** The tank is the Pro plan percent; drive carefully at 88%.
 
 ## Flow
 
@@ -48,7 +48,7 @@ LAB personas outside the loop: [kit](skills/kit/SKILL.md) (setup) and [fix](skil
 
 Read a file when its line applies; nothing here needs reading up front.
 
-Flow: the `sketch` → `build` → `ship` → `check` skills, then repeat; `fix` for a pit stop, `kit` for setup. Every role runs the babysitter behavioral model the step skills link.
+Flow: the `sketch` → `build` → `ship` → `check` skills, then repeat; `fix` for a pit stop, `kit` for setup. The loop as runbooks: [project](skills/suite/project.md) → implement → ship-and-land → observe. Every role runs the babysitter behavioral model the step skills link.
 
 - [TODO.md](TODO.md) — start every session here (`@TODO.md`): tickets, order, status
 - [guardrail.toml](guardrail.toml) — project facts: domains, base branch, test command, ticket ids, limits
