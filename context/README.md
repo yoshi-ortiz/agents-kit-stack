@@ -18,6 +18,7 @@ Specs, one file per topic. Read a file when its line applies.
 - [observable audits](observable-audits.md): the v0.0.8 spec that replaces prose gates with audits a third party can read
 - [coverage](coverage.md): every behavior mapped to its observable, the unobserved ones ranked by pushbacks times burn, and experiment 1
 - [worktrees](worktrees.md): the worktree convergence goal, what we took from the OpenAI Git article, and its proof
+- [ora](ora.md): the owner's last message in their language, and a translated closing TLDR on briefs
 - [leading words](leading-words.csv): the words each context file front-loads, tested by
   `python3 skills/suite/determdinistic/context.py`; the root [determdinistic.py](../determdinistic.py) runs it with the
   roadmap, hygiene and prompt gates: `python3 determdinistic.py`
