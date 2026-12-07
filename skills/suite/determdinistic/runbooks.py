@@ -24,8 +24,11 @@ only the vendored engine and the page's own code inline, well-formed tags, a bui
 present as a block and as an outputs row, exactly four sections per runbook.
 """
 import argparse
+import copy
+import csv
 import hashlib
 import html
+import io
 import json
 import re
 import subprocess
@@ -144,9 +147,195 @@ def build_model(files):
                         ["text", f"{m['words']} words"],
                         ["recipe", f"{len(m['gates'])} python gate" + ("" if len(m["gates"]) == 1 else "s")],
                         ["prompt", f"{len(m['csvs'])} csv block" + ("" if len(m["csvs"]) == 1 else "s")]]
-            methods.append({"key": own, "name": m["name"], "line": m["line"], "bad": ", ".join(m["missing"]), "sections": sections, "links": links})
+            methods.append({"key": own, "name": m["name"], "line": m["line"], "bad": ", ".join(m["missing"]), "sections": sections, "links": links,
+                            "handoffs": [{"id": f"{own}->{t}", "to": t} for t in links]})
         out.append({"key": f["slug"], "title": f["title"], "file": f["file"], "methods": methods})
     return {"runbooks": out}
+
+
+LOG = "rail/runbooks.flow.csv"
+HEAD = ["at", "op", "node", "field", "value"]
+OPS = ("move", "add_node", "del_node", "rename", "add_edge", "del_edge", "set", "nest", "unnest", "reorder")
+TIME = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z?$")
+
+
+def valid_row(cells):
+    return (len(cells) == 5 and bool(TIME.match(cells[0])) and cells[1] in OPS
+            and all(len(c) <= 300 and "\n" not in c and "\r" not in c for c in cells))
+
+
+def read_log(root):
+    path = Path(root) / LOG
+    if not path.is_file():
+        return []
+    return [r for r in csv.DictReader(io.StringIO(path.read_text())) if valid_row([r.get(k) or "" for k in HEAD]) and None not in r]
+
+
+def load_state(root, globs=None):
+    return build_model([parse(p, p.relative_to(root).as_posix()) for p in sources(root, globs)])
+
+
+def ident(key, slugs):
+    """A method's identity across files: its slug when unique, else its key, so a method moved to another runbook is the same one."""
+    sl = key.split("--", 1)[-1]
+    return sl if slugs.count(sl) == 1 else key
+
+
+def positions(state):
+    slugs = [m["key"].split("--", 1)[-1] for r in state["runbooks"] for m in r["methods"]]
+    pos = {}
+    for r in state["runbooks"]:
+        prev = None
+        for m in r["methods"]:
+            i = ident(m["key"], slugs)
+            pos[i] = {"runbook": r["key"], "prev": prev, "links": set(m["links"]), "file": r["file"], "line": m["line"]}
+            prev = i
+    return pos, slugs
+
+
+def fold(state, rows):
+    """(expected model, ids that differ from the runbooks, task lines): the log replayed over the runbooks' state.
+    Replaying an implemented row changes nothing, so rows stay in the log as the record and the test."""
+    pos, slugs = positions(state)
+    exp = copy.deepcopy(state)
+    exp["unplaced"] = []
+    flat = lambda: [(r, m) for r in exp["runbooks"] for m in r["methods"]] + [(None, m) for m in exp["unplaced"]]
+    find = lambda node: next(((r, m) for r, m in flat() if m["key"] == node or ident(m["key"], slugs) == ident(node, slugs)), (None, None))
+    owner_of = lambda hid: find(hid.split("->")[0])[1]
+    touched, hand = set(), set()
+    for row in rows:
+        op, node, field, value = row["op"], row["node"], row.get("field", ""), row.get("value", "")
+        if "->" in node and op in ("del_node", "set", "add_node"):
+            m = owner_of(node)
+            h = next((h for h in (m["handoffs"] if m else []) if h["id"] == node), None)
+            if h:
+                hand.add(node)
+                if op == "del_node":
+                    h["gone"] = True
+                elif op == "add_node":
+                    h.pop("gone", None)
+                elif op == "set" and field == "target":
+                    h["to"] = value
+            continue
+        r, m = find(node)
+        if m is None:
+            continue
+        touched.add(ident(m["key"], slugs))
+        if op == "add_node":
+            m.pop("gone", None)
+        elif op == "del_node":
+            m["gone"] = True
+        elif op in ("nest", "reorder", "unnest"):
+            (r["methods"] if r else exp["unplaced"]).remove(m)
+            m.pop("gone", None)
+            if op == "unnest":
+                exp["unplaced"].append(m)
+            elif op == "nest":
+                tgt = next((x for x in exp["runbooks"] if x["key"] == field), None)
+                (tgt["methods"] if tgt else exp["unplaced"]).insert(0, m)
+            else:
+                sr, sm = find(field)
+                if sr:
+                    sr["methods"].insert(sr["methods"].index(sm) + 1, m)
+                else:
+                    exp["unplaced"].append(m)
+    differs, tasks = set(), []
+    for r in list(exp["runbooks"]) + [None]:
+        prev = None
+        for m in list(r["methods"] if r else exp["unplaced"]):
+            i = ident(m["key"], slugs)
+            st = pos.get(i)
+            if m.get("gone") and st is None:
+                (r["methods"] if r else exp["unplaced"]).remove(m)
+                continue
+            if r is None and st is None:
+                exp["unplaced"].remove(m)
+                continue
+            if i in touched:
+                want = None if (r is None or m.get("gone")) else (r["key"], prev)
+                if st is None or want != (st["runbook"], st["prev"]):
+                    differs.add(m["key"])
+                    verb = "delete" if m.get("gone") else "take out of its runbook" if r is None else f"put in runbook {r['key']} after {prev or 'the first place'}"
+                    tasks.append(f"{m['key']}: {verb}; the runbook has it in {st['runbook'] if st else 'nowhere'} after {(st or {}).get('prev') or 'the first place'}"
+                                 + (f" ({st['file']}:{st['line']})" if st else ""))
+            if r is not None:
+                prev = i
+            for h in m["handoffs"]:
+                if h["id"] not in hand:
+                    continue
+                links = (st or {"links": set()})["links"]
+                orig = h["id"].split("->", 1)[1]
+                ok = (orig not in links) if h.get("gone") else (h["to"] in links and (h["to"] == orig or orig not in links))
+                if not ok:
+                    differs.add(h["id"])
+                    tasks.append(f"{h['id']}: " + ("remove this hand-off" if h.get("gone") else f"hand off to {h['to']}") + f" in {st['file']}:{st['line']}" if st else h["id"])
+    return exp, differs, tasks
+
+
+def expected(root):
+    exp, differs, tasks = fold(load_state(root), read_log(root))
+    return {"model": exp, "differs": sorted(differs), "tasks": tasks, "rows": len(read_log(root))}
+
+
+def append_rows(root, text):
+    """Append validated csv rows (no header) to the log; (rows added, reason or '')."""
+    rows = list(csv.reader(io.StringIO(text)))
+    if not rows or any(not valid_row(r) for r in rows):
+        return 0, "rows must be at,op,node,field,value with a known op, short values and no line breaks"
+    path = Path(root) / LOG
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.is_file() or not path.read_text().strip()
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    if new:
+        w.writerow(HEAD)
+    w.writerows(rows)
+    with open(path, "a") as f:
+        f.write(out.getvalue())
+    return len(rows), ""
+
+
+def make_server(root, port=0):
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    page = Path(root) / settings(root)[1]
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def reply(self, code, body=b"", kind="text/plain"):
+            self.send_response(code)
+            self.send_header("content-type", kind + "; charset=utf-8")
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def host_ok(self):
+            return self.headers.get("Host", "") in (f"127.0.0.1:{srv.server_port}", f"localhost:{srv.server_port}")
+
+        def do_GET(self):
+            if not self.host_ok():
+                return self.reply(403, b"host not allowed")
+            if self.path in ("/", "/runbooks.html") and page.is_file():
+                return self.reply(200, page.read_bytes(), "text/html")
+            if self.path == "/expected":
+                return self.reply(200, json.dumps(expected(root)).encode(), "application/json")
+            self.reply(404, b"not found")
+
+        def do_POST(self):
+            origin = self.headers.get("Origin", "")
+            if self.path != "/log" or not self.host_ok() or origin not in (f"http://127.0.0.1:{srv.server_port}", f"http://localhost:{srv.server_port}"):
+                return self.reply(403, b"origin not allowed")
+            size = int(self.headers.get("content-length") or 0)
+            if size > 65536:
+                return self.reply(413, b"over 64 KB")
+            n, why = append_rows(root, self.rfile.read(size).decode("utf-8", "replace"))
+            if why:
+                return self.reply(400, why.encode())
+            self.reply(200, json.dumps(expected(root)).encode(), "application/json")
+
+    srv = HTTPServer(("127.0.0.1", port), H)
+    return srv
 
 
 def csv_prompt(f):
@@ -210,8 +399,8 @@ THEME = {"light": {"bg": "#ffffff", "runbook": "#444444", "method": "#000000", "
          "dark": {"bg": "#000000", "runbook": "#3a3a3a", "method": "#5c5c5c", "section": "#6e6e6e", "link": "#c4001a", "grid": "#3a3a3a"}}
 
 INIT = """const q=s=>document.querySelector(s);
-const M=JSON.parse(q('#model').textContent),C=__THEME__;
-const targets=[];M.runbooks.forEach(r=>r.methods.forEach(m=>targets.push([m.name+' ('+r.title+')',m.key])));
+const M0=JSON.parse(q('#model').textContent),C=__THEME__;
+const targets=[];M0.runbooks.forEach(r=>r.methods.forEach(m=>targets.push([m.name+' ('+r.title+')',m.key])));
 Blockly.defineBlocksWithJsonArray([
 {type:'runbook',message0:'%1',args0:[{type:'field_label_serializable',name:'T'}],message1:'%1',args1:[{type:'input_statement',name:'M',check:'method'}],style:'runbook_blocks',tooltip:'A runbook and its methods'},
 {type:'method',message0:'%1',args0:[{type:'field_label_serializable',name:'N'}],message1:'%1',args1:[{type:'input_statement',name:'S',check:['section','link']}],previousStatement:'method',nextStatement:'method',style:'method_blocks',tooltip:'A method and its sections'},
@@ -230,12 +419,43 @@ zoom:{controls:false,wheel:true,pinch:true,startScale:.9,maxScale:2.5,minScale:.
 move:{scrollbars:true,drag:true,wheel:true},grid:{spacing:24,length:2,colour:C.light.grid,snap:false}});
 const chain=a=>a.reduceRight((acc,b)=>acc?{...b,next:{block:acc}}:b,null);
 const inp=(n,a)=>a.length?{[n]:{block:chain(a)}}:{};
-const state={blocks:{languageVersion:0,blocks:M.runbooks.map((r,i)=>({type:'runbook',x:20+i*380,y:20,fields:{T:r.title+'  '+r.file},
-inputs:inp('M',r.methods.map(m=>({type:'method',collapsed:true,fields:{N:m.name+(m.bad?'  (missing: '+m.bad+')':'')},
-inputs:inp('S',m.sections.map(([k,v])=>({type:'section',fields:{K:k,V:v}})).concat(m.links.map(t=>({type:'handoff',fields:{TO:t}}))))})))}))}};
-Blockly.Events.disable();Blockly.serialization.workspaces.load(state,ws);Blockly.Events.enable();
-let edits=0;const EDIT=[Blockly.Events.BLOCK_MOVE,Blockly.Events.BLOCK_CREATE,Blockly.Events.BLOCK_DELETE,Blockly.Events.BLOCK_CHANGE];
-ws.addChangeListener(e=>{if(!e.isUiEvent&&EDIT.includes(e.type)){edits++;q('#edits').textContent=edits}});
+const meth=m=>({type:'method',id:m.key,collapsed:true,fields:{N:m.name+(m.bad?'  (missing: '+m.bad+')':'')+(m.gone?'  (delete pending)':'')},
+inputs:inp('S',m.sections.map(([k,v])=>({type:'section',id:m.key+'::'+k,deletable:false,movable:false,fields:{K:k,V:v}})).concat(m.handoffs.map(h=>({type:'handoff',id:h.id,movable:false,fields:{TO:h.to}}))))});
+const build=model=>({blocks:{languageVersion:0,blocks:model.runbooks.map((r,i)=>({type:'runbook',id:r.key,deletable:false,x:20+i*380,y:20,fields:{T:r.title+'  '+r.file},inputs:inp('M',r.methods.map(meth))}))
+.concat((model.unplaced||[]).map((m,i)=>({...meth(m),x:20+i*380,y:640})))}});
+const load=state=>{Blockly.Events.disable();Blockly.serialization.workspaces.load(state,ws);Blockly.Events.enable()};
+const fade=ids=>ws.getAllBlocks(false).forEach(b=>{const on=ids.includes(b.id);b.getSvgRoot().style.opacity=on?'.4':'';b.setTooltip(on?'Not in the runbook yet: change the runbook to match this edit':'')});
+const WS='runbooks-ws:'+M0.sha,LOG='runbooks-log';
+let pending=[],saving=false,online=false;
+try{pending=JSON.parse(localStorage.getItem(LOG)||'[]')}catch(e){}
+const keep=()=>{try{localStorage.setItem(LOG,JSON.stringify(pending));localStorage.setItem(WS,JSON.stringify(Blockly.serialization.workspaces.save(ws)))}catch(e){}};
+const csv=a=>a.map(r=>r.map(c=>/[",\\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join(',')).join('\\n');
+const say=t=>{q('#saved').textContent=t};
+const offline=()=>{fade(pending.map(r=>r[2]));say(location.protocol==='http:'?(pending.length?'Not saved to the repo yet: '+pending.length+' edits wait in this browser and are saved as soon as runbooks.py --serve is reachable.':'Waiting for runbooks.py --serve to save edits.'):'Open this page through runbooks.py --serve to save edits to the repo.')};
+async function flush(reload){if(saving||!pending.length)return;saving=true;const rows=pending.slice();
+try{const r=await fetch('/log',{method:'POST',headers:{'content-type':'text/csv'},body:csv(rows)});if(!r.ok)throw 0;const d=await r.json();
+pending=pending.slice(rows.length);keep();online=true;if(reload)load(build(d.model));fade(d.differs);say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.')}
+catch(e){online=false;offline()}saving=false;if(pending.length&&online)flush()}
+const row=(op,node,field,value)=>[new Date().toISOString(),op,node,field||'',value||''];
+const place=b=>{const p=b.getParent();
+const rows=[p?(p.type==='runbook'?row('nest',b.id,p.id):row('reorder',b.id,p.id)):row('unnest',b.id,'')];
+for(let n=b.getNextBlock();n;n=n.getNextBlock())rows.push(row('reorder',n.id,n.getPreviousBlock().id));return rows};
+const other=e=>{const E=Blockly.Events,t=(e.oldJson||e.json||{}).type;
+if(e.type===E.BLOCK_DELETE&&(t==='method'||t==='handoff'))return[row('del_node',e.blockId)];
+if(e.type===E.BLOCK_CREATE&&(t==='method'||t==='handoff'))return[row('add_node',e.blockId)];
+if(e.type===E.BLOCK_CHANGE&&e.name==='TO')return[row('set',e.blockId,'target',e.newValue)];
+return[]};
+const emit=r=>{if(r.length){pending.push(...r);keep();online?flush():offline()}};
+let touched=new Set(),tm=0;
+(async()=>{let d=null;
+if(location.protocol==='http:'){try{const r=await fetch('/expected');if(r.ok)d=await r.json()}catch(e){}}
+if(d){load(build(d.model));online=true;fade(d.differs);say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.');flush(true)}
+else{let s=null;try{s=JSON.parse(localStorage.getItem(WS)||'null')}catch(e){}load(s||build(M0));offline()}
+ws.addChangeListener(e=>{if(e.isUiEvent)return;
+if(e.type===Blockly.Events.BLOCK_MOVE){const b=ws.getBlockById(e.blockId);
+if(b&&b.type==='method'){touched.add(b.id);clearTimeout(tm);tm=setTimeout(()=>{const rows=[...touched].flatMap(id=>{const x=ws.getBlockById(id);return x?place(x):[]});touched.clear();emit(rows)},60)}return}
+emit(other(e))})})();
+setInterval(()=>{if(pending.length&&!online&&!saving&&location.protocol==='http:')flush(true)},4000);
 const box=q('#flowbox'),fs=q('#fs');
 const expand=on=>{box.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';
 fs.textContent=on?'Close':'Expand';fs.setAttribute('aria-pressed',on);fs.setAttribute('aria-label',on?'Close the expanded flow':'Expand the flow to the full viewport');
@@ -310,6 +530,7 @@ def compile_html(root, globs=None):
     for p in paths:
         digest.update(p.relative_to(root).as_posix().encode() + b"\0" + p.read_bytes() + b"\0")
     model = build_model(files)
+    model["sha"] = digest.hexdigest()[:12]
     methods = sum(len(r["methods"]) for r in model["runbooks"])
     handoffs = sum(len(m["links"]) for r in model["runbooks"] for m in r["methods"])
     bad = sum(1 for f in files for m in f["methods"] if m["missing"])
@@ -324,7 +545,7 @@ def compile_html(root, globs=None):
             '<button type="button" id="theme">Theme: auto</button></div>'
             '<div id="flowbox"><div class="tools"><h2>Flow</h2><button type="button" id="fs" aria-pressed="false" aria-label="Expand the flow to the full viewport">Expand</button></div>'
             '<p class="src hint">Drag a block to stack or nest it. Two fingers scroll, pinch zooms, Delete removes the selected block. '
-            'Edits this session: <b id="edits">0</b>, not saved yet.</p>'
+            '<span id="saved">Checking for the log.</span></p>'
             f'<div class="stage"><div id="flow" role="img" aria-label="Blocks for {len(files)} runbooks, {methods} methods and {handoffs} hand-offs"></div>{dashboard(files, model)}</div></div>'
             + "".join(render_runbook(f) for f in files)
             + f'<script type="application/json" id="model">{data}</script>{engine}<script>{INIT}</script></div></body></html>\n')
@@ -399,9 +620,26 @@ def main(argv=None):
     ap.add_argument("--write", action="store_true", help="rebuild the page")
     ap.add_argument("--check", action="store_true", help="exit 1 when the page is stale or breaks a constraint")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--diff", action="store_true", help="list every logged edit the runbooks do not match yet; exit 1 while any exists")
+    ap.add_argument("--serve", action="store_true", help="serve the page and the change log on 127.0.0.1")
+    ap.add_argument("--port", type=int, default=8765)
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
     globs, out = settings(root)
+    if a.diff:
+        data = expected(root)
+        for t in data["tasks"]:
+            print(t)
+        print(f"{len(data['tasks'])} edit(s) not in the runbooks yet, {data['rows']} row(s) in {LOG}")
+        return 1 if data["tasks"] else 0
+    if a.serve:
+        srv = make_server(root, a.port)
+        print(f"serving http://127.0.0.1:{srv.server_port}/ and appending edits to {LOG}; Ctrl+C stops")
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        return 0
     if a.write:
         text = compile_html(root, globs)
         (root / out).parent.mkdir(parents=True, exist_ok=True)
