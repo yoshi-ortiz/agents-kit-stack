@@ -13,9 +13,10 @@ model,version,doc,endpoint,coaching,verified
 - `model`, `version`: the family and the exact id an agent reads from its own harness.
 - `doc`: what the endpoint serves (model card, prompting guide, tool-use spec, skill spec).
 - `endpoint`: the URL an agent fetches; the clone lands in `docs/<vendor>/`.
-- `coaching`: the one line a coach applies for that model, in the leading words of [the glossary](../GLOSSARY.md).
+- `coaching`: the LAB's prompt guidance for that model, in the leading words of [the glossary](../GLOSSARY.md).
+  A vendor release supports the capability claim. A campus receipt establishes whether the guidance worked.
 - `verified`: the date an agent last fetched the endpoint and read it.
 
 A row with no `endpoint` or `verified` date is a declaration, not evidence: the index gate lists it as unverified.
 
-Indexed vendors: [anthropic](anthropic.md), [openai](openai.md).
+Indexed vendors: [anthropic](anthropic.md), [cursor](cursor.md), [openai](openai.md), [xai](xai.md).

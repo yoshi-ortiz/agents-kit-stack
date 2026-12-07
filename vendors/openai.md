@@ -8,14 +8,19 @@ live in the [vendor spec](../skills/kit/specs/vendors/openai.md). See also the
 
 ```csv
 model,version,doc,endpoint,coaching,verified
-gpt-6.2-sol,6.2,Codex prompting guide,https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra,"CEO or CTO. Give it the outcome and acceptance evidence up front. Match effort to the task and check it carries the work through verification.",2026-12-01
-gpt-6.2-astra,6.2,task completion guidance,https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra#task-completion,"CEO or CTO for demanding work. When intent is unclear it may propose a step and wait. Give it scope to make reversible assumptions and state the finish condition.",2026-12-01
+gpt-6.2-sol,6.2,release announcement,https://openai.com/index/introducing-gpt-6-2-astra-sol/,"For a multistep CTO brief give the frontier and its acceptance receipt up front. Continue through verification. Report any missing result or unavailable tool and the fallback tried.",2026-12-05
+gpt-6.2-astra,6.2,task completion guidance,https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra#task-completion,"For demanding CTO work state the finish condition and authorize reversible assumptions. Continue through verification and state any failed prerequisite with evidence.",2026-12-05
 gpt-6.1-sol,6.1,Codex model selection,https://learn.chatgpt.com/docs/models?surface=cli,"Useful for repeated long-running work. Pin the ID and effort for comparisons across clients.",2026-12-01
-gpt-6.1-terra,6.1,Codex model selection,https://learn.chatgpt.com/docs/models?surface=cli,"Goldfish at low. Give it a bounded task with the screenshots or other visual inputs it needs and an observable receipt. CLI support starts at 0.159.0.",2026-12-01
+gpt-6.1-terra,6.1,model selection,https://learn.chatgpt.com/docs/model-selection,"Give it the exact screenshot or scan and matching receipt to inspect. Ask it to mark what is visible and report unmeasured or uncertain regions. Use the existing role and effort for the shot.",2026-12-05
 gpt-6-luna,6,Codex model selection,https://learn.chatgpt.com/docs/models?surface=cli,"Small tier for boilerplate and CLI chores. Give it a focused repeatable task with an exact output and a short check.",2026-12-01
 gpt-6-astra,6,task completion guidance,https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6-astra#initiative-and-follow-through,"May pause for clarification or delegate less than expected. Specify the reversible decisions it can make and the delegation and verification expected for the task.",2026-12-01
 gpt-6-sol,6,Codex release notes,https://learn.chatgpt.com/docs/changelog#gpt-6-sol-and-luna-in-codex-and-chatgpt-work,"Earlier Sol for complex coding. Preserve the exact slug in historical receipts.",2026-12-01
 ```
+
+OpenAI recommends preserving the input prefix for GPT-6.2. Keep stable instructions in the
+applicable repository guidance and append the frontier and new evidence in the chat. For a
+Responses API integration, apply the separate developer-message guidance from the
+[migration guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra).
 
 ### Local model catalog observed on 2026-12-01
 
@@ -66,3 +71,11 @@ codex-desktop,26.1120.50957,plugin installation,https://learn.chatgpt.com/docs/p
   establishes fresh conversation state. Cache status comes from usage evidence.
 - **Evidence still open.** `verified` dates the source read. Model coaching is guidance to test in a cold episode.
   Full model follow-through, a desktop UI cold run, and measured startup token deltas still need saved receipts.
+
+## Vendor log
+
+**2026-12-03, quantum rail for flat Codex shots.** The owner reported that GPT-6.2 and 6.1 shots on homelab-infra and loklik spent time without moving the goal. The replay feeds Codex usage records into the real spend reader and uses homelab's logged 58.9M flat stretch and 20M budget in a temporary `dev` repo. It exercises the CLI, reservation lock, nested-child confirmation, tagged tests and served receipt check. One of two concurrent decisions reserves the start. A live commit for another ticket and a fixture-only receipt both leave recovery waiting.
+
+The replay verifies the code path. The campus CTO still needs a host that can provide the complete session tree, park writers and start a nested CEO. Codex desktop execution and model-specific completion rates are unmeasured. [Quantum jump spec](../context/quantum-jump.md#rail-for-a-working-chain-with-flat-progress).
+
+**2026-12-03, Codex event adapter.** Project hooks were configured for the LAB and Figma campus. In replay, a Codex stop event records a single hold, a covered call by the old session is denied, and the campus CTO can adopt the hold. A question, a shot below budget, and a call from the replacement stay clear. Live project hook trust and nested replacement are still unproven. The Figma campus uses the 3M flat input setting already documented in its guardrail template; the replay threshold is homelab's 20M and does not measure Figma's token cost.

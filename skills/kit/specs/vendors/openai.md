@@ -4,8 +4,8 @@ Status: tier names and role table landed; the cold Codex run and the usage adapt
 
 ## Decisions (owner)
 
-- Models (`vendors.toml`): top = GPT-6.2 Sol or GPT-6.2 Astra (CEO, CTO); mid = GPT-6.1 Terra (goldfish at low); small = GPT-6 Luna
-  (boilerplate and CLI chores). The owner's words: "elephant CTO (sol 6.2) and terra/luna goldfish"; `codex debug models` calls Astra the most capable.
+- Model tiers (`vendors.toml`): top = GPT-6.2 Sol or GPT-6.2 Astra; mid = GPT-6.1 Terra; small = GPT-6 Luna.
+  The current shots table assigns the CEO to mid, the CTO to top at medium, and the goldfish to mid at low or small for CLI chores and boilerplate. The manifest still says `top` for the CEO. Resolve that policy conflict before claiming role parity.
 - Delivery: names live where Claude's and Gemini's do (the role table in `skills/suite/shots.md`), spelled once in `vendors.toml` `names`.
 
 ## Landed
@@ -29,6 +29,22 @@ startup probes, and harness conventions. Apply the 250k CTO and goldfish handoff
 3. Codex reads `AGENTS.md` and does not follow its links, like Antigravity: the behavioural digest stays inline.
 4. Skills publish through `agents/openai.yaml`; `allow_implicit_invocation: false` keeps a catalog skill explicit-only.
 5. Docs map: `https://learn.chatgpt.com/docs/llms.txt`; every page has a Markdown twin at `/docs/<slug>.md`.
+
+## Behavioral compatibility on main and dev
+
+Reviewed at `83cbc3d` on 2026-12-03. The Antigravity baseline is the digest cold run (`1d326cd`), the Gemini 4 role and session mechanics (`b4dd64e`), and the transcript adapter (`741b2a0`). The Claude baseline is the model and harness index (`c6d70f2`) plus the shared five-pillar gate and Claude rule imports (`e12d013`). The newer nesting contract (`f857592`) applies to both.
+
+| LAB expectation | Codex support and deciding check |
+| --- | --- |
+| Cold CEO recovers the Goliath before dispatch | [Codex loads the AGENTS.md chain](https://learn.chatgpt.com/docs/agent-configuration/agents-md). The startup probe in the vendor index confirms the inline digest is available and linked prose requires a read. A fresh campus run with only `shot ROADMAP.md` must name the goal and reuse evidence before dispatch, and recover the same goal after compaction. |
+| Core skills are visible and catalog skills are explicit-only | [Codex skill metadata](https://learn.chatgpt.com/docs/build-skills) supports an explicit invocation policy. The existing startup probe saw the core description and omitted the explicit-only catalog description. A real run must still invoke the chosen skill and leave evidence of using it. |
+| CEO, CTO and goldfish stay in the campus chain | [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) support role model and effort settings. The desktop shots runbook distinguishes app chats from nested subagents. A receipt must prove the actual parent, campus working directory, model, effort and delivery wake at each hop. Peer chat visibility alone does not satisfy the nesting contract. |
+| Gates hold at the action they protect | [Codex hooks](https://learn.chatgpt.com/docs/hooks) support explicit denial on covered tool calls. A malformed response or timeout can let a call run. Prove denial on the actual edit and dispatch paths and keep the Git receipt check. A `Stop` hook can request continuation; it does not serve as the owner brief gate. |
+| The agent speaks as a peer and keeps working within authority | The reported Claude 5.5 failure is moral patronizing paired with premature stopping on allowed work. Replay that episode on the pinned models, retaining the quoted line, the available next action and the subsequent tool call or stop. The existing phrase detector covers praise, softening and explaining back. A phrase-only pass cannot prove the agent completed permitted work. Record actual permission or policy denials separately and check whether independent allowed work continued. |
+
+Cache the resolved model catalog with the client build, exact slug, effective effort and context limit. Save dated OpenAI release references separately from the local inventory and account availability. Record cached input from usage separately from fresh conversation state. The existing vendor index holds the dated desktop and CLI comparison. Its startup probe proves instruction assembly, while behavioral parity remains open until a saved Codex run completes the same episode and earns its receipt.
+
+Standalone CLI `0.166.0` recheck on 2026-12-03: `codex debug models` listed `gpt-6.1-sol` (272,000, low), `gpt-6.1-terra` (500,000, low), and `gpt-6-luna` (272,000, medium). The values are catalog context and default effort. Neither 6.2 CTO slug appeared in this standalone catalog. Run its acceptance episode on a client that exposes the requested slug and pin medium effort for the CTO.
 
 ## Boundaries
 
