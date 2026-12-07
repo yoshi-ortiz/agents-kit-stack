@@ -17,6 +17,7 @@ Theme,"auto, light and dark, blocks included, every colour pair 4.5 to 1",built,
 Saved change log,"every edit is a row in rail/runbooks.flow.csv, written by the runner and buffered in the browser until it is up",built,test_the_server_appends_valid_rows_and_refuses_the_rest
 Fade what is not implemented,"a block the runbooks do not match yet is faded; implementing it in the runbook clears the fade",built,test_a_nest_that_the_runbooks_do_not_show_yet_differs_and_names_the_edit
 Task list for the agent,"runbooks.py --diff names each edit the runbooks lack and exits 1 while any exists",built,test_diff_exits_1_while_an_edit_is_pending_and_0_after
+Double-click launcher,"runbooks.command opens the page, rebuilds it when a runbook changes and restarts the server if it stops",built,test_it_is_executable_tracked_valid_shell_and_does_the_four_things_it_promises
 Agent tools through WebMCP,"five tools: list, read, pending edits, move a method, edit a section",built,test_the_runbooks_page_ships_five_named_tools_with_honest_hints
 Ask the bot to implement,"sends the pending tasks to a webhook routine, which edits the runbooks and rebuilds the page",not live,test_the_bot_endpoint_forwards_the_pending_tasks_with_the_sender_key_and_never_returns_it
 Webhook routine and sender key,"the routine that wakes on the post and does the editing",not built,

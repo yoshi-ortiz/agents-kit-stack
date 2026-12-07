@@ -407,6 +407,17 @@ def send_bot(root, payload):
         return False, "The webhook did not answer, so the request waits in " + BOT_OUTBOX + " (" + type(e).__name__ + ")"
 
 
+def refresh_page(root):
+    """Rebuild the page when it is missing or differs from what the runbooks and the engine compile to, so a reload shows a change."""
+    globs, out = settings(root)
+    if not sources(root, globs):
+        return
+    want, path = compile_html(root, globs), Path(root) / out
+    if not path.is_file() or path.read_text() != want:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(want)
+
+
 def make_server(root, port=0, host="127.0.0.1"):
     from http.server import BaseHTTPRequestHandler, HTTPServer
     page = Path(root) / settings(root)[1]
@@ -428,8 +439,10 @@ def make_server(root, port=0, host="127.0.0.1"):
         def do_GET(self):
             if not self.host_ok():
                 return self.reply(403, b"host not allowed")
-            if self.path in ("/", "/runbooks.html") and page.is_file():
-                return self.reply(200, page.read_bytes(), "text/html")
+            if self.path in ("/", "/runbooks.html"):
+                refresh_page(root)
+                if page.is_file():
+                    return self.reply(200, page.read_bytes(), "text/html")
             if self.path == "/expected":
                 return self.reply(200, json.dumps(expected(root)).encode(), "application/json")
             self.reply(404, b"not found")
