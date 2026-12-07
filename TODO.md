@@ -19,6 +19,29 @@ Cost: stdlib Python over saved transcripts, zero model tokens in the observer; c
 - LOGIC-10 · entry: the obsolete-context finder on a fixture with an indexed file no transcript read and no ticket cites · visible: the file named as a proposal, and nothing edited
 - LOGIC-11 · entry: the contradiction finder on a fixture where two files define one term in different words · visible: a FAIL naming the term and both files and lines
 
+## Epic: GRAPH-0 · the worktree graph merges like a CRDT, so no upgrade is lost · benchmark: GRAPH-1 to GRAPH-8 have green tagged property tests on base
+Order: GRAPH-1, GRAPH-2, GRAPH-3, GRAPH-4, GRAPH-5, GRAPH-6, GRAPH-7, GRAPH-8
+Cost: red first. Each ticket lands its failing test in one commit and the code in the next. Standard library only, seeded property checks, no model tokens. Code: `skills/kit/bigbang/graph.py`, tests in `skills/kit/bigbang/graph_test.py`, added to the `guardrail.toml` test command. Spec: [worktrees](context/worktrees.md#requirement-the-worktree-graph-merges-like-a-crdt).
+- GRAPH-1 · entry: `graph_test.py` merges 200 seeded random graph pairs in both orders · visible: `ok: commutative 200 seeds`, and a failure names its seed
+- GRAPH-2 · entry: `graph_test.py` merges 200 seeded random triples and a graph with itself · visible: `ok: associative` and `ok: idempotent`, and a failure names its seed
+- GRAPH-3 · entry: `graph_test.py` replays one operation log in 200 shuffled orders · visible: one identical graph for every order
+- GRAPH-4 · entry: `graph_test.py` merges a graph whose worktree was pruned before the merge · visible: every node of both sides is present, and the pruned ones carry a `pruned:` reason
+- GRAPH-5 · entry: `graph_test.py` delivers a ref version before the version it depends on · visible: the version is held, then shown once its dependency arrives
+- GRAPH-6 · entry: `graph_test.py` pushes two tips to one ref and two tips to unrelated refs · visible: the shared ref keeps both tips and prints `conflict:`, and the unrelated refs print none
+- GRAPH-7 · entry: `bigbang ledger graph` (`skills/kit/bigbang/loop.py`) on the existing ledger fixtures · visible: the same output as before, now built through `graph.merge`
+- GRAPH-8 · entry: the Converge gate of `skills/suite/worktrees.md` run on a merged graph with a dirty, a stranded and a stale node · visible: a stop line naming each node and its branch
+
+## Epic: TAKE-0 · an agent takes over a worktree without losing a commit · benchmark: TAKE-1 to TAKE-6 have green tagged tests and TAKE-7 has a passing cold record
+Order: TAKE-1, TAKE-2, TAKE-3, TAKE-4, TAKE-5, TAKE-6, TAKE-7
+Cost: red first, standard library only, no model tokens in the command. Code: `skills/kit/bigbang/takeover.py` wired into `bigbang ledger takeover`, tests in `skills/kit/bigbang/takeover_test.py`. Spec: [worktrees](context/worktrees.md#takeover-design).
+- TAKE-1 · entry: `bigbang ledger takeover` on a fixture worktree whose ledger row is live · visible: `takeover: refuse` naming the live writer, exit 1, nothing changed
+- TAKE-2 · entry: the command on a dirty fixture worktree with files in two channels · visible: `takeover: save-first` and one planned commit per channel, each subject `chore: save <ticket> progress [dev.<channel>]` with no banned word, and the command commits nothing itself
+- TAKE-3 · entry: the command on a clean fixture branch behind the base tip · visible: `takeover: rebase`, the base distance, and `git rebase <base>` as the step
+- TAKE-4 · entry: the command on a clean fixture branch on the base tip whose writer ended · visible: `takeover: adopt` and a ledger row for the old ticket with `took over from <name>`, and a second takeover prints `refuse`
+- TAKE-5 · entry: the command on a fixture branch with nothing missing from base and a live ticket · visible: `takeover: prune` with its reason line
+- TAKE-6 · entry: a tool-boundary gate on `git reset --hard` in a worktree whose ledger owner is not the caller · visible: the call refused with the command named; the hook install waits for the owner's one yes
+- TAKE-7 · entry: a cold session on a fixture campus with an orphaned dirty worktree, given only the ticket id · visible: the transcript runs `bigbang ledger takeover` first, every earlier commit stays reachable, and the delivery line is present; the record is committed under `rail/evals/cold/` with `verdict: pass`
+
 ## Epic: REF-0 · the refactored context holds its own tests · benchmark: every line below has a green tagged test
 Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15, REF-16, REF-17, REF-18, REF-19, REF-20, REF-21, REF-22
 - REF-1 · entry: `python3 skills/suite/determdinistic/context.py` on this repo · visible: `ok`, every indexed file reached from `AGENTS.md` within `[context] depth`
