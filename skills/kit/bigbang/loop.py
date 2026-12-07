@@ -312,6 +312,18 @@ def ledger_main(cwd, args, out=print, moment=None):
     else:
         out(f"FAIL: ledger: bad arguments · fix: {usage}")
         return 1
-    append_jsonl(root / LEDGER, row)
+    if op == "start" and role in ("cto", "swe"):
+        import jump
+        try:
+            with jump.campus_lock(root):
+                if hold := jump.dispatch_hold(root):
+                    out(f"FAIL: ledger: quantum recovery for {hold['ticket']} is {hold['phase']} · finish the handoff before dispatch")
+                    return 1
+                append_jsonl(root / LEDGER, row)
+        except (OSError, ValueError) as error:
+            out(f"FAIL: ledger: could not check the quantum dispatch hold: {error}")
+            return 1
+    else:
+        append_jsonl(root / LEDGER, row)
     out(f"ok: ledger: {op} {row['name']}")
     return 0
