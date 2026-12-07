@@ -166,12 +166,13 @@ links, missing parts, verdict counts, a per-runbook table) and the selected node
 
 ```csv
 constraint,number,checked by
-page size,"200 KB at most, one file, offline",root_test.py
+page size,"1 MB at most, one file, offline, no request at load",root_test.py
 build time,"2 seconds at most, byte-identical rebuilds",root_test.py
 text contrast,"4.5 to 1 at least on paper and on a selected node, in both themes",root_test.py
 every method,"is a node",root_test.py
 sections per method,"nouls, text, recipe and prompt folded in each node",owed: no test yet
 app script,"300 lines at most, no framework",root_test.py
+nesting rules,"a method sits in a runbook mouth and a section in a method mouth, nothing else","owed: checked by hand in a browser, no test yet"
 server,"40 lines at most, stdlib",owed: no test yet
 edit round trip,"an edit survives a reload and lands as a row in the log",owed: no test yet
 verdicts,"each of the four verdicts is produced by a fixture and --diff exits 1 on any gap",owed: no test yet
@@ -179,32 +180,35 @@ verdicts,"each of the four verdicts is produced by a fixture and --diff exits 1 
 
 ### Known gaps in the page built today
 
-- It has no editing, no log and no comparison: it shows state only, so no node can read differs or unbuilt.
+- Edits are counted, not saved: there is no log, no `--serve`, no `--diff`, and nothing compares expected with state.
+- No new blocks can be made (there is no toolbox): blocks only stack, nest, move and delete.
+- No box selection: Blockly's core has none, as far as the docs queried show. No triangle anchors yet: the zelos renderer's
+  notches and tabs stand in until a custom renderer is built.
 - A fence before a runbook's first `##` heading is dropped: `worktrees.md` has a python gate and a csv block and the page
   shows neither.
 - Only one of the three python gates (the Lap gate) ends in `stop` or `proceed`; the Cooking gate ends in `revert` and
   `keep`. The exit list above is what the gates use, not a closed set, and a gate with no known verb shows no exits.
-- Editing text inside a Drawflow node while dragging is untested: prototype it before the sections are built.
-- No undo. Touch pinch is Drawflow's stepped pinch, untested on a touch device. Edits are lost on reload until the log exists.
+- Touch and keyboard use of the blocks are untested.
 
 ### Editing the flow
 
 ```csv
 action,gesture,note
-select,"drag on empty canvas to draw a box; shift-click adds or removes a node; Ctrl or Cmd A selects all","Escape clears"
-move,"drag a node; drag any node of a selection to move them all","links follow"
-remove a link,"click the link, then Delete or Backspace, or the round button on the link, or Delete selected","the link is 4 px so it can be hit"
-remove nodes,"select them, then Delete, Backspace or Delete selected","their links go with them"
-pan,"hold Space and drag, or two fingers on the trackpad in the expanded view","inline, two fingers still scroll the page"
-zoom,"pinch, or Ctrl and scroll; Safari pinch gestures too","anchored at the cursor, 0.2 to 2.5"
+move,"drag a block; blocks below it come along","Blockly snaps it to a compatible notch or mouth"
+nest,"drop a method in a runbook's mouth or a section in a method's mouth","other pairings are refused by their check types"
+unnest,"drag the block out of the mouth","the stack below it follows"
+remove,"select a block and press Delete","its children go with it"
+pan,"two fingers on the trackpad, or drag the empty canvas","scrollbars too"
+zoom,"pinch, or Ctrl and scroll","0.2 to 2.5"
+expand,"the Expand button, Escape closes","the dashboard sits beside the blocks"
+theme,"the Theme button cycles auto, light and dark","the blocks follow"
 ```
 
 ### To be: blocks that stack and nest
 
-Status: spec only. The page today draws flat nodes with a round left port and a round right port. A link could only be made
-by dropping exactly on a 12 px port, which is why nodes seemed not to connect: dropping on a node body did nothing, and
-that is checked and fixed (18 px ports, a drop on the body connects to the first input). The target below replaces the
-shapes and adds what a flat graph cannot do.
+Status: partly built, on Blockly (zelos renderer). The page draws each runbook as a block holding its method blocks, each
+collapsed and holding its four section blocks and one `hands off to` block per link. Stacking, nesting and snapping are
+Blockly's own. Triangle anchors, new blocks, box selection and the change log below are not built.
 
 A block looks like a Scratch block: a notch at the top, a bump at the bottom, and a mouth that can hold a stack.
 
@@ -219,7 +223,7 @@ mouth,"inside a C-shaped block","a slot, no triangle",a stack dropped into it,in
 
 ```csv
 link kind,drawn as,means in the runbooks
-hands off,"a curve, right to left, any distance","the method links to another method"
+hands off,"a `hands off to` block in the method's mouth, with a dropdown of methods","the method links to another method"
 then,"no line: blocks touch and the notch meets the bump","the next block follows in the file, in order"
 inside,"no line: the child sits in the parent's mouth","the section or method belongs to the block around it"
 ```
@@ -234,18 +238,15 @@ inside,"no line: the child sits in the parent's mouth","the section or method be
 - New log ops carry these edits: `nest` (node, parent), `unnest`, and `reorder` (node, the sibling it follows). Order and
   containment get the same four verdicts as any section.
 
-Engine, by what the registries and the vendored source show; the choice is a recommendation until a prototype settles it.
+Engine, by what the registries and the vendored source show. Chosen by the owner 2026-12-06: Blockly, with the page budget raised to 1 MB.
 
 ```csv
 option,size,nesting and snapping,verdict
-Drawflow 0.0.60,64 KB,"none: its node model is a flat list, with no parent, group or snap",stays for hand-off links only if blocks sit on top; otherwise drop
-Blockly 13.5.0,17.6 MB unpacked,"yes, it is Scratch's engine",far over the 200 KB budget
+Drawflow 0.0.60,64 KB,"none: its node model is a flat list, with no parent, group or snap",replaced
+Blockly 13.5.0,17.6 MB unpacked,"yes, it is Scratch's engine","chosen: about 750 KB shipped, so the budget is 1 MB"
 scratch-blocks 2.2.17,2.8 MB unpacked,"yes, the Scratch fork",over budget
-custom blocks,"400 lines at most, no dependency","only what the spec lists, on pointer events",recommended
+custom blocks,"400 lines at most, no dependency","only what the spec lists, on pointer events","not built: more code than configuring a library"
 ```
-
-Prototype before building: about 150 lines for drag, snap, nest and unnest with pointer events, checked with a trackpad and
-a touch device. If it cannot do those, relax the 200 KB budget for Blockly and say so.
 
 ### Gates stay out of the engine
 
@@ -261,8 +262,7 @@ engine and its saved format,"the page, replaceable","everything, and nothing els
 - The engine meets the rest through one port: `render(model)` to draw, and `onEdit(op)` to hand back a log row. Its own
   format, such as Drawflow or Blockly JSON, is a cache rebuilt from the model and never committed as truth.
 - The staleness check compares the model embedded in the page with the model compiled from the runbooks, and ignores the
-  engine's bytes. Today it compares the whole page, so changing the vendored library makes every page stale: a coupling
-  to remove when the page is split into a shell and a model.
+  engine's bytes: it blanks every non-JSON script before comparing, so swapping the engine never stales a page (tested).
 
 ### Editor choice
 
@@ -270,7 +270,7 @@ Chosen 2026-12-06 from the registries (npm, Docker Hub, GitHub), data: not a rul
 
 ```csv
 option,kind,size,deps,stars,last_push,licence,verdict
-Drawflow 0.0.60,editor,64 KB unpacked,0,6k,2024-10,MIT,"chosen: one script and one css file inline, no build"
+Drawflow 0.0.60,editor,64 KB unpacked,0,6k,2024-10,MIT,"replaced by Blockly: no nesting or snapping"
 Rete 2.0.6,editor and engines,221 KB,1,12k,2026-12,MIT,fallback if a runner must live in the page
 React Flow 13.0.3,React canvas,1.3 MB,4,39k,2026-12,MIT,only inside a React app
 Baklava.js 2.8.1,Vue editor and engine,142 KB,2,2k,2026-10,MIT,only inside a Vue app
@@ -279,9 +279,8 @@ Node-RED 5.0.10,editor and runner,234 MB image,12,24k,2026-11,Apache-2.0,use as 
 n8n,editor and runner,375 MB image,n/a,213k,2026-12,fair-code,"use as a product; check the licence first"
 ```
 
-Drawflow ships a red `.selected` background that fails contrast: the page overrides it with a token. It is idle since
-2024-10 and below 1.0: pin the version in `vendor/drawflow/SOURCE.txt` and swap only on a failing page. Sizes are package
-or image sizes, not shipped bundle or memory.
+Blockly 13.5.0 (Apache-2.0) is vendored in `vendor/blockly/`; pin the version in its `SOURCE.txt`. Sizes in the tables are package
+or image sizes, not shipped bundle or memory; the shipped Blockly files are 770 KB minified.
 
 Done when an edit made in the expanded flow is a row in `rail/runbooks.flow.csv` after a reload, the node reads differs or
 unbuilt, and `--diff` names the runbook line to change.
