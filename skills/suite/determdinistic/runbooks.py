@@ -748,7 +748,7 @@ def main(argv=None):
         return 1 if data["tasks"] else 0
     if a.serve:
         srv = make_server(root, a.port)
-        print(f"serving http://127.0.0.1:{srv.server_port}/ and appending edits to {LOG}; Ctrl+C stops")
+        print(f"serving http://127.0.0.1:{srv.server_port}/ and appending edits to {LOG}; Ctrl+C stops", flush=True)
         try:
             srv.serve_forever()
         except KeyboardInterrupt:
