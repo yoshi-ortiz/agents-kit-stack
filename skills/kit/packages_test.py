@@ -124,6 +124,14 @@ class KitTest(unittest.TestCase):
         suite = {p.stem for p in (K.PACK.parents[1] / "suite").glob("*.md")}
         self.assertFalse(suite & set(skills), "suite runbooks are linked, never published")
 
+    def test_ora_is_a_small_model_invocable_first_party_skill_dev_sync_links(self):
+        skills = K.repository_skills()  # dev-sync links every name this returns beside the other skills
+        self.assertIn("ora", skills)
+        text = (skills["ora"] / "SKILL.md").read_text()
+        self.assertNotIn("disable-model-invocation: true", text)
+        self.assertRegex(text, r"(?m)^description: Translate\b")
+        self.assertLessEqual(len(text.splitlines()), 60, "ora stays unbloated: one job, one page")
+
     def test_REF_13_suite_is_a_reference_dir_dev_sync_links_beside_the_skills(self):
         refs = K.reference_dirs()
         self.assertEqual(set(refs), {"suite"})
