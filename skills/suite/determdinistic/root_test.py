@@ -232,19 +232,16 @@ class RunbookHtmlTests(unittest.TestCase):
         for want in ('id="fs"', ">Expand<", 'id="theme"', 'id="dash"', 'id="flow"', "#flowbox.full", "prefers-color-scheme:dark",
                      "[data-theme=dark]", "var(--acc)"):
             self.assertIn(want, text)
-        self.assertNotIn("requestFullscreen", text)
+        self.assertNotIn("requestFullscreen", re.findall(r"<script>(.*?)</script>", text, re.S)[-1])
         self.assertLess(text.index('id="flow"'), text.index('id="dash"'))
 
     def test_the_editor_script_stays_light_and_wires_every_edit_feature(self):
         text = self.page()
         script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
         self.assertLessEqual(len(script.splitlines()), 300)
-        for want in ("'wheel'", "ctrlKey", "gesturechange", "mousedown", "removeSelected", "removeConnection", "removeNodeId",
-                     "id='marq'", "zoom_min=0.2", "force_first_input=true", "Delete", "'Escape'", "code==='Space'"):
+        for want in ("Blockly.inject", "renderer:'zelos'", "pinch:true", "wheel:true", "sounds:false", "setTheme", "defineBlocksWithJsonArray",
+                     "hands off to", "Blockly.Events.disable", "svgResize", "'Escape'", "check:'method'", "check:['section','link']"):
             self.assertIn(want, script)
-        self.assertIn('id="del"', text)
-        self.assertIn("stroke-width:4px", text)  # a link thinner than this is hard to click, so it cannot be removed
-        self.assertIn("width:18px;height:18px", text)  # a port smaller than this is hard to hit, so nodes seem not to connect
         if shutil.which("node"):
             with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
                 f.write(script)
@@ -252,7 +249,7 @@ class RunbookHtmlTests(unittest.TestCase):
             check = subprocess.run(["node", "--check", f.name], capture_output=True, text=True)
             self.assertEqual(check.returncode, 0, check.stderr)
 
-    def test_every_text_and_node_colour_pair_holds_contrast_in_both_themes(self):
+    def test_every_text_and_block_colour_pair_holds_contrast_in_both_themes(self):
         def ratio(a, b):
             def lum(h):
                 c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -265,12 +262,13 @@ class RunbookHtmlTests(unittest.TestCase):
         dark = dict(re.findall(r"--(\w+):(#[0-9a-f]{6}|#[0-9a-f]{3})", text.split(":root[data-theme=dark]{", 1)[1].split("}", 1)[0]))
         full = lambda t: {k: (v if len(v) == 7 else "#" + "".join(c * 2 for c in v[1:])) for k, v in t.items()}
         for name, theme in (("light", full(light)), ("dark", full(dark))):
-            # text on the page, on a node (paper) and on a selected node (wash)
             for fg in ("ink", "mid", "acc"):
                 for bg in ("paper", "wash"):
                     self.assertGreaterEqual(ratio(theme[fg], theme[bg]), 4.5, f"{name}: {fg} on {bg}")
-        # Drawflow ships `.selected{background:red}`; the page must override it with a token
-        self.assertIn(".drawflow-node.selected{background:var(--wash)", text)
+        # Blockly draws block text in white: every block colour must hold 4.5 to 1 against it
+        for name, colours in load_runbooks().THEME.items():
+            for kind in ("runbook", "method", "section", "link"):
+                self.assertGreaterEqual(ratio("#ffffff", colours[kind]), 4.5, f"{name}: white on the {kind} block")
 
     def test_the_dashboard_counts_match_the_runbooks(self):
         text = self.page()
@@ -295,24 +293,37 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertEqual(mod.problems("<div><p>fine</p></div>"), [])
         self.assertEqual(mod.problems("<script>var a = 1;</script>"), [])
 
-    def test_the_flow_has_a_node_per_method_and_an_edge_per_link_to_a_sibling_method(self):
+    def test_the_model_has_a_block_per_method_and_a_hand_off_per_link_to_a_sibling_method(self):
         (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## One\n\nTrigger: a. See [two](other.md#two) and [out](../x.md).\n\nDone when ok.\n")
         (self.root / "skills/suite/other.md").write_text("# Other\n\n## Two\n\nTrigger: b.\n\nDone when ok.\n")
         text = self.page()
-        graph = json.loads(re.search(r'id="flow-data">(.*?)</script>', text, re.S).group(1).replace("<\\/", "</"))
-        self.assertEqual([n["key"] for n in graph["nodes"]], ["demo--one", "other--two"])
-        self.assertEqual(graph["edges"], [["demo--one", "other--two"]])
+        model = json.loads(re.search(r'id="model">(.*?)</script>', text, re.S).group(1).replace("<\\/", "</"))
+        methods = [m for r in model["runbooks"] for m in r["methods"]]
+        self.assertEqual([m["key"] for m in methods], ["demo--one", "other--two"])
+        self.assertEqual([m["links"] for m in methods], [["other--two"], []])
+        self.assertEqual([k for k, _ in methods[0]["sections"]], ["nouls", "text", "recipe", "prompt"])
         self.assertEqual(self.gate().returncode, 0)
 
-    def test_a_link_to_a_file_with_no_methods_or_outside_the_suite_is_not_an_edge(self):
+    def test_a_link_to_a_file_with_no_methods_or_outside_the_suite_is_not_a_hand_off(self):
         (self.root / "skills/suite/demo.md").write_text("# Demo\n\n## One\n\nTrigger: [bare](bare.md) [up](../up.md) [gone](demo.md#nope).\n\nDone when ok.\n")
         (self.root / "skills/suite/bare.md").write_text("# Bare\n\nno methods here\n")
-        self.assertIn('"edges": []', self.page())
-
-    def test_the_page_runs_offline_with_the_vendored_library_inline(self):
         text = self.page()
-        self.assertEqual(text.count("<script"), 3)
+        model = json.loads(re.search(r'id="model">(.*?)</script>', text, re.S).group(1))
+        self.assertEqual([m["links"] for r in model["runbooks"] for m in r["methods"]], [[]])
+
+    def test_the_page_runs_offline_with_the_vendored_engine_inline(self):
+        text = self.page()
+        self.assertEqual(text.count("<script"), 5)  # the model, three engine files, the page's own code
         self.assertNotIn("<script src", text)
+
+    def test_swapping_the_engine_never_stales_the_page_but_a_changed_model_does(self):
+        text = self.page()
+        page = self.root / "rail/runbooks.html"
+        first = re.search(r"<script>.*?</script>", text, re.S).group(0)
+        page.write_text(text.replace(first, "<script>/* another engine */</script>", 1))
+        self.assertEqual(self.gate().returncode, 0, self.gate().stdout)
+        page.write_text(text.replace('"line": 3', '"line": 4', 1))
+        self.assertEqual(self.gate().returncode, 1)
 
     def test_this_projects_page_is_current_small_self_contained_and_whole(self):
         import time
@@ -321,13 +332,13 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertLess(time.time() - started, 2.0)
         page = (ROOT / "rail/runbooks.html").read_text()
-        self.assertLess(len(page.encode()), 200_000)
+        self.assertLess(len(page.encode()), 1_000_000)
         files = list((ROOT / "skills/suite").glob("*.md"))
         methods = sum(len([l for l in p.read_text().splitlines() if l.startswith("## ")]) for p in files)
         self.assertEqual(page.count("<tr data-method="), methods)
         self.assertEqual(page.count('<details class="sec"'), 4 * len(files))
-        graph = json.loads(re.search(r'id="flow-data">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
-        self.assertEqual(len(graph["nodes"]), methods)
+        model = json.loads(re.search(r'id="model">(.*?)</script>', page, re.S).group(1).replace("<\\/", "</"))
+        self.assertEqual(sum(len(r["methods"]) for r in model["runbooks"]), methods)
 
 
 if __name__ == "__main__":
