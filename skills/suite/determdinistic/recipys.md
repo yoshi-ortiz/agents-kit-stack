@@ -172,6 +172,8 @@ page size,"1 MB at most, one file, offline, no request at load",root_test.py
 build time,"2 seconds at most, byte-identical rebuilds",root_test.py
 text contrast,"4.5 to 1 at least on paper and on a selected node, in both themes",root_test.py
 every method,"is a node",root_test.py
+undo and redo,"every user action is one undo step and the buttons follow the stacks",root_test.py
+pending blocks,"outlined, never faded, text contrast unchanged",root_test.py
 expanded canvas,"3/4 of the width, dashboard 1/4",root_test.py
 section editor,"a native modal dialog: named, autofocus, no role or aria-modal, guards unsaved text",root_test.py
 sections per method,"nouls, text, recipe and prompt folded in each node",root_test.py
@@ -184,8 +186,8 @@ verdicts,"each of the four verdicts is produced by a fixture and --diff exits 1 
 
 ### Known gaps in the page built today
 
-- Judged and faded: method order and nesting, method deletes, new methods, hand-offs added or removed, and section text.
-  Not judged: layout moves, and the verdict `unexpected`. A deleted method shows as a faded ghost only after a reload.
+- Judged and marked pending: method order and nesting, method deletes, new methods, hand-offs added or removed, and section text.
+  Not judged: layout moves, and the verdict `unexpected`. A deleted method shows as a pending ghost only after a reload.
 - The triangles are the top and bottom notches of every block. There are no left and right anchors: a hand-off is a block
   in a method's mouth, with a dropdown, not a long link.
 - A section is edited as one block of text in a dialog; the runbook is not parsed back into fields, so a reworded runbook
@@ -205,7 +207,10 @@ nest,"drop a method in a runbook's mouth or a section in a method's mouth","othe
 unnest,"drag the block out of the mouth","the stack below it follows"
 new method,"drag New method from the palette into a runbook, then type its name","it has four empty sections; logged as add_node, nest and rename"
 new hand-off,"drag the hand-off block into a method and pick its target","logged as add_edge; changing or removing it logs del_edge"
-edit a section,"click a section block, change the text, Save edit","a modal dialog; Escape with unsaved text asks once more; logged as set"
+edit a section,"click a section block, change it, Save edit","a modal dialog; Escape with unsaved text asks once more; logged as set"
+edit key and value pairs,"in nouls, each pair is a row: change a value, Add pair, Remove; Enter saves","a key may appear once and must not be empty; Trigger and Done when are the method's lines and any other pair is a determdinistic `- Key: value` bullet; compared as pairs, ignoring case, spacing and a final full stop"
+undo and redo,"the Undo and Redo buttons, Cmd+Z and Cmd+Shift+Z on a Mac, Ctrl+Y elsewhere","one user action is one step: a section edit, a new block, a group move, a delete; the log records the state each step leaves"
+a pending block,"dashed outline in the accent colour, with a tooltip","never faded: its text keeps full contrast"
 expand or fold a method,"double-click it","sections stay folded until you ask"
 box select,"hold Shift and drag on the empty canvas","selects methods and hand-offs; Escape clears"
 move or delete a selection,"drag one selected method and the others gather after it; Delete removes them all","each is logged"
