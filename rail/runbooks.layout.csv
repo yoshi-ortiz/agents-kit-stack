@@ -1,0 +1,14 @@
+kind,key,x,y,w,h,label,flow
+runbook,worktrees,110,80,,,,
+runbook,shots,95,190,,,,
+runbook,babysitter,470,70,,,,
+runbook,kit-helper,470,640,,,,
+runbook,skills-window,900,520,,,,
+runbook,project,150,900,,,,yes
+runbook,implement,150,1160,,,,yes
+runbook,ship-and-land,620,900,,,,yes
+runbook,observe,620,1160,,,,yes
+runbook,recipys,1090,900,,,,
+runbook,determdinistic,1090,1160,,,,
+runbook,fix-helper,415,1480,,,,
+runbook,dementia,415,1680,,,,
