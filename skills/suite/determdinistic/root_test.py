@@ -313,7 +313,7 @@ class RunbookHtmlTests(unittest.TestCase):
 
     def test_the_page_runs_offline_with_the_vendored_engine_inline(self):
         text = self.page()
-        self.assertEqual(text.count("<script"), 5)  # the model, three engine files, the page's own code
+        self.assertEqual(text.count("<script"), 6)  # the model, three engine files, the WebMCP helper, the page's own code
         self.assertNotIn("<script src", text)
 
     def test_swapping_the_engine_never_stales_the_page_but_a_changed_model_does(self):
@@ -486,6 +486,118 @@ class FlowLogTests(unittest.TestCase):
 
     def build_page(self):
         subprocess.run([sys.executable, str(BUILD), "--root", str(self.root), "--write"], capture_output=True, text=True, cwd="/")
+
+
+HELPER = ROOT / "skills/kit/domains/files/webmcp.js"
+SKETCH = ROOT / "skills/kit/domains/files/sketch/index.html"
+NODE_HARNESS = r"""
+const fs = require('fs'); const src = fs.readFileSync(process.argv[2], 'utf8');
+globalThis.window = globalThis; const listeners = {}; globalThis.addEventListener = (t, f) => { listeners[t] = f; };
+const out = {};
+const boot = (doc, nav) => { delete globalThis.webmcp; globalThis.document = { modelContext: doc }; Object.defineProperty(globalThis, 'navigator', { value: { modelContext: nav }, configurable: true, writable: true }); (0, eval)(src); };
+const fake = (fail) => { const reg = []; return { reg, registerTool: async (tool, opts) => { if (fail && fail === tool.name) throw new Error('dup'); reg.push({ tool, opts }); } }; };
+(async () => {
+  const a = fake(); boot(a);
+  const tools = [
+    { name: 'read.page-1', description: 'reads', annotations: { readOnlyHint: true }, run: () => ({ ok: 1 }) },
+    { name: 'says', description: 'says', run: () => 'plain' },
+    { name: 'boom', description: 'fails', run: () => { throw new Error('boom'); } },
+    { name: 'bad name!', description: 'x', run: () => 1 }, { name: 'nodesc', description: '', run: () => 1 }, { name: 'norun', description: 'x' }];
+  out.returned = await window.webmcp(tools);
+  out.names = a.reg.map(r => r.tool.name);
+  out.schemaDefault = a.reg[1].tool.inputSchema; out.annotationsDefault = a.reg[1].tool.annotations;
+  out.readOnly = a.reg[0].tool.annotations;
+  out.object = await a.reg[0].tool.execute({}); out.string = await a.reg[1].tool.execute(); out.error = await a.reg[2].tool.execute({});
+  out.signalBefore = a.reg[0].opts.signal.aborted; listeners.pagehide(); out.signalAfter = a.reg[0].opts.signal.aborted;
+  boot(undefined, undefined); out.none = await window.webmcp(tools);
+  const n = fake(); boot(undefined, n); out.viaNavigator = (await window.webmcp(tools), n.reg.length);
+  const d = fake('says'); boot(d); out.rejected = await window.webmcp(tools); out.rejectedKept = d.reg.map(r => r.tool.name);
+  console.log(JSON.stringify(out));
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class WebMcpTests(unittest.TestCase):
+    """Every web artifact in the suite exposes tools through WebMCP, with one shared helper."""
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+            f.write(NODE_HARNESS)
+        cls.harness = f.name
+        done = subprocess.run(["node", cls.harness, str(HELPER)], capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr
+        cls.out = json.loads(done.stdout)
+
+    @classmethod
+    def tearDownClass(cls):
+        Path(cls.harness).unlink()
+
+    def test_only_well_formed_tools_are_registered(self):
+        self.assertEqual(self.out["names"], ["read.page-1", "says", "boom"])  # a bad name, no description and no run are dropped
+        self.assertIs(self.out["returned"], True)
+
+    def test_a_page_without_a_model_context_registers_nothing_and_does_not_throw(self):
+        self.assertIs(self.out["none"], False)
+
+    def test_the_older_navigator_model_context_still_works(self):
+        self.assertEqual(self.out["viaNavigator"], 3)
+
+    def test_a_rejected_registration_resolves_false_and_keeps_the_others(self):
+        self.assertIs(self.out["rejected"], False)
+        self.assertEqual(self.out["rejectedKept"], ["read.page-1", "boom"])
+
+    def test_results_are_content_text_and_failures_never_throw(self):
+        self.assertEqual(self.out["object"], {"content": [{"type": "text", "text": '{"ok":1}'}]})
+        self.assertEqual(self.out["string"], {"content": [{"type": "text", "text": "plain"}]})
+        self.assertEqual(self.out["error"], {"content": [{"type": "text", "text": "Error: boom"}], "isError": True})
+
+    def test_defaults_are_an_empty_object_schema_and_no_hints_and_annotations_pass_through(self):
+        self.assertEqual(self.out["schemaDefault"], {"type": "object", "properties": {}})
+        self.assertEqual(self.out["annotationsDefault"], {})
+        self.assertEqual(self.out["readOnly"], {"readOnlyHint": True})
+
+    def test_leaving_the_page_unregisters_the_tools(self):
+        self.assertEqual((self.out["signalBefore"], self.out["signalAfter"]), (False, True))
+
+    def test_the_helper_stays_small_and_has_no_network_call(self):
+        text = HELPER.read_text()
+        self.assertLessEqual(len(text.splitlines()), 40)
+        self.assertNotIn("fetch(", text)
+
+    def test_every_html_artifact_in_the_repo_registers_tools_with_the_shared_helper(self):
+        tracked = subprocess.run(["git", "ls-files", "*.html"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        self.assertIn("rail/runbooks.html", tracked)
+        self.assertIn("skills/kit/domains/files/sketch/index.html", tracked)
+        for rel in tracked:
+            text = (ROOT / rel).read_text()
+            self.assertIn(HELPER.read_text().strip(), text, f"{rel} does not inline the shared WebMCP helper")
+            self.assertRegex(text, r"webmcp\(", rel)
+
+    def test_the_sketch_template_inlines_the_helper_between_its_markers_and_ships_one_read_only_tool(self):
+        text = SKETCH.read_text()
+        between = text.split("<!-- webmcp:start -->")[1].split("<!-- webmcp:end -->")[0]
+        self.assertEqual(re.search(r"<script>\n(.*?)\n</script>", between, re.S).group(1), HELPER.read_text().rstrip("\n"))
+        self.assertIn("name:'read-page'", text)
+        self.assertIn("annotations:{readOnlyHint:true}", text)
+
+    def test_the_runbooks_page_ships_four_named_tools_with_honest_hints(self):
+        page = (ROOT / "rail/runbooks.html").read_text()
+        script = re.findall(r"<script>(.*?)</script>", page, re.S)[-1]
+        block = script.split("const TOOLS=[")[1].split("(async()=>{let d=null;")[0]
+        names = re.findall(r"\{name:'([^']+)'", block)
+        self.assertEqual(names, ["list-runbooks", "get-runbook", "get-pending-edits", "move-method"])
+        self.assertLessEqual(len(names), 8)
+        for name in names:
+            self.assertRegex(name, r"^[A-Za-z0-9_.-]{1,128}$")
+        for reader in block.split("{name:'move-method'")[0].split("{name:'")[1:]:
+            self.assertIn("readOnlyHint:true", reader)
+        self.assertIn("untrustedContentHint:true", block.split("{name:'get-runbook'")[1].split("{name:'get-pending-edits'")[0])
+        self.assertIn("untrustedContentHint:true", block.split("{name:'get-pending-edits'")[1].split("{name:'move-method'")[0])
+        self.assertNotIn("readOnlyHint", block.split("{name:'move-method'")[1])  # the one tool that changes state says nothing read-only
+        self.assertNotIn("fetch(", block)  # tools read the page's own state, never the network
+        self.assertIn("webmcp(TOOLS);", script)
 
 
 if __name__ == "__main__":
