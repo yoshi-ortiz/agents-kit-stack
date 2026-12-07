@@ -129,7 +129,7 @@ class KitTest(unittest.TestCase):
         self.assertIn("ora", skills)
         text = (skills["ora"] / "SKILL.md").read_text()
         self.assertNotIn("disable-model-invocation: true", text)
-        self.assertRegex(text, r"(?m)^description: Translate\b")
+        self.assertRegex(text, r"(?m)^description: Restate\b")
         self.assertLessEqual(len(text.splitlines()), 60, "ora stays unbloated: one job, one page")
 
     def test_REF_13_suite_is_a_reference_dir_dev_sync_links_beside_the_skills(self):
