@@ -1,0 +1,1 @@
+blockly 13.5.0, Apache-2.0, npm tarball blockly-13.5.0.tgz from the npm registry; blockly_compressed.js, blocks_compressed.js and msg/en.js (as msg_en.js) unmodified
