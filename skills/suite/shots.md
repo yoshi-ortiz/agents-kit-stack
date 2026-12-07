@@ -133,9 +133,8 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
 - Record the owner's explicit communication language in durable executive notes and every CEO handoff.
   Use it for all owner-facing commentary, briefs and questions, including peer-woken and tool-woken turns.
   English internal reports do not reset that preference. Before sending, check role, recipient and language.
-  In Spanish, write naturally and keep the campus's established domain terms and loanwords, along with exact
+  In that language, write naturally and keep the campus's established domain terms and loanwords, along with exact
   UI labels, commands and identifiers. Use the terminology in the product, handoff and recent campus receipts.
-  Example: «El merge quedó en `dev`. El smoke test pasó».
 - The CEO briefs the owner by the `ora` skill, in the owner's language, plain as `pstack:bro` and short as `ponytail`: 2–5
   bullets, one fact each (result, sha, test, blocker), result first, no preamble, no internal role slang, no recap of the
   process; then at most one question. Reports between roles (JSON lines, shas, paths) never reach the owner
