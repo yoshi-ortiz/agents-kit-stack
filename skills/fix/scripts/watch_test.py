@@ -594,9 +594,9 @@ class PushbackHealingTests(unittest.TestCase):
     def test_REF_37_versiongate_blocks_agentic_versioning_slop(self):
         import versiongate
         # Branch naming: main, dev, slop, and <type>/<slug> pass; rogue agent and slop-* branches fail
-        for ok_branch in ("main", "dev", "slop", "feat/darwin-domains", "fix/tank-atomic"):
+        for ok_branch in ("main", "dev", "slop", "feat/darwin-domains", "fix/tank-atomic", "dev.runbook", "dev.skill/ora", "dev.skill/kit"):
             self.assertIsNone(versiongate.check_branch(ok_branch), ok_branch)
-        for bad_branch in ("", "HEAD", "lab-v2", "slop-behavioral", "codex/rails-23-pits", "claude/design-1a3", "wip-test"):
+        for bad_branch in ("", "HEAD", "lab-v2", "slop-behavioral", "codex/rails-23-pits", "claude/design-1a3", "wip-test", "dev.other", "dev.skill/", "dev.skill/Ora"):
             self.assertIsNotNone(versiongate.check_branch(bad_branch), bad_branch)
         # Commit messages + suffix & staged-path alignment across all 4 canonical channels
         self.assertEqual(

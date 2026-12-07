@@ -7,7 +7,7 @@ Canonical commit & tag channel suffixes:
   - dev.performance  testing, evals, dementia auto-healing, and gates (`skills/fix/`, `rail/`, `*_test.py`, hooks, `guardrail.toml`)
 
 Modes:
-  --pre-commit         verify active branch follows trunk-based naming (`main`, `dev`, `slop`, or `<type>/<kebab-slug>`)
+  --pre-commit         verify active branch follows trunk-based naming (`main`, `dev`, `slop`, `<type>/<kebab-slug>`, or `dev.<channel>[/<slug>]`)
   --commit-msg <file>  verify Conventional Commit subject + `[dev.<channel>]` suffix + staged file alignment
   --tag <name>         verify tag is monotonic `vMAJOR.MINOR.PATCH` or `dev.<docs|skill|runbook|performance>[.<n>]`
   --audit              verify repository has no rogue branches and no stranded temporary/detached worktrees
@@ -20,7 +20,7 @@ import sys
 TYPES = ("feat", "fix", "refactor", "test", "docs", "chore", "perf", "ci", "revert", "archive")
 CHANNELS = ("dev.docs", "dev.skill", "dev.runbook", "dev.performance")
 LEGACY_TAGS = ("dev.behavioral",)
-BRANCH_RE = re.compile(rf"^(main|dev|slop|(?:{'|'.join(TYPES)})/[a-z0-9][a-z0-9._-]*)$")
+BRANCH_RE = re.compile(rf"^(main|dev|slop|(?:{'|'.join(TYPES)})/[a-z0-9][a-z0-9._-]*|dev\.(?:docs|skill|runbook|performance|vendor)(?:/[a-z0-9][a-z0-9._-]*)?)$")
 SUBJECT_RE = re.compile(rf"^(?P<type>{'|'.join(TYPES)})(?:\([a-z0-9._/-]+\))?:\s+(?P<body>.+)$")
 SUFFIX_RE = re.compile(r"^(?P<summary>.+?)\s+\[(?P<channel>dev\.[a-z0-9._-]+)\]$")
 SLOP_SUBJECT = re.compile(r"\b(wip|fixup!|squash!|todo|temp|tmp)\b|^(misc|update|updates|fix|fixes|stuff|changes)$", re.I)
@@ -81,8 +81,8 @@ def check_branch(branch):
     if not name or name == "HEAD":
         return "detached HEAD commit refused; switch to `main` or a short-lived `<type>/<slug>` branch"
     if not BRANCH_RE.match(name):
-        return (f"branch `{name}` violates trunk-based naming; use `main`, `dev`, `slop`, or "
-                f"`<{'|'.join(TYPES[:6])}>/<kebab-slug>`")
+        return (f"branch `{name}` violates trunk-based naming; use `main`, `dev`, `slop`, `<{'|'.join(TYPES[:6])}>/<kebab-slug>`, "
+                f"or a channel branch `dev.<docs|skill|runbook|performance|vendor>[/<kebab-slug>]`")
     return None
 
 
