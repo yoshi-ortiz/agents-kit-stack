@@ -251,6 +251,43 @@ class RunbookHtmlTests(unittest.TestCase):
         for want in ("showModal()", "addEventListener('cancel'", "returnValue"):
             self.assertIn(want, script)
 
+    def test_undo_and_redo_are_buttons_and_every_user_action_is_one_undo_step(self):
+        text = self.page()
+        for want in ('id="undo"', 'id="redo"'):
+            self.assertIn(want, text)
+        script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
+        for want in ("ws.undo(false)", "ws.undo(true)", "ws.clearUndo()", "ws.getUndoStack()", "ws.getRedoStack()", "const grouped=",
+                     "Blockly.Events.getGroup()", "setGroup(old)", "gather(b,e.group)"):
+            self.assertIn(want, script)
+        self.assertGreaterEqual(script.count("grouped("), 4)  # section edit, group move, delete selection, move tool
+
+    def test_section_content_is_a_hidden_field_so_undo_restores_it_and_the_log_follows_the_field(self):
+        script = re.findall(r"<script>(.*?)</script>", self.page(), re.S)[-1]
+        for want in ("Blockly.Extensions.register('hide_content'", "setVisible(false)", "name:'C'", "extensions:['hide_content']",
+                     "e.name==='C'", "b.getFieldValue('C')"):
+            self.assertIn(want, script)
+        self.assertNotRegex(script, r"\b[a-z]\.data\b")  # a block property would not be undone
+
+    def test_the_nouls_editor_is_key_value_rows_with_validation_and_save_is_the_default_button(self):
+        text = self.page()
+        dialog = re.search(r'<dialog id="edit".*?</dialog>', text, re.S).group(0)
+        for want in ('id="kv"', 'id="kvrows"', 'id="kvadd"', 'id="kvmsg"', 'role="status"'):
+            self.assertIn(want, dialog)
+        self.assertLess(dialog.index('value="save"'), dialog.index('value="cancel"'))  # Enter in a field saves, it never cancels
+        script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
+        for want in ("const parsePairs=", "Each key may appear once.", "Every pair needs a key.", "Add at least one pair.", "save.disabled=!!why", "pairMode"):
+            self.assertIn(want, script)
+        self.assertNotIn("innerHTML=v", script.replace(" ", ""))  # values are set as values, never as markup
+
+    def test_pending_blocks_are_outlined_not_faded_so_their_text_stays_readable(self):
+        text = self.page()
+        self.assertRegex(text, r"\.pending>\.blocklyPath\{[^}]*stroke-dasharray")
+        pending_rule = re.search(r"\.pending>\.blocklyPath\{[^}]*\}", text).group(0)
+        self.assertNotIn("opacity", pending_rule)
+        script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
+        self.assertNotIn("style.opacity", script)
+        self.assertIn("classList.toggle('pending'", script)
+
     def test_the_toolbox_makes_new_methods_with_four_sections_and_hand_offs(self):
         script = re.findall(r"<script>(.*?)</script>", self.page(), re.S)[-1]
         self.assertIn("kind:'flyoutToolbox'", script)
@@ -469,12 +506,28 @@ class FlowLogTests(unittest.TestCase):
         exp, differs, tasks = self.fold(("set", "a--a1::nouls", "nouls", text))
         self.assertEqual(differs, {"a--a1::nouls"})
         self.assertIn("make the nouls of A1 read: Trigger: new trigger Done when: new done", tasks[0])
-        (self.root / "skills/suite/a.md").write_text("# A\n\n## A1\n\nTrigger: new trigger\n\nDone when new done. See [b](b.md#b1).\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
-        # whitespace and the colon after "Done when" are not part of the content, so a plain reading of the same words holds
+        self.assertIn("skills/suite/a.md:3", tasks[0])
+        (self.root / "skills/suite/a.md").write_text("# A\n\n## A1\n\nTrigger: new trigger\n\nDone when new done.\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
+        _, differs, _ = self.fold(("set", "a--a1::nouls", "nouls", text), state=self.rb.load_state(self.root))
+        self.assertEqual(differs, set())  # the colon after Done when, spacing and a final full stop are not content
+
+    def test_pairs_ignore_key_case_spacing_and_a_final_full_stop_but_not_a_changed_word(self):
+        p = self.rb.pairs
+        self.assertEqual(p("Trigger:  a  b.\nDone when: c"), p("trigger: a b\nDONE WHEN:   c."))
+        self.assertNotEqual(p("Trigger: a b"), p("Trigger: a c"))
+        self.assertNotEqual(p("Trigger: a"), p("Trigger: a\nOwner: x"))
+
+    def test_extra_key_value_pairs_are_the_bullets_determdinistic_reads_under_the_method(self):
+        (self.root / "skills/suite/a.md").write_text("# A\n\n## A1\n\nTrigger: t1.\n\nDone when d1.\n\n- Owner: the CEO\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
         state = self.rb.load_state(self.root)
-        self.assertEqual(state["runbooks"][0]["methods"][0]["sections"][0], ["nouls", "Trigger: new trigger\nDone when: new done. See [b](b.md#b1)."])
-        _, differs, _ = self.fold(("set", "a--a1::nouls", "nouls", state["runbooks"][0]["methods"][0]["sections"][0][1]), state=state)
+        nouls = dict(state["runbooks"][0]["methods"][0]["sections"])["nouls"]
+        self.assertEqual(nouls, "Trigger: t1.\nDone when: d1.\nOwner: the CEO")
+        want = "Trigger: t1\nDone when: d1\nOwner: the CEO"
+        _, differs, _ = self.fold(("set", "a--a1::nouls", "nouls", want), state=state)
         self.assertEqual(differs, set())
+        _, differs, tasks = self.fold(("set", "a--a1::nouls", "nouls", want + "\nReviewer: x"), state=state)
+        self.assertEqual(differs, {"a--a1::nouls"})
+        self.assertIn("go in the method as `- Key: value` bullets", tasks[0])
 
     def test_sections_carry_their_full_content_in_the_model(self):
         sections = dict(self.state["runbooks"][0]["methods"][0]["sections"])
@@ -553,7 +606,7 @@ class FlowLogTests(unittest.TestCase):
         for gone in ('id="csv"', "Save CSV", "download"):
             self.assertNotIn(gone, text.replace(re.findall(r"<script>(.*?)</script>", text, re.S)[0], "").split('id="model"')[0])
         script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
-        for want in ("fetch('/log'", "fetch('/expected'", "localStorage", "runbooks-ws:", "place=", "Not saved to the repo", "opacity", "setInterval"):
+        for want in ("fetch('/log'", "fetch('/expected'", "localStorage", "runbooks-ws:", "place=", "Not saved to the repo", "markPending", "setInterval"):
             self.assertIn(want, script)
 
     def build_page(self):
