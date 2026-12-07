@@ -136,7 +136,7 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   In Spanish, write naturally and keep the campus's established domain terms and loanwords, along with exact
   UI labels, commands and identifiers. Use the terminology in the product, handoff and recent campus receipts.
   Example: «El merge quedó en `dev`. El smoke test pasó».
-- The CEO briefs the owner in the owner's language, plain as `pstack:bro` and short as `ponytail`: 2–5
+- The CEO briefs the owner by the `ora` skill, in the owner's language, plain as `pstack:bro` and short as `ponytail`: 2–5
   bullets, one fact each (result, sha, test, blocker), result first, no preamble, no internal role slang, no recap of the
   process; then at most one question. Reports between roles (JSON lines, shas, paths) never reach the owner
   as they are: the CEO turns each into one bullet in the owner's words. Token or cost numbers come only from the

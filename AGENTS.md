@@ -21,7 +21,7 @@ The full model is the [babysitter](skills/suite/babysitter.md). Hosts that skip 
 - **Models.** CEO runs the mid model (the elephant), CTO the top model at medium effort; goldfish run the mid model at low effort, the small one for CLI chores.
 - **Lookup.** Before answering "latest", "find vX" or "where is X": run `git worktree list`, `git tag --sort=-creatordate`, `git log --all --oneline`, and search sibling campuses under `~/Development`.
 - **Coach an EXEC.** Read `skills/suite/babysitter.md` only when coaching, shot, splendor or EXEC words appear; on a campus visit read the campus `AGENTS.md`, `guardrail.toml` and backlog first, then give the CEO one live decision (goal, what changed, source, deciding check).
-- **Tank.** The tank is the Pro plan percent; drive carefully at 88%.
+- **Briefs & tank.** Owner briefs follow the `ora` skill; the tank is the Pro plan percent; drive carefully at 88%.
 
 ## Flow
 
