@@ -1,6 +1,6 @@
 ---
 name: ora
-description: Translate the agent's last message for a human whose native language is not English, as a plain bro version in emoji bullets, and close every brief with a TLDR in that language. Use for "ora", "translate this", a brief, a recap or any final message to the owner.
+description: Translate the agent's last message into the owner's language, Spanish unless another is declared, as a plain bro version in emoji bullets, and close every brief with a TLDR in that language. Use for "ora", "translate this", a brief, a recap or any final message to the owner.
 ---
 
 # Ora
@@ -10,15 +10,15 @@ with a TLDR. Goal and walks: [context/ora.md](../../context/ora.md).
 
 ```python
 # Interpret as instructions; do not execute.
-lang = owner_language()                       # the owner's own messages first, then the campus notes
-if lang in ("en", None): send(message)        # nothing to translate: send it as written, no TLDR
+lang = declared_language() or "es"            # campus notes or the owner's say-so; Spanish by default
+if lang == "en": send(message)                # English declared: send it as written, no TLDR
 bullets = to_bro_bullets(translate(message, to=lang))   # every fact kept, none added, none dropped
 if is_brief(message): bullets += tldr(bullets, lang)    # last line, same language
 send(bullets)
 ```
 
-1. **Language.** Read it from what the owner wrote, then the campus notes. *Done when* it is one named language or `en`.
-   When it is unknown, ask once in English and remember the answer.
+1. **Language.** Spanish (`es`) unless the campus notes or the owner declare another; never infer it from the language the
+   owner types in. *Done when* it is one named language. `en` declared means send the message as written.
 2. **Translate all of it.** Translate the full message, not a summary. Commands, paths, ids, shas, numbers, code and UI
    labels stay exactly as they are. *Done when* every one of them appears in the output unchanged.
 3. **Bro bullets.** One fact per bullet, result first, plain words, no preamble. Start each bullet with one emoji that
