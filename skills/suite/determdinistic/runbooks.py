@@ -87,6 +87,7 @@ def parse(path, rel):
         m["mission"] = body[0].strip() if body else ""
         m["links"] = sorted({(t, u) for l in prose for t, u in LINK.findall(l)})
         m["words"] = sum(len(l.split()) for l in prose)
+        m["prose_text"] = "\n".join(prose).strip()
         m["gates"] = [(b, n) for lang, b, n in fences if lang == "python"]
         m["csvs"] = [(b, n) for lang, b, n in fences if lang == "csv"]
         m["missing"] = [p for p in REQUIRED if not m[p]]
@@ -144,10 +145,8 @@ def build_model(files):
         for m in f["methods"]:
             own = f"{f['slug']}--{m['slug']}"
             links = sorted({t for _, u in m["links"] if (t := target_key(u, known)) and t != own})
-            sections = [["nouls", clip(f"{m['trigger'] or 'not stated'} -> {m['done'] or 'not stated'}")],
-                        ["text", f"{m['words']} words"],
-                        ["recipe", f"{len(m['gates'])} python gate" + ("" if len(m["gates"]) == 1 else "s")],
-                        ["prompt", f"{len(m['csvs'])} csv block" + ("" if len(m["csvs"]) == 1 else "s")]]
+            sections = [["nouls", f"Trigger: {m['trigger']}\nDone when: {m['done']}"], ["text", m["prose_text"]],
+                        ["recipe", "\n\n".join(b for b, _ in m["gates"])], ["prompt", "\n\n".join(b for b, _ in m["csvs"])]]
             methods.append({"key": own, "name": m["name"], "line": m["line"], "bad": ", ".join(m["missing"]), "sections": sections, "links": links,
                             "handoffs": [{"id": f"{own}->{t}", "to": t} for t in links]})
         out.append({"key": f["slug"], "title": f["title"], "file": f["file"], "methods": methods})
@@ -160,9 +159,14 @@ OPS = ("move", "add_node", "del_node", "rename", "add_edge", "del_edge", "set", 
 TIME = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z?$")
 
 
+MAX_VALUE = 8000
+FOUR = ("nouls", "text", "recipe", "prompt")
+
+
 def valid_row(cells):
+    """Five cells: a time, a known op, then short node, field and value; only the value may be long or hold line breaks."""
     return (len(cells) == 5 and bool(TIME.match(cells[0])) and cells[1] in OPS
-            and all(len(c) <= 300 and "\n" not in c and "\r" not in c for c in cells))
+            and all(len(c) <= 300 and "\n" not in c and "\r" not in c for c in cells[:4]) and len(cells[4]) <= MAX_VALUE)
 
 
 def read_log(root):
@@ -194,35 +198,59 @@ def positions(state):
     return pos, slugs
 
 
+def norm(text):
+    return " ".join((text or "").split())
+
+
 def fold(state, rows):
     """(expected model, ids that differ from the runbooks, task lines): the log replayed over the runbooks' state.
     Replaying an implemented row changes nothing, so rows stay in the log as the record and the test."""
     pos, slugs = positions(state)
+    smeth = {ident(m["key"], slugs): m for r in state["runbooks"] for m in r["methods"]}
     exp = copy.deepcopy(state)
     exp["unplaced"] = []
+    iden = lambda m: slug(m["name"]) if m.get("new") else ident(m["key"], slugs)
     flat = lambda: [(r, m) for r in exp["runbooks"] for m in r["methods"]] + [(None, m) for m in exp["unplaced"]]
-    find = lambda node: next(((r, m) for r, m in flat() if m["key"] == node or ident(m["key"], slugs) == ident(node, slugs)), (None, None))
-    owner_of = lambda hid: find(hid.split("->")[0])[1]
-    touched, hand = set(), set()
+    find = lambda node: (next(((r, m) for r, m in flat() if m["key"] == node), None)
+                         or next(((r, m) for r, m in flat() if not m.get("new") and ident(m["key"], slugs) == ident(node, slugs)), (None, None)))
+    touched, edges, secs = set(), set(), set()
     for row in rows:
         op, node, field, value = row["op"], row["node"], row.get("field", ""), row.get("value", "")
-        if "->" in node and op in ("del_node", "set", "add_node"):
-            m = owner_of(node)
-            h = next((h for h in (m["handoffs"] if m else []) if h["id"] == node), None)
-            if h:
-                hand.add(node)
-                if op == "del_node":
+        if op == "add_node" and field == "newmethod":
+            exp["unplaced"].append({"key": node, "name": value or "New method", "line": 0, "bad": "", "new": True, "links": [], "handoffs": [],
+                                    "sections": [[k, ""] for k in FOUR]})
+            touched.add(node)
+            continue
+        if op in ("add_edge", "del_edge"):
+            _, m = find(node)
+            if m is None:
+                continue
+            h = next((h for h in m["handoffs"] if h["to"] == field), None)
+            if op == "del_edge":
+                if h:
                     h["gone"] = True
-                elif op == "add_node":
-                    h.pop("gone", None)
-                elif op == "set" and field == "target":
-                    h["to"] = value
+            elif h:
+                h.pop("gone", None)
+            else:
+                m["handoffs"].append({"id": f"{m['key']}->{field}", "to": field})
+            edges.add((m["key"], field))
+            continue
+        if op == "set" and "::" in node:
+            _, m = find(node.split("::", 1)[0])
+            if m is None:
+                continue
+            for pair in m["sections"]:
+                if pair[0] == node.split("::", 1)[1]:
+                    pair[1] = value
+            secs.add((m["key"], node.split("::", 1)[1]))
             continue
         r, m = find(node)
         if m is None:
             continue
-        touched.add(ident(m["key"], slugs))
-        if op == "add_node":
+        touched.add(m["key"])
+        if op == "rename" and m.get("new"):
+            m["name"] = value
+        elif op == "add_node":
             m.pop("gone", None)
         elif op == "del_node":
             m["gone"] = True
@@ -244,32 +272,40 @@ def fold(state, rows):
     for r in list(exp["runbooks"]) + [None]:
         prev = None
         for m in list(r["methods"] if r else exp["unplaced"]):
-            i = ident(m["key"], slugs)
+            i = iden(m)
             st = pos.get(i)
-            if m.get("gone") and st is None:
-                (r["methods"] if r else exp["unplaced"]).remove(m)
+            gone_home = (r["methods"] if r else exp["unplaced"])
+            if (m.get("gone") and st is None) or (r is None and st is None and not m.get("new")):
+                gone_home.remove(m)
                 continue
-            if r is None and st is None:
-                exp["unplaced"].remove(m)
-                continue
-            if i in touched:
+            if m["key"] in touched:
                 want = None if (r is None or m.get("gone")) else (r["key"], prev)
                 if st is None or want != (st["runbook"], st["prev"]):
                     differs.add(m["key"])
-                    verb = "delete" if m.get("gone") else "take out of its runbook" if r is None else f"put in runbook {r['key']} after {prev or 'the first place'}"
+                    verb = ("delete" if m.get("gone") else f"add a method named {m['name']} to " + (f"runbook {r['key']} after {prev or 'the first place'}" if r else "a runbook")
+                            if m.get("new") else "take out of its runbook" if r is None else f"put in runbook {r['key']} after {prev or 'the first place'}")
                     tasks.append(f"{m['key']}: {verb}; the runbook has it in {st['runbook'] if st else 'nowhere'} after {(st or {}).get('prev') or 'the first place'}"
                                  + (f" ({st['file']}:{st['line']})" if st else ""))
             if r is not None:
                 prev = i
-            for h in m["handoffs"]:
-                if h["id"] not in hand:
+            links = st["links"] if st else set()
+            where = f" in {st['file']}:{st['line']}" if st else ""
+            for h in list(m["handoffs"]):
+                if (m["key"], h["to"]) not in edges:
                     continue
-                links = (st or {"links": set()})["links"]
-                orig = h["id"].split("->", 1)[1]
-                ok = (orig not in links) if h.get("gone") else (h["to"] in links and (h["to"] == orig or orig not in links))
-                if not ok:
+                ok = (h["to"] not in links) if h.get("gone") else (h["to"] in links)
+                if ok and h.get("gone"):
+                    m["handoffs"].remove(h)
+                elif not ok:
                     differs.add(h["id"])
-                    tasks.append(f"{h['id']}: " + ("remove this hand-off" if h.get("gone") else f"hand off to {h['to']}") + f" in {st['file']}:{st['line']}" if st else h["id"])
+                    tasks.append(f"{h['id']}: " + (f"remove the hand-off to {h['to']}" if h.get("gone") else f"hand off to {h['to']}") + where)
+            sm = smeth.get(i)
+            for sec, content in m["sections"]:
+                if (m["key"], sec) in secs:
+                    cur = next((c for k, c in (sm["sections"] if sm else []) if k == sec), None)
+                    if cur is None or norm(cur) != norm(content):
+                        differs.add(f"{m['key']}::{sec}")
+                        tasks.append(f"{m['key']}::{sec}: make the {sec} of {m['name']} read: {clip(norm(content), 80)}{where}")
     return exp, differs, tasks
 
 
@@ -371,6 +407,7 @@ button:hover{background:var(--ink);color:var(--paper)}
 #flowbox.full{padding:1rem;overflow:auto;margin:0}
 #flowbox.full{position:fixed;inset:0;z-index:20}
 #flowbox.full #flow{height:calc(100vh - 6rem)}
+#flowbox.full .stage{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}
 .totals{display:grid;grid-template-columns:repeat(2,1fr);gap:0 1rem;margin:0 0 1rem}
 .totals div{border-top:1px solid var(--ink);padding:.4rem 0 .6rem}.totals b{display:block;font-size:2.4rem;line-height:1;letter-spacing:-.04em}
 .totals span,.src{color:var(--mid);font-size:.8125rem}
@@ -394,100 +431,19 @@ pre{overflow-x:auto;margin:.25rem 0 .75rem;padding:.6rem;background:var(--wash);
 .tabs>input.t1:checked~.p1,.tabs>input.t2:checked~.p2{display:block}
 @media (max-width:60rem){.stage{grid-template-columns:1fr}}
 @media (max-width:48rem){.rb>header,.rb>.secs{grid-column:1/-1}.rb>header{margin-bottom:1rem}.bar{flex-direction:column}}
+#marq{position:absolute;display:none;z-index:5;pointer-events:none;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.multi>.blocklyPath{stroke:var(--acc)!important;stroke-width:3px!important}
+dialog{border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:1rem;width:min(44rem,92vw)}
+dialog:modal{overscroll-behavior:contain}dialog::backdrop{background:rgba(0,0,0,.5);overflow:hidden;overscroll-behavior:contain}
+dialog h1{font-size:1.25rem;line-height:1.2;letter-spacing:-.01em;margin:0 0 .5rem}
+dialog textarea{width:100%;font:.8125rem/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--wash);color:var(--ink);border:1px solid var(--ink);padding:.5rem;margin:.25rem 0}
+dialog .row{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.5rem}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}"""
 
 THEME = {"light": {"bg": "#ffffff", "runbook": "#444444", "method": "#000000", "section": "#595959", "link": "#d6001c", "grid": "#d0d0d0"},
          "dark": {"bg": "#000000", "runbook": "#3a3a3a", "method": "#5c5c5c", "section": "#6e6e6e", "link": "#c4001a", "grid": "#3a3a3a"}}
 
-INIT = """const q=s=>document.querySelector(s);
-const M0=JSON.parse(q('#model').textContent),C=__THEME__;
-const targets=[];M0.runbooks.forEach(r=>r.methods.forEach(m=>targets.push([m.name+' ('+r.title+')',m.key])));
-Blockly.defineBlocksWithJsonArray([
-{type:'runbook',message0:'%1',args0:[{type:'field_label_serializable',name:'T'}],message1:'%1',args1:[{type:'input_statement',name:'M',check:'method'}],style:'runbook_blocks',tooltip:'A runbook and its methods'},
-{type:'method',message0:'%1',args0:[{type:'field_label_serializable',name:'N'}],message1:'%1',args1:[{type:'input_statement',name:'S',check:['section','link']}],previousStatement:'method',nextStatement:'method',style:'method_blocks',tooltip:'A method and its sections'},
-{type:'section',message0:'%1  %2',args0:[{type:'field_label_serializable',name:'K'},{type:'field_label_serializable',name:'V'}],previousStatement:['section','link'],nextStatement:['section','link'],style:'section_blocks'},
-{type:'handoff',message0:'hands off to %1',args0:[{type:'field_dropdown',name:'TO',options:()=>targets.length?targets:[['none','']]}],previousStatement:['section','link'],nextStatement:['section','link'],style:'link_blocks'}]);
-const theme=(n,c)=>Blockly.Theme.defineTheme(n,{base:Blockly.Themes.Classic,
-blockStyles:{runbook_blocks:{colourPrimary:c.runbook},method_blocks:{colourPrimary:c.method},section_blocks:{colourPrimary:c.section},link_blocks:{colourPrimary:c.link}},
-componentStyles:{workspaceBackgroundColour:c.bg,scrollbarColour:c.grid,scrollbarOpacity:.6,insertionMarkerColour:c.link,insertionMarkerOpacity:.4},
-fontStyle:{family:'"Helvetica Neue",Helvetica,Arial,sans-serif',weight:'bold',size:11}});
-const T={light:theme('runbooks-light',C.light),dark:theme('runbooks-dark',C.dark)};
-const isDark=()=>mode==='dark'||(mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
-const modes=['auto','light','dark'];let mode='auto';
-try{const m=localStorage.getItem('runbooks-theme');if(modes.includes(m))mode=m}catch(e){}
-const ws=Blockly.inject(q('#flow'),{renderer:'zelos',theme:isDark()?T.dark:T.light,sounds:false,trashcan:false,
-zoom:{controls:false,wheel:true,pinch:true,startScale:.9,maxScale:2.5,minScale:.2,scaleSpeed:1.15},
-move:{scrollbars:true,drag:true,wheel:true},grid:{spacing:24,length:2,colour:C.light.grid,snap:false}});
-const chain=a=>a.reduceRight((acc,b)=>acc?{...b,next:{block:acc}}:b,null);
-const inp=(n,a)=>a.length?{[n]:{block:chain(a)}}:{};
-const meth=m=>({type:'method',id:m.key,collapsed:true,fields:{N:m.name+(m.bad?'  (missing: '+m.bad+')':'')+(m.gone?'  (delete pending)':'')},
-inputs:inp('S',m.sections.map(([k,v])=>({type:'section',id:m.key+'::'+k,deletable:false,movable:false,fields:{K:k,V:v}})).concat(m.handoffs.map(h=>({type:'handoff',id:h.id,movable:false,fields:{TO:h.to}}))))});
-const build=model=>({blocks:{languageVersion:0,blocks:model.runbooks.map((r,i)=>({type:'runbook',id:r.key,deletable:false,x:20+i*380,y:20,fields:{T:r.title+'  '+r.file},inputs:inp('M',r.methods.map(meth))}))
-.concat((model.unplaced||[]).map((m,i)=>({...meth(m),x:20+i*380,y:640})))}});
-const load=state=>{Blockly.Events.disable();Blockly.serialization.workspaces.load(state,ws);Blockly.Events.enable()};
-const fade=ids=>ws.getAllBlocks(false).forEach(b=>{const on=ids.includes(b.id);b.getSvgRoot().style.opacity=on?'.4':'';b.setTooltip(on?'Not in the runbook yet: change the runbook to match this edit':'')});
-const WS='runbooks-ws:'+M0.sha,LOG='runbooks-log';
-let pending=[],saving=false,online=false,lastTasks=[];
-try{pending=JSON.parse(localStorage.getItem(LOG)||'[]')}catch(e){}
-const keep=()=>{try{localStorage.setItem(LOG,JSON.stringify(pending));localStorage.setItem(WS,JSON.stringify(Blockly.serialization.workspaces.save(ws)))}catch(e){}};
-const csv=a=>a.map(r=>r.map(c=>/[",\\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join(',')).join('\\n');
-const say=t=>{q('#saved').textContent=t};
-const offline=()=>{fade(pending.map(r=>r[2]));say(location.protocol==='http:'?(pending.length?'Not saved to the repo yet: '+pending.length+' edits wait in this browser and are saved as soon as runbooks.py --serve is reachable.':'Waiting for runbooks.py --serve to save edits.'):'Open this page through runbooks.py --serve to save edits to the repo.')};
-async function flush(reload){if(saving||!pending.length)return;saving=true;const rows=pending.slice();
-try{const r=await fetch('/log',{method:'POST',headers:{'content-type':'text/csv'},body:csv(rows)});if(!r.ok)throw 0;const d=await r.json();
-pending=pending.slice(rows.length);keep();online=true;lastTasks=d.tasks||[];if(reload)load(build(d.model));fade(d.differs);say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.')}
-catch(e){online=false;offline()}saving=false;if(pending.length&&online)flush()}
-const row=(op,node,field,value)=>[new Date().toISOString(),op,node,field||'',value||''];
-const place=b=>{const p=b.getParent();
-const rows=[p?(p.type==='runbook'?row('nest',b.id,p.id):row('reorder',b.id,p.id)):row('unnest',b.id,'')];
-for(let n=b.getNextBlock();n;n=n.getNextBlock())rows.push(row('reorder',n.id,n.getPreviousBlock().id));return rows};
-const other=e=>{const E=Blockly.Events,t=(e.oldJson||e.json||{}).type;
-if(e.type===E.BLOCK_DELETE&&(t==='method'||t==='handoff'))return[row('del_node',e.blockId)];
-if(e.type===E.BLOCK_CREATE&&(t==='method'||t==='handoff'))return[row('add_node',e.blockId)];
-if(e.type===E.BLOCK_CHANGE&&e.name==='TO')return[row('set',e.blockId,'target',e.newValue)];
-return[]};
-const emit=r=>{if(r.length){pending.push(...r);keep();online?flush():offline()}};
-let touched=new Set(),tm=0;
-const methodsOf=r=>{const o=[];for(let n=r.getInputTargetBlock('M');n;n=n.getNextBlock())o.push(n);return o};
-const handoffs=m=>{const o=[];for(let n=m.getInputTargetBlock('S');n;n=n.getNextBlock())if(n.type==='handoff')o.push({id:n.id,to:n.getFieldValue('TO')});return o};
-const TOOLS=[
-{name:'list-runbooks',title:'List runbooks and methods',description:'Lists every runbook block with its methods in their current order, each hand-off, and whether the block is faded because the edit is not in the runbook yet.',annotations:{readOnlyHint:true},
-run:()=>ws.getTopBlocks(true).filter(b=>b.type==='runbook').map(r=>({runbook:r.id,title:r.getFieldValue('T'),methods:methodsOf(r).map(m=>({id:m.id,name:m.getFieldValue('N'),handoffs:handoffs(m),notInRunbookYet:m.getSvgRoot().style.opacity==='0.4'}))}))},
-{name:'get-runbook',title:'Read a runbook',description:'Returns the markdown source of one runbook, as compiled into this page.',
-inputSchema:{type:'object',properties:{runbook:{type:'string',description:'A runbook id from list-runbooks, such as babysitter'}},required:['runbook']},annotations:{readOnlyHint:true,untrustedContentHint:true},
-run:({runbook})=>{const p=document.querySelector('#'+CSS.escape(runbook)+' .p1 pre');if(!p)throw new Error('No runbook '+runbook);return p.textContent}},
-{name:'get-pending-edits',title:'List edits the runbooks lack',description:'Lists the flow edits the runbooks do not match yet, as tasks naming the runbook line to change, and says whether edits are being saved.',annotations:{readOnlyHint:true,untrustedContentHint:true},
-run:()=>({saved:online,waitingInBrowser:pending.length,tasks:lastTasks})},
-{name:'move-method',title:'Move a method block',description:'Moves one method block into another runbook, or after another method, exactly as a drag in the flow would. The edit is logged, and the block stays faded until the runbook text matches.',
-inputSchema:{type:'object',properties:{method:{type:'string',description:'Method id from list-runbooks'},runbook:{type:'string',description:'Runbook id to put it in, in first place. Give this or after.'},after:{type:'string',description:'Method id it should follow. Give this or runbook.'}},required:['method']},
-run:({method,runbook,after})=>{const m=ws.getBlockById(method);if(!m||m.type!=='method')throw new Error('No method '+method);
-const t=after?ws.getBlockById(after):ws.getBlockById(runbook);if(!t||t===m||t.type!==(after?'method':'runbook'))throw new Error('Give a runbook id, or the id of another method to follow');
-m.unplug(true);(after?t.nextConnection:t.getInput('M').connection).connect(m.previousConnection);return 'Moved '+method}}];
-(async()=>{let d=null;
-if(location.protocol==='http:'){try{const r=await fetch('/expected');if(r.ok)d=await r.json()}catch(e){}}
-if(d){load(build(d.model));online=true;lastTasks=d.tasks||[];fade(d.differs);say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.');flush(true)}
-else{let s=null;try{s=JSON.parse(localStorage.getItem(WS)||'null')}catch(e){}load(s||build(M0));offline()}
-ws.addChangeListener(e=>{if(e.isUiEvent)return;
-if(e.type===Blockly.Events.BLOCK_MOVE){const b=ws.getBlockById(e.blockId);
-if(b&&b.type==='method'){touched.add(b.id);clearTimeout(tm);tm=setTimeout(()=>{const rows=[...touched].flatMap(id=>{const x=ws.getBlockById(id);return x?place(x):[]});touched.clear();emit(rows)},60)}return}
-emit(other(e))})})();
-webmcp(TOOLS);
-setInterval(()=>{if(pending.length&&!online&&!saving&&location.protocol==='http:')flush(true)},4000);
-const box=q('#flowbox'),fs=q('#fs');
-const expand=on=>{box.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';
-fs.textContent=on?'Close':'Expand';fs.setAttribute('aria-pressed',on);fs.setAttribute('aria-label',on?'Close the expanded flow':'Expand the flow to the full viewport');
-Blockly.svgResize(ws)};
-fs.onclick=()=>expand(!box.classList.contains('full'));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('full'))expand(false)});
-const th=q('#theme');
-const apply=()=>{if(mode==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=mode;
-th.textContent='Theme: '+mode;ws.setTheme(isDark()?T.dark:T.light)};apply();
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply);
-th.onclick=()=>{mode=modes[(modes.indexOf(mode)+1)%3];try{localStorage.setItem('runbooks-theme',mode)}catch(e){}apply()};
-document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const t=q('#'+b.dataset.copy).textContent;
-const done=()=>{b.textContent='Copied'};(navigator.clipboard?navigator.clipboard.writeText(t).then(done,()=>{}):Promise.resolve()).catch(()=>{})});
-document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{const t=document.getElementById(a.getAttribute('href').slice(1));
-if(t){expand(false);const d=t.querySelector('details');if(d)d.open=true}}));""".replace("__THEME__", json.dumps(THEME))
+INIT = (HERE / "runbooks_app.js").read_text().replace("__THEME__", json.dumps(THEME))
 
 
 def section(title, body, open_=False):
@@ -565,6 +521,11 @@ def compile_html(root, globs=None):
             '<span id="saved">Checking for the log.</span></p>'
             f'<div class="stage"><div id="flow" role="img" aria-label="Blocks for {len(files)} runbooks, {methods} methods and {handoffs} hand-offs"></div>{dashboard(files, model)}</div></div>'
             + "".join(render_runbook(f) for f in files)
+            + '<dialog id="edit" aria-labelledby="et"><form method="dialog"><h1 id="et"></h1>'
+            '<label class="src" for="ev">Expected content. The runbook is changed to match it.</label>'
+            '<textarea id="ev" rows="14" spellcheck="false" autofocus></textarea>'
+            '<p class="bad" id="ew" role="status" style="visibility:hidden">You have unsaved text. Press Escape again to discard it.</p>'
+            '<div class="row"><button value="cancel" formnovalidate>Cancel</button><button value="save">Save edit</button></div></form></dialog>'
             + f'<script type="application/json" id="model">{data}</script>{engine}<script>{WEBMCP.read_text()}</script><script>{INIT}</script></div></body></html>\n')
 
 
