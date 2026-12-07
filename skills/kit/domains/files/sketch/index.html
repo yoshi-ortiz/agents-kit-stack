@@ -7,8 +7,27 @@
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:52rem;margin:3rem auto;padding:0 1rem}</style>
 </head>
 <body>
-<!-- A static prototype the owner opens with no build: a mock screen, a diagram, an outline or a storyboard. -->
+<!-- A static prototype the owner opens with no build: a mock screen, a diagram, an outline or a storyboard.
+     An interactive prototype exposes what it can do to agents through WebMCP: add a tool to the webmcp([...]) call below. -->
 <h1>Prototype</h1>
 <p>Replace this page with the sketch of what the brief describes.</p>
+<!-- webmcp:start -->
+<script>
+window.webmcp=window.webmcp||function(tools){
+const mc=document.modelContext||navigator.modelContext;
+if(!mc||typeof mc.registerTool!=='function')return Promise.resolve(false);
+const ac=new AbortController();addEventListener('pagehide',()=>ac.abort());
+const text=r=>({content:[{type:'text',text:typeof r==='string'?r:JSON.stringify(r)}]});
+const ok=t=>/^[A-Za-z0-9_.-]{1,128}$/.test(t.name)&&!!t.description&&typeof t.run==='function';
+return Promise.all(tools.filter(ok).map(t=>mc.registerTool({name:t.name,title:t.title,description:t.description,
+inputSchema:t.inputSchema||{type:'object',properties:{}},annotations:t.annotations||{},
+async execute(input){try{return text(await t.run(input||{}))}catch(e){return{...text('Error: '+(e&&e.message||e)),isError:true}}}},{signal:ac.signal}).then(()=>true,()=>false)))
+.then(r=>r.length>0&&r.every(Boolean))};
+</script>
+<!-- webmcp:end -->
+<script>
+webmcp([{name:'read-page',title:'Read this prototype',description:'Returns the title, the headings and the visible text of this prototype.',annotations:{readOnlyHint:true},
+run:()=>({title:document.title,headings:[...document.querySelectorAll('h1,h2,h3')].map(h=>h.textContent.trim()),text:document.body.innerText.slice(0,4000)})}]);
+</script>
 </body>
 </html>

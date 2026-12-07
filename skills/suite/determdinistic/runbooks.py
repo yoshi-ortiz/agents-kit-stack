@@ -43,6 +43,7 @@ MAX_BYTES = 1_000_000
 HERE = Path(__file__).resolve().parent
 VENDOR = HERE / "vendor" / "blockly"
 ENGINE = ("blockly_compressed.js", "msg_en.js", "blocks_compressed.js")
+WEBMCP = HERE.parents[1] / "kit" / "domains" / "files" / "webmcp.js"  # one helper, inlined by every web artifact
 FENCE = re.compile(r"^```(\w*)\s*$")
 TRIGGER = re.compile(r"^\W*Trigger\W*:?\W*(.*)$", re.I)
 DONE = re.compile(r"^\W*Done when\b\W*(.*)$", re.I)
@@ -426,7 +427,7 @@ const build=model=>({blocks:{languageVersion:0,blocks:model.runbooks.map((r,i)=>
 const load=state=>{Blockly.Events.disable();Blockly.serialization.workspaces.load(state,ws);Blockly.Events.enable()};
 const fade=ids=>ws.getAllBlocks(false).forEach(b=>{const on=ids.includes(b.id);b.getSvgRoot().style.opacity=on?'.4':'';b.setTooltip(on?'Not in the runbook yet: change the runbook to match this edit':'')});
 const WS='runbooks-ws:'+M0.sha,LOG='runbooks-log';
-let pending=[],saving=false,online=false;
+let pending=[],saving=false,online=false,lastTasks=[];
 try{pending=JSON.parse(localStorage.getItem(LOG)||'[]')}catch(e){}
 const keep=()=>{try{localStorage.setItem(LOG,JSON.stringify(pending));localStorage.setItem(WS,JSON.stringify(Blockly.serialization.workspaces.save(ws)))}catch(e){}};
 const csv=a=>a.map(r=>r.map(c=>/[",\\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join(',')).join('\\n');
@@ -434,7 +435,7 @@ const say=t=>{q('#saved').textContent=t};
 const offline=()=>{fade(pending.map(r=>r[2]));say(location.protocol==='http:'?(pending.length?'Not saved to the repo yet: '+pending.length+' edits wait in this browser and are saved as soon as runbooks.py --serve is reachable.':'Waiting for runbooks.py --serve to save edits.'):'Open this page through runbooks.py --serve to save edits to the repo.')};
 async function flush(reload){if(saving||!pending.length)return;saving=true;const rows=pending.slice();
 try{const r=await fetch('/log',{method:'POST',headers:{'content-type':'text/csv'},body:csv(rows)});if(!r.ok)throw 0;const d=await r.json();
-pending=pending.slice(rows.length);keep();online=true;if(reload)load(build(d.model));fade(d.differs);say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.')}
+pending=pending.slice(rows.length);keep();online=true;lastTasks=d.tasks||[];if(reload)load(build(d.model));fade(d.differs);say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.')}
 catch(e){online=false;offline()}saving=false;if(pending.length&&online)flush()}
 const row=(op,node,field,value)=>[new Date().toISOString(),op,node,field||'',value||''];
 const place=b=>{const p=b.getParent();
@@ -447,14 +448,30 @@ if(e.type===E.BLOCK_CHANGE&&e.name==='TO')return[row('set',e.blockId,'target',e.
 return[]};
 const emit=r=>{if(r.length){pending.push(...r);keep();online?flush():offline()}};
 let touched=new Set(),tm=0;
+const methodsOf=r=>{const o=[];for(let n=r.getInputTargetBlock('M');n;n=n.getNextBlock())o.push(n);return o};
+const handoffs=m=>{const o=[];for(let n=m.getInputTargetBlock('S');n;n=n.getNextBlock())if(n.type==='handoff')o.push({id:n.id,to:n.getFieldValue('TO')});return o};
+const TOOLS=[
+{name:'list-runbooks',title:'List runbooks and methods',description:'Lists every runbook block with its methods in their current order, each hand-off, and whether the block is faded because the edit is not in the runbook yet.',annotations:{readOnlyHint:true},
+run:()=>ws.getTopBlocks(true).filter(b=>b.type==='runbook').map(r=>({runbook:r.id,title:r.getFieldValue('T'),methods:methodsOf(r).map(m=>({id:m.id,name:m.getFieldValue('N'),handoffs:handoffs(m),notInRunbookYet:m.getSvgRoot().style.opacity==='0.4'}))}))},
+{name:'get-runbook',title:'Read a runbook',description:'Returns the markdown source of one runbook, as compiled into this page.',
+inputSchema:{type:'object',properties:{runbook:{type:'string',description:'A runbook id from list-runbooks, such as babysitter'}},required:['runbook']},annotations:{readOnlyHint:true,untrustedContentHint:true},
+run:({runbook})=>{const p=document.querySelector('#'+CSS.escape(runbook)+' .p1 pre');if(!p)throw new Error('No runbook '+runbook);return p.textContent}},
+{name:'get-pending-edits',title:'List edits the runbooks lack',description:'Lists the flow edits the runbooks do not match yet, as tasks naming the runbook line to change, and says whether edits are being saved.',annotations:{readOnlyHint:true,untrustedContentHint:true},
+run:()=>({saved:online,waitingInBrowser:pending.length,tasks:lastTasks})},
+{name:'move-method',title:'Move a method block',description:'Moves one method block into another runbook, or after another method, exactly as a drag in the flow would. The edit is logged, and the block stays faded until the runbook text matches.',
+inputSchema:{type:'object',properties:{method:{type:'string',description:'Method id from list-runbooks'},runbook:{type:'string',description:'Runbook id to put it in, in first place. Give this or after.'},after:{type:'string',description:'Method id it should follow. Give this or runbook.'}},required:['method']},
+run:({method,runbook,after})=>{const m=ws.getBlockById(method);if(!m||m.type!=='method')throw new Error('No method '+method);
+const t=after?ws.getBlockById(after):ws.getBlockById(runbook);if(!t||t===m||t.type!==(after?'method':'runbook'))throw new Error('Give a runbook id, or the id of another method to follow');
+m.unplug(true);(after?t.nextConnection:t.getInput('M').connection).connect(m.previousConnection);return 'Moved '+method}}];
 (async()=>{let d=null;
 if(location.protocol==='http:'){try{const r=await fetch('/expected');if(r.ok)d=await r.json()}catch(e){}}
-if(d){load(build(d.model));online=true;fade(d.differs);say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.');flush(true)}
+if(d){load(build(d.model));online=true;lastTasks=d.tasks||[];fade(d.differs);say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.');flush(true)}
 else{let s=null;try{s=JSON.parse(localStorage.getItem(WS)||'null')}catch(e){}load(s||build(M0));offline()}
 ws.addChangeListener(e=>{if(e.isUiEvent)return;
 if(e.type===Blockly.Events.BLOCK_MOVE){const b=ws.getBlockById(e.blockId);
 if(b&&b.type==='method'){touched.add(b.id);clearTimeout(tm);tm=setTimeout(()=>{const rows=[...touched].flatMap(id=>{const x=ws.getBlockById(id);return x?place(x):[]});touched.clear();emit(rows)},60)}return}
 emit(other(e))})})();
+webmcp(TOOLS);
 setInterval(()=>{if(pending.length&&!online&&!saving&&location.protocol==='http:')flush(true)},4000);
 const box=q('#flowbox'),fs=q('#fs');
 const expand=on=>{box.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';
@@ -548,7 +565,7 @@ def compile_html(root, globs=None):
             '<span id="saved">Checking for the log.</span></p>'
             f'<div class="stage"><div id="flow" role="img" aria-label="Blocks for {len(files)} runbooks, {methods} methods and {handoffs} hand-offs"></div>{dashboard(files, model)}</div></div>'
             + "".join(render_runbook(f) for f in files)
-            + f'<script type="application/json" id="model">{data}</script>{engine}<script>{INIT}</script></div></body></html>\n')
+            + f'<script type="application/json" id="model">{data}</script>{engine}<script>{WEBMCP.read_text()}</script><script>{INIT}</script></div></body></html>\n')
 
 
 class Balance(HTMLParser):
