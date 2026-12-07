@@ -18,13 +18,18 @@ one-use token `allow_start` checks. `--ordered` is the owner's own order: it ski
 definition and never counts as the stall. `--lab ID` names a LAB for the `upstream` check.
 `--handoff NEW_CEO_ID` prints the one message each stranded session gets, to report to the new CEO by id.
 `--verify` reads the campus's own git and prints `kept`, `waiting` or `reverted` for its last jump: a commit on base within an
-hour of it. `--agent NAME --transcript FILE` then prints the watch (watch.py): dementia, pushback, sabotage, frustration and
+hour of it for legacy idle starts, or a newly live ticket for busy-chain starts.
+`--ticket ID --self CTO --record` uses the campus flat budget; pass the complete session listing, including the caller.
+`--pending-delivery` waits. `--confirm NEW_CEO_ID` with the same ticket and caller reconciles a reserved start.
+`--agent NAME --transcript FILE` then prints the watch (watch.py): dementia, pushback, sabotage, frustration and
 patronizing findings with the quoted line, after the verdict and never changing it.
 """
+import fcntl
 import json
 import os
 import sys
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -42,6 +47,10 @@ TANK = Path(os.environ.get("TANK_FILE", Path.home() / ".claude/tank.json"))
 PROMPT = "shot ROADMAP.md"
 
 
+def shot_prompt(rail):
+    return "shot " + (rail.get("roadmap") or "ROADMAP.md")
+
+
 def when(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
@@ -50,10 +59,31 @@ def working(session):
     return bool(session.get("isRunning")) or session.get("state") in ("working", "running")
 
 
+@contextmanager
+def locked_log(path):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_name(path.name + ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield path
+
+
+def campus_lock(cwd):
+    return locked_log(Path(cwd) / ".bigbang/jump-dispatch")
+
+
+def pending_jump(rows, cwd):
+    """Latest unresolved busy-chain decision for a campus."""
+    row = next((r for r in reversed(rows) if r.get("cwd") == cwd and r.get("phase")), {})
+    return row if row.get("phase") in ("observed", "quiesce", "reserved") else None
+
+
 def decide(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=False, caller=None):
     """(verdict, why) with verdict none, wait or jump. `tank` is the tank.json dict or None, `jumps` the log rows.
     `ordered` is the owner's own order to jump: it skips the idle minutes and the owner-ask wait, never the hour or
     the unread plan. The careful tank never blocks a jump: a replacement CEO for a stalled chain starts no extra work."""
+    if pending_jump(jumps, str(Path(cwd).resolve())):
+        return "wait", "busy-chain recovery is already in progress"
     chain = [s for s in sessions if s.get("cwd") == cwd and not s.get("isArchived") and s.get("live", True)
              and s.get("sessionId") != caller]  # the CTO that runs the jump is working by definition: it is not the stall
     if not chain:
@@ -70,7 +100,8 @@ def decide(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=Fal
         return "wait", "a session asks the owner: answer it first"
     if not tank or now.timestamp() - tank.get("ts", 0) > FRESH:
         return "wait", "no plan reading from the last hour: call get_usage once, then decide again"
-    if any(j.get("cwd") == cwd and now.timestamp() - j.get("ts", 0) < HOUR for j in jumps):
+    if any(j.get("cwd") == cwd and j.get("phase") not in ("observed", "quiesce", "cancelled")
+           and now.timestamp() - j.get("ts", 0) < HOUR for j in jumps):
         return "wait", "this campus jumped within the hour: judge that CEO's first turns first"
     careful = max(tank.get("five", 0), tank.get("week", 0)) >= tankgate.careful()
     note = (f" · careful: tank at {max(tank.get('five', 0), tank.get('week', 0))}%, so this one replacement CEO only: "
@@ -111,16 +142,26 @@ def allow_start(payload, log=None, now=None):
     `jump.py --record` logged in the last ten minutes, and that row is unused. The tank gate asks this past the careful
     line, so the one session a quantum jump starts is never the one the tank refuses; anything else stays refused."""
     call = payload.get("tool_input") or {}
-    if not str(payload.get("tool_name", "")).endswith("start_session") or str(call.get("prompt", "")).strip() != PROMPT:
+    if not str(payload.get("tool_name", "")).endswith("start_session"):
         return False
-    log, now = Path(log or LOG), now or time.time()
-    rows = read_jsonl(log)
-    for i in range(len(rows) - 1, -1, -1):
-        row = rows[i]
-        if row.get("cwd") == call.get("cwd") and not row.get("used") and 0 <= now - row.get("ts", 0) <= TOKEN:
-            rows[i] = {**row, "used": True}
-            log.write_text("".join(json.dumps(r) + "\n" for r in rows))
-            return True
+    now = now or time.time()
+    with locked_log(log or LOG) as log:
+        rows = read_jsonl(log)
+        cwd = call.get("cwd")
+        pending = pending_jump(rows, str(Path(cwd).resolve())) if cwd else None
+        if pending:
+            if pending.get("phase") != "reserved" or pending["caller"] != payload.get("session_id"):
+                return False
+            candidates = [rows.index(pending)]
+        else:
+            candidates = [i for i in reversed(range(len(rows))) if not rows[i].get("phase")]
+        for i in candidates:
+            row = rows[i]
+            if (row.get("cwd") == cwd and str(call.get("prompt", "")).strip() == row.get("prompt", PROMPT)
+                    and not row.get("used") and 0 <= now - row.get("ts", 0) <= TOKEN):
+                rows[i] = {**row, "used": True}
+                tankgate.atomic_write(log, "".join(json.dumps(r) + "\n" for r in rows))
+                return True
     return False
 
 
@@ -235,11 +276,22 @@ def handoff(sessions, cwd, new_id):
     return [(i, live[i].get("name") or i, text) for i in found]
 
 
-def read_jsonl(path):
+def read_jsonl(path, strict=False):
     try:
-        return [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip()]
-    except (OSError, ValueError):
+        rows = [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip()]
+        if any(not isinstance(row, dict) for row in rows):
+            raise ValueError("jump log rows must be JSON objects")
+        return rows
+    except FileNotFoundError:
         return []
+    except (OSError, ValueError):
+        if strict:
+            raise
+        return []
+
+
+def dispatch_hold(cwd):
+    return pending_jump(read_jsonl(LOG, strict=True), str(Path(cwd).resolve()))
 
 
 def report(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=False, lab_id=None, record=None, caller=None):
@@ -261,8 +313,8 @@ def report(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=Fal
 
 
 def main(argv, stdin=sys.stdin, out=print):
-    opts = {"--agent": "", "--transcript": "", "--history": os.environ.get("WATCH_HISTORY", ""), "--lab": "", "--self": "", "--tree": "", "--handoff": "", "--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
-    flags = {"--record": False, "--ordered": False, "--verify": False}
+    opts = {"--agent": "", "--transcript": "", "--history": os.environ.get("WATCH_HISTORY", ""), "--lab": "", "--self": "", "--tree": "", "--handoff": "", "--ticket": "", "--confirm": "", "--idle": str(IDLE), "--tank": str(TANK), "--log": str(LOG)}
+    flags = {"--record": False, "--ordered": False, "--verify": False, "--pending-delivery": False}
     i = 0
     while i < len(argv):
         if argv[i] in flags:
@@ -271,8 +323,12 @@ def main(argv, stdin=sys.stdin, out=print):
             opts[argv[i]] = argv[i + 1] if i + 1 < len(argv) else ""
             i += 1
         i += 1
-    if "--cwd" not in opts or ("--open" not in opts and not flags["--verify"] and not opts["--handoff"]):
+    if "--cwd" not in opts or not ("--open" in opts or flags["--verify"] or opts["--handoff"] or opts["--ticket"]):
         out("usage: jump.py --cwd CAMPUS --open N [--idle MIN] [--now ISO] [--tank FILE] [--log FILE] [--tree FILE] [--self CALLER_SESSION_ID] [--lab LAB_SESSION_ID] [--agent NAME --transcript FILE] [--ordered] [--record] < list_sessions.json\n       jump.py --cwd CAMPUS --verify [--now ISO] [--log FILE]\n       jump.py --cwd CAMPUS --handoff NEW_CEO_ID < list_sessions.json")
+        out("       jump.py --cwd CAMPUS --ticket ID --self CTO_ID --record [--pending-delivery | --confirm NEW_CEO_ID] < list_sessions.json")
+        return 2
+    if opts["--confirm"] and not opts["--ticket"]:
+        out("unproven: --confirm requires --ticket and --self")
         return 2
     now = when(opts["--now"]) if opts.get("--now") else datetime.now(timezone.utc)
     if opts["--handoff"]:
@@ -284,7 +340,22 @@ def main(argv, stdin=sys.stdin, out=print):
             out("handoff: nothing stranded under a replaced CEO")
         return 0
     if flags["--verify"]:
-        jumps = read_jsonl(opts["--log"])
+        try:
+            jumps = read_jsonl(opts["--log"], strict=True)
+        except (OSError, ValueError) as error:
+            out(f"unproven: {error}")
+            return 2
+        cwd = str(Path(opts["--cwd"]).resolve())
+        latest = next((j for j in reversed(jumps) if j.get("cwd") == cwd and j.get("phase") != "cancelled"), {})
+        if latest.get("phase"):
+            import jump_progress
+            try:
+                verdict, why = jump_progress.verify(latest, now)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                verdict, why = "unproven", str(error)
+            out(f"{verdict}: {why}")
+            return 1 if verdict == "reverted" else 2 if verdict == "unproven" else 0
+        jumps = [j for j in jumps if not j.get("phase")]
         mine = [j["ts"] for j in jumps if j.get("cwd") == opts["--cwd"]]
         commits = base_commits(opts["--cwd"], max(mine)) if mine else []
         verdict, why = verify(opts["--cwd"], jumps, now, commits) if commits is not None else ("waiting", "git cannot read the campus base")
@@ -296,10 +367,34 @@ def main(argv, stdin=sys.stdin, out=print):
     except (OSError, ValueError):
         pass
     raw = stdin.read()
-    sessions = json.loads(raw) if raw.strip() else []
-    lines, verdict = report(sessions, opts["--cwd"], int(opts["--open"]), tank, now, read_jsonl(opts["--log"]),
-                            int(opts["--idle"]), flags["--ordered"], opts["--lab"] or None,
-                            opts["--log"] if flags["--record"] else None, opts["--self"] or None)
+    try:
+        sessions = json.loads(raw) if raw.strip() else []
+        if not isinstance(sessions, list) or any(not isinstance(s, dict) for s in sessions):
+            raise ValueError("expected a list of host sessions")
+    except ValueError as error:
+        out(f"unproven: {error}")
+        return 2
+    if opts["--ticket"]:
+        import jump_progress
+        try:
+            verdict, why = jump_progress.event(opts["--cwd"], opts["--ticket"], opts["--self"], sessions, tank, now,
+                                               opts["--log"], flags["--record"], opts["--confirm"], flags["--pending-delivery"])
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            verdict, why = "unproven", str(error)
+        out(f"{verdict}: {why}")
+        return 1 if verdict == "jump" else 2 if verdict == "unproven" else 0
+    def legacy(record=None):
+        return report(sessions, opts["--cwd"], int(opts["--open"]), tank, now, read_jsonl(opts["--log"], strict=True),
+                      int(opts["--idle"]), flags["--ordered"], opts["--lab"] or None, record, opts["--self"] or None)
+    try:
+        if flags["--record"]:
+            with locked_log(opts["--log"]) as path:
+                lines, verdict = legacy(path)
+        else:
+            lines, verdict = legacy()
+    except (OSError, ValueError) as error:
+        out(f"unproven: {error}")
+        return 2
     for line in lines:
         out(line)
     if opts["--tree"]:

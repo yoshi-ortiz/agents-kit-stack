@@ -5,11 +5,12 @@ Canonical commit & tag channel suffixes:
   - dev.skill        skill definitions (`SKILL.md`, `PACK.md`), domain manifests, and skill code (`skills/{kit,sketch,build,ship,check}/`)
   - dev.runbook      shared runbooks and harness memory rules (`skills/suite/*.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/rules/`)
   - dev.performance  testing, evals, dementia auto-healing, and gates (`skills/fix/`, `rail/`, `*_test.py`, hooks, `guardrail.toml`)
+  - dev.vendor       vendor model versions, distribution, harness specifications, and their rails
 
 Modes:
   --pre-commit         verify active branch follows trunk-based naming (`main`, `dev`, `slop`, `<type>/<kebab-slug>`, or `dev.<channel>[/<slug>]`)
   --commit-msg <file>  verify Conventional Commit subject + `[dev.<channel>]` suffix + staged file alignment
-  --tag <name>         verify tag is monotonic `vMAJOR.MINOR.PATCH` or `dev.<docs|skill|runbook|performance>[.<n>]`
+  --tag <name>         verify tag is monotonic `vMAJOR.MINOR.PATCH` or a canonical channel tag
   --audit              verify repository has no rogue branches and no stranded temporary/detached worktrees
 """
 from pathlib import Path
@@ -18,14 +19,14 @@ import subprocess
 import sys
 
 TYPES = ("feat", "fix", "refactor", "test", "docs", "chore", "perf", "ci", "revert", "archive")
-CHANNELS = ("dev.docs", "dev.skill", "dev.runbook", "dev.performance")
+CHANNELS = ("dev.docs", "dev.skill", "dev.runbook", "dev.performance", "dev.vendor")
 LEGACY_TAGS = ("dev.behavioral",)
 BRANCH_RE = re.compile(rf"^(main|dev|slop|(?:{'|'.join(TYPES)})/[a-z0-9][a-z0-9._-]*|dev\.(?:docs|skill|runbook|performance|vendor)(?:/[a-z0-9][a-z0-9._-]*)?)$")
 SUBJECT_RE = re.compile(rf"^(?P<type>{'|'.join(TYPES)})(?:\([a-z0-9._/-]+\))?:\s+(?P<body>.+)$")
 SUFFIX_RE = re.compile(r"^(?P<summary>.+?)\s+\[(?P<channel>dev\.[a-z0-9._-]+)\]$")
 SLOP_SUBJECT = re.compile(r"\b(wip|fixup!|squash!|todo|temp|tmp)\b|^(misc|update|updates|fix|fixes|stuff|changes)$", re.I)
 SEMVER_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
-CHANNEL_TAG_RE = re.compile(r"^(dev\.(?:docs|skill|runbook|performance))(?:\.(\d+))?$")
+CHANNEL_TAG_RE = re.compile(r"^(dev\.(?:docs|skill|runbook|performance|vendor))(?:\.(\d+))?$")
 
 
 def git_out(root, *args):
@@ -37,9 +38,15 @@ def classify_path(relpath):
     """Return the set of allowed `dev.<channel>` suffixes for a repository-relative path."""
     p = relpath.strip().lstrip("./")
     name = Path(p).name
+    # Dedicated vendor sources must use the vendor channel; shared implementations can
+    # also carry their original channel for changes unrelated to vendor distribution.
+    if p.startswith(("vendors/", "skills/kit/specs/vendors/", "docs/openai/", "docs/anthropic/", "docs/google/")) or p == "skills/kit/bigbang/vendors.toml":
+        return {"dev.vendor"}
+    if p in ("skills/kit/bigbang/shots.py", "skills/kit/bigbang/tokens.py"):
+        return {"dev.skill", "dev.vendor"}
     # Companion artifacts allowed alongside adjacent commits so pre-commit hooks never deadlock:
     if p.startswith("rail/evals/cooking/"):
-        return {"dev.performance", "dev.runbook", "dev.skill"}
+        return {"dev.performance", "dev.runbook", "dev.skill", "dev.vendor"}
     if p == "context/contracts.md":
         return {"dev.docs", "dev.performance", "dev.vendor"}
     if p in ("CHANGELOG.md", "rail/runbooks.html"):  # the compiled runbook page rides with the runbook edit that rebuilt it
@@ -51,7 +58,7 @@ def classify_path(relpath):
         or p.startswith(("skills/fix/", "rail/", ".bigbang/hooks/", ".githooks/"))
         or p in (".agents/hooks.json", "guardrail.toml", "determdinistic.py")
     ):
-        return {"dev.performance"}
+        return {"dev.performance", "dev.vendor"}
     # 2. dev.runbook: shared behavioral runbooks and harness memory/rule files
     if (
         (p.startswith("skills/suite/") and p.count("/") == 2 and p.endswith(".md"))

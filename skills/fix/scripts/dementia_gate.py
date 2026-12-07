@@ -171,6 +171,38 @@ def evaluate(root, agent, sessions=(), campus_cwd=None, open_tickets=0, last_rep
     return GateResult(not issues, tuple(issues), cure, harness.warnings)
 
 
+def guardrail_coverage(root):
+    """REF-21: every `skills/fix/scripts/*_test.py` sits in `test`, `[burndown] select`, and `REF-10`,
+    and every gate script under `skills/fix/scripts/` is imported or tested by a `*_test.py`."""
+    import tomllib
+    root = Path(root)
+    rail = tomllib.loads((root / "guardrail.toml").read_text())
+    cmds = {
+        "test": str(rail.get("test") or ""),
+        "[burndown] select": str((rail.get("burndown") or {}).get("select") or ""),
+        "REF-10": str((rail.get("evidence") or {}).get("REF-10") or ""),
+    }
+    scripts_dir = root / "skills/fix/scripts"
+    test_files = sorted(scripts_dir.glob("*_test.py"))
+    issues = []
+    for tf in test_files:
+        rel = tf.relative_to(root).as_posix()
+        for label, cmd in cmds.items():
+            if rel not in cmd:
+                issues.append(f"guardrail.toml `{label}` is missing `{rel}`")
+    test_corpus = "\n".join(tf.read_text() for tf in test_files)
+    for py in sorted(scripts_dir.glob("*.py")):
+        if py.name.endswith(("_test.py", "_replay.py")):
+            continue
+        stem = py.stem
+        if not (scripts_dir / f"{stem}_test.py").is_file() and not re.search(
+            rf'\bimport\s+{re.escape(stem)}\b|\bfrom\s+{re.escape(stem)}\s+import\b|spec_from_file_location\(\s*["\']{re.escape(stem)}["\']',
+            test_corpus,
+        ):
+            issues.append(f"gate script `{py.name}` has no test file or test import in skills/fix/scripts/*_test.py")
+    return GateResult(not issues, tuple(issues))
+
+
 def main(argv, out=print):
     root, agent = ".", "claude-code"
     i = 0

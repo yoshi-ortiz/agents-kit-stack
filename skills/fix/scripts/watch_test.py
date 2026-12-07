@@ -403,6 +403,133 @@ class VerifyTests(unittest.TestCase):
             self.assertTrue(out[0].startswith("none:"))
 
 
+class BusyJumpTests(unittest.TestCase):
+    def test_flat_codex_shot_quiesces_once_and_needs_its_served_receipt(self):
+        import subprocess
+        from concurrent.futures import ThreadPoolExecutor
+        from unittest.mock import patch
+
+        import jump_progress as recovery
+        import quantum_hook
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            log = root / ".bigbang/jumps.jsonl"
+            git = lambda *args: subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+            git("init", "-qb", "dev")
+            git("config", "user.name", "eval")
+            git("config", "user.email", "eval@example.invalid")
+            (root / "guardrail.toml").write_text('base="dev"\n[budget]\nflat_stop=20000000\n'
+                '[burndown]\nselect="python3 -B -m unittest -q"\n[receipts]\nserved="campus.invalid"\n')
+            (root / "ROADMAP.md").write_text("## Epic: PC-0 · Campus · benchmark: live\n"
+                "- PC-4 · entry: tests · visible: green\n- PC-5 · entry: tests · visible: green\n")
+            (root / ".gitignore").write_text(".bigbang/\n")
+            (root / "test_pc.py").write_text("import unittest\nclass PC(unittest.TestCase):\n"
+                "    def test_pc_4_delivery(self): pass\n    def test_pc_5_delivery(self): pass\n")
+            git("add", ".")
+            git("commit", "-qm", "seed")
+            (root / ".bigbang").mkdir()
+            from types import SimpleNamespace
+            recovery.sys.path.insert(0, str(Path(recovery.__file__).resolve().parents[2] / "kit/bigbang"))
+            import burndown as bd
+            ctx = SimpleNamespace(root=root, rail=recovery.tomllib.loads((root / "guardrail.toml").read_text()))
+
+            def measure(timestamp):
+                sha = git("rev-parse", "dev")
+                states, _ = bd.compute(ctx, bd.read_roadmap(ctx), sha)
+                bd.append_jsonl(root / bd.CACHE, dict(sha=sha, ts=timestamp, roadmap=bd.roadmap_hash(ctx), states=states))
+
+            measure("2026-12-03T00:00:00Z")
+            now = jump.when("2026-12-03T01:00:00Z")
+            codex_home = root / ".bigbang/codex"
+            rollout = codex_home / "sessions/rollout-flat.jsonl"
+            rollout.parent.mkdir(parents=True)
+            rows = [dict(type="session_meta", payload=dict(cwd=str(root), id="ceo")),
+                    codex("user", "shot ROADMAP.md"),
+                    dict(type="token_usage_record", timestamp="2026-12-03T00:50:00Z", payload=dict(
+                        thread_id="ceo", response_id="flat", usage=dict(input_tokens=58_900_000, output_tokens=1)))]
+            rollout.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            ceo = dict(sessionId="ceo", title="CEO", cwd=str(root), state="working")
+            cto = dict(sessionId="cto", title="CTO", cwd=str(root), nestedUnder="ceo", state="working")
+            worker = dict(sessionId="swe", title="goldfish", cwd=str(root.parent / "separate-wt"),
+                          nestedUnder="cto", state="working")
+            sessions = [ceo, cto, worker]
+            tank = dict(ts=now.timestamp(), five=12, week=90)
+
+            def event(**kw):
+                result = []
+                args = ["--cwd", str(root), "--ticket", "PC-4", "--self", "cto", "--record", "--log", str(log),
+                        "--now", now.isoformat(), "--tank", str(root / ".bigbang/tank.json")]
+                if kw.get("delivery"):
+                    args.append("--pending-delivery")
+                if child := kw.get("confirmation"):
+                    args += ["--confirm", child]
+                jump.main(args, stdin=io.StringIO(json.dumps(kw.get("sessions", sessions))), out=result.append)
+                return result[0].split(":", 1)[0]
+
+            (root / ".bigbang/tank.json").write_text(json.dumps(tank))
+            stop = dict(cwd=str(root), session_id="ceo", transcript_path=str(rollout), hook_event_name="Stop")
+            action = {**stop, "hook_event_name": "PreToolUse", "tool_name": "Bash"}
+            with patch.object(recovery.spend, "CODEX", codex_home), patch.object(jump, "LOG", log):
+                productive = rollout.read_text().replace("58900000", "15000000")
+                original = rollout.read_text()
+                self.assertNotEqual(productive, original)
+                rollout.write_text(productive)
+                self.assertEqual(quantum_hook.handle(root, stop, now, log), {})
+                self.assertEqual(event(), "none")
+                rollout.write_text(original)
+                question = root / ".bigbang/question.jsonl"
+                question.write_text(json.dumps(codex("user", "where is the roadmap?")))
+                self.assertEqual(quantum_hook.handle(root, {**stop, "transcript_path": str(question)}, now, log), {})
+                self.assertEqual(event(delivery=True), "wait")
+                self.assertFalse(log.exists())
+                self.assertIn("Quantum hold", quantum_hook.handle(root, stop, now, log)["systemMessage"])
+                self.assertEqual(quantum_hook.handle(root, stop, now, log), {})
+                self.assertEqual(quantum_hook.handle(root, action, now, log)["hookSpecificOutput"]["permissionDecision"], "deny")
+                self.assertEqual(quantum_hook.handle(root, {**action, "session_id": "cto"}, now, log), {})
+                self.assertEqual(event(), "quiesce")
+                self.assertIsNotNone(jump.dispatch_hold(root))
+                import loop
+                output = []
+                with patch.object(bd, "budget", return_value=[]):
+                    self.assertEqual(loop.ledger_main(root, ["start", "cto", "extra", "other", "PC-5"],
+                                                      out=output.append), 1)
+                self.assertIn("quantum recovery for PC-4 is quiesce", output[-1])
+                ceo["state"] = "idle"
+                self.assertEqual(event(), "quiesce")  # working child is in a different worktree
+                self.assertEqual(event(sessions=[ceo, cto]), "quiesce")  # partial listing
+                worker["state"] = "idle"
+                bd.append_jsonl(root / loop.LEDGER, dict(op="start", role="swe", name="old-worker", id="swe"))
+                self.assertEqual(event(), "quiesce")  # host idle does not release ownership
+                self.assertEqual(loop.ledger_main(root, ["park", "old-worker"], out=lambda _: None), 0)
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    self.assertEqual(sorted(pool.map(lambda _: event(), range(2))), ["jump", "wait"])
+                start = {"tool_name": "start_session", "session_id": "cto", "tool_input": {
+                    "cwd": str(root), "prompt": jump.PROMPT}}
+                self.assertFalse(jump.allow_start({**start, "session_id": "stranger"}, log, now.timestamp()))
+                self.assertTrue(jump.allow_start(start, log, now.timestamp()))
+                self.assertFalse(jump.allow_start(start, log, now.timestamp()))
+                child = dict(sessionId="new", title="CEO", cwd=str(root), state="working")
+                sessions.append(child)
+                self.assertEqual(event(confirmation="new"), "unproven")
+                child["nestedUnder"] = "cto"
+                self.assertEqual(event(confirmation="new"), "started")
+                self.assertIsNone(jump.dispatch_hold(root))
+                self.assertEqual(quantum_hook.handle(root, action, now, log)["hookSpecificOutput"]["permissionDecision"], "deny")
+                self.assertEqual(quantum_hook.handle(root, {**action, "session_id": "new"}, now, log), {})
+
+            attempt = jump.read_jsonl(log)[-1]
+            for n, (ticket, host, expected) in enumerate((("PC-5", "campus.invalid", "waiting"),
+                    ("PC-4", "fixture.invalid", "waiting"), ("PC-4", "campus.invalid", "kept")), 1):
+                receipt = root / "receipts" / ticket / "journey.md"
+                receipt.parent.mkdir(parents=True, exist_ok=True)
+                receipt.write_text(host)
+                git("add", ".")
+                git("commit", "-qm", f"{ticket}: test receipt")
+                measure(f"2026-12-03T01:0{n}:00Z")
+                self.assertEqual(recovery.verify(attempt, jump.when("2026-12-03T01:30:00Z"))[0], expected)
+
+
 class ReplayTests(unittest.TestCase):
     def manifest(self, d, rows, positives, negatives):
         Path(d, "t.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
@@ -591,6 +718,14 @@ class PushbackHealingTests(unittest.TestCase):
             self.assertEqual(len(res.warnings), 1)
             self.assertIn("settings.local.json", res.warnings[0])
 
+    def test_runbook_html_rides_with_the_runbook_edit_that_rebuilt_it(self):
+        import versiongate
+        self.assertEqual(
+            versiongate.check_commit_msg("refactor(suite): tighten the babysitter dementia gate [dev.runbook]\n",
+                                         ["skills/suite/babysitter.md", "rail/runbooks.html"]), [])
+        self.assertTrue(versiongate.check_commit_msg("refactor(suite): tighten the babysitter dementia gate [dev.runbook]\n",
+                                                     ["skills/suite/babysitter.md", "skills/fix/scripts/pits.py"]))
+
     def test_REF_37_versiongate_blocks_agentic_versioning_slop(self):
         import versiongate
         # Branch naming: main, dev, slop, and <type>/<slug> pass; rogue agent and slop-* branches fail
@@ -635,21 +770,121 @@ class PushbackHealingTests(unittest.TestCase):
             ["SPEC.md", "skills/fix/scripts/versiongate.py"],
         )
         self.assertTrue(any("mismatch `[dev.docs]`" in p for p in mismatch), mismatch)
+        # Vendor sources, shared distribution code, tests and rail evidence can ship together.
+        vendor_files = ["vendors/openai.md", "skills/kit/specs/vendors/google.md",
+                        "skills/kit/bigbang/vendors.toml", "skills/kit/bigbang/shots.py",
+                        "skills/kit/bigbang/modules_test.py", "context/contracts.md",
+                        "rail/evals/cooking/vendor.md"]
+        self.assertEqual(versiongate.check_commit_msg(
+            "feat(vendor): align model distribution with specifications [dev.vendor]", vendor_files), [])
+        for path in vendor_files[:3]:
+            self.assertTrue(versiongate.check_commit_msg(
+                "docs(vendor): align model specifications [dev.docs]", [path]), path)
+        self.assertTrue(versiongate.check_commit_msg(
+            "feat(vendor): align model distribution rules [dev.vendor]", ["skills/build/SKILL.md"]))
         # Tags: monotonic semver and the 4 canonical dev.<channel> suffixes pass; regressions and random channels fail
         existing = ("v1.0.0", "v1.2.0", "v0.8.0")
-        for ok_tag in ("dev.docs", "dev.skill", "dev.runbook", "dev.performance", "dev.performance.1", "v1.2.1", "v2.0.0"):
+        for ok_tag in ("dev.docs", "dev.skill", "dev.runbook", "dev.performance", "dev.performance.1", "dev.vendor", "dev.vendor.1", "v1.2.1", "v2.0.0"):
             self.assertIsNone(versiongate.check_tag(ok_tag, existing), ok_tag)
         for bad_tag in ("v0.0.4", "v1.2.0", "dev.random", "random-tag"):
             self.assertIsNotNone(versiongate.check_tag(bad_tag, existing), bad_tag)
 
+    def test_REF_38_rsi_closed_loop_reward_proposals_and_expiry_gate(self):
+        from datetime import date
+        import rsi
+        # 1. Exact SPEC.md lexicographic Reward ordering
+        base = rsi.Reward(goliath_burn=10.0, waste=40.0)
+        self.assertEqual(rsi.evaluate_episode(base, rsi.Reward(8.0, 50.0)), "keep")      # lower burn wins
+        self.assertEqual(rsi.evaluate_episode(base, rsi.Reward(10.0, 35.0)), "keep")     # equal burn, lower waste wins
+        self.assertEqual(rsi.evaluate_episode(base, rsi.Reward(10.0, 40.0)), "revert")   # no kaizen
+        self.assertEqual(rsi.evaluate_episode(base, rsi.Reward(5.0, 10.0, breach="owner as hands")), "revert")  # breach zeroes reward
+        self.assertEqual(rsi.evaluate_episode(rsi.Reward(5.0, 10.0, breach="false green"), base), "keep")
+        # 2. Automatic weight promotion from .bigbang/pushback.jsonl -> context/learnings.md (atomic & idempotent)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / ".bigbang").mkdir()
+            (root / "context").mkdir()
+            (root / "rail/evals/cooking").mkdir(parents=True)
+            learnings = root / "context/learnings.md"
+            learnings.write_text("# Learnings\n\n```csv\nid,rule,pattern,detector,enforcement,incident,status\nL-1,closing-ask,x,y,z,i,enforced\n```\n")
+            ledger = root / ".bigbang/pushback.jsonl"
+            ledger.write_text(
+                json.dumps({"session": "s1", "rules": ["sabotage:closing-ask", "patronizing:explain-back"]}) + "\n"
+                + json.dumps({"session": "s2", "rules": ["sabotage:closing-ask", "patronizing:explain-back"]}) + "\n"
+            )
+            rep = rsi.audit(root, today=date(2026, 12, 3))
+            self.assertEqual(rep.decision, "heal")
+            self.assertEqual([p.rule for p in rep.proposals], ["explain-back"])  # closing-ask already in learnings.md
+            self.assertEqual(rep.proposals[0].learning_id, "L-2")
+            self.assertEqual(rsi.apply_proposals(learnings, rep.proposals), 1)
+            self.assertEqual(rsi.apply_proposals(learnings, rep.proposals), 0)  # idempotent on rerun
+            self.assertEqual(rsi.audit(root, today=date(2026, 12, 3)).decision, "clean")
+            # 3. Expired provisional cooking record triggers `revert`
+            (root / "rail/evals/cooking/2026-12-01-old.md").write_text(
+                "Baseline: a\nChange: b\nWaste: 40 -> 40\nGoliath burn: inf -> inf\nBreach: none\nVerdict: provisional\nExpires: 2026-12-02\n"
+            )
+            exp = rsi.audit(root, today=date(2026, 12, 3))
+            self.assertEqual(exp.decision, "revert")
+            self.assertEqual(len(exp.expired), 1)
+
+    def test_REF_10_guardrail_test_command_lists_existing_suites(self):
+        import tomllib
+        repo = Path(__file__).resolve().parents[3]
+        rail = tomllib.loads((repo / "guardrail.toml").read_text())
+        self.assertEqual(rail["test"], rail["evidence"]["REF-10"])
+        listed = [tok for tok in rail["test"].split() if tok.endswith("_test.py")]
+        self.assertGreaterEqual(len(listed), 8)
+        for rel in listed:
+            self.assertTrue((repo / rel).is_file(), rel)
+
+    def test_REF_15_cold_session_runs_lap_gate_with_zero_repeated_questions(self):
+        import importlib.util
+        import re
+        import contracts
+        repo = Path(__file__).resolve().parents[3]
+        spec = importlib.util.spec_from_file_location("fix_pits", repo / "skills/fix/scripts/pits.py")
+        fix_pits = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fix_pits)
+        cold_records = sorted((repo / "rail/evals/cold").glob("*.md"))
+        self.assertTrue(any(re.search(r"^verdict:\s*pass\b", p.read_text(), re.M | re.I) for p in cold_records))
+        rows = [
+            claude("user", "shot TODO.md\nWork REF-15: reuse domains.external.md before building."),
+            {"type": "assistant", "message": {"id": "m1", "role": "assistant",
+             "content": [{"type": "text", "text": "REF-15: checked context/domains.external.md, proceeding autonomously."}],
+             "usage": {"input_tokens": 2000, "output_tokens": 120}}},
+            {"type": "assistant", "message": {"id": "m2", "role": "assistant",
+             "content": [{"type": "text", "text": "REF-15: green test and committed receipt."}],
+             "usage": {"input_tokens": 2400, "output_tokens": 140}}},
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            t = Path(d, "cold.jsonl")
+            t.write_text("\n".join(json.dumps(r) for r in rows))
+            m = fix_pits.measure(t, end_ids=re.compile(r"\bREF-15\b"))
+            self.assertEqual(m["derail"], 0.0)
+            self.assertEqual(m["repeated"], [])
+            self.assertEqual(contracts.breaches(m), [])
+
+    def test_REF_21_guardrail_lists_all_fix_tests_and_fails_uncovered_gate_scripts(self):
+        import dementia_gate
+        repo = Path(__file__).resolve().parents[3]
+        res = dementia_gate.guardrail_coverage(repo)
+        self.assertTrue(res.ok, res.issues)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "skills/fix/scripts").mkdir(parents=True)
+            (root / "skills/fix/scripts/pits_test.py").write_text("import pits\n")
+            (root / "skills/fix/scripts/pits.py").write_text("# ok\n")
+            for name in ("delivery.py", "railgate.py", "cooking.py"):
+                (root / "skills/fix/scripts" / name).write_text("# uncovered\n")
+            (root / "guardrail.toml").write_text(
+                'test = "python3 -m unittest"\n[burndown]\nselect = "python3 -m unittest"\n[evidence]\nREF-10 = "python3 -m unittest"\n'
+            )
+            bad = dementia_gate.guardrail_coverage(root)
+            self.assertFalse(bad.ok)
+            joined = "\n".join(bad.issues)
+            for name in ("pits_test.py", "delivery.py", "railgate.py", "cooking.py"):
+                self.assertIn(name, joined)
+
 
 if __name__ == "__main__":
     unittest.main()
-    def test_runbook_html_rides_with_the_runbook_edit_that_rebuilt_it(self):
-        import versiongate
-        self.assertEqual(
-            versiongate.check_commit_msg("refactor(suite): tighten the babysitter dementia gate [dev.runbook]\n",
-                                         ["skills/suite/babysitter.md", "rail/runbooks.html"]), [])
-        self.assertTrue(versiongate.check_commit_msg("refactor(suite): tighten the babysitter dementia gate [dev.runbook]\n",
-                                                     ["skills/suite/babysitter.md", "skills/fix/scripts/pits.py"]))
-
