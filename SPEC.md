@@ -78,7 +78,7 @@ context/                        -> Specifications, contracts.md, learnings.md, d
 skills/sketch|build|ship|check/ -> Core flow step skills and PACK.md manifests
 skills/kit/                     -> Multi-agent sync, catalog manager, and bigbang modules
 skills/fix/scripts/             -> Enforcement gates, transcript watch, jump decision, and unit tests
-skills/suite/                   -> Shared runbooks (babysitter.md, shots.md, ora.md, determdinistic/)
+skills/suite/                   -> Shared runbooks (babysitter.md, shots.md, determdinistic/)
 vendors/                        -> Verified vendor model and harness documentation tables
 rail/evals/                     -> Receipts, cold-run records, and cooking fixtures
 ```
