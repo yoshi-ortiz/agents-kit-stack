@@ -172,7 +172,9 @@ page size,"1 MB at most, one file, offline, no request at load",root_test.py
 build time,"2 seconds at most, byte-identical rebuilds",root_test.py
 text contrast,"4.5 to 1 at least on paper and on a selected node, in both themes",root_test.py
 every method,"is a node",root_test.py
-sections per method,"nouls, text, recipe and prompt folded in each node",owed: no test yet
+expanded canvas,"3/4 of the width, dashboard 1/4",root_test.py
+section editor,"a native modal dialog: named, autofocus, no role or aria-modal, guards unsaved text",root_test.py
+sections per method,"nouls, text, recipe and prompt folded in each node",root_test.py
 app script,"300 lines at most, no framework",root_test.py
 nesting rules,"a method sits in a runbook mouth and a section in a method mouth, nothing else","owed: checked by hand in a browser, no test yet"
 server,"40 lines at most, stdlib",owed: no test yet
@@ -182,16 +184,17 @@ verdicts,"each of the four verdicts is produced by a fixture and --diff exits 1 
 
 ### Known gaps in the page built today
 
-- Judged and faded: method nesting and order, method deletes, hand-off deletes and retargets. Not judged: section text, new
-  blocks, layout moves, and the verdicts `unbuilt` and `unexpected`; a deleted method shows as a faded ghost only after a reload.
-- No new blocks can be made (there is no toolbox): blocks only stack, nest, move and delete.
-- No box selection: Blockly's core has none, as far as the docs queried show. No triangle anchors yet: the zelos renderer's
-  notches and tabs stand in until a custom renderer is built.
+- Judged and faded: method order and nesting, method deletes, new methods, hand-offs added or removed, and section text.
+  Not judged: layout moves, and the verdict `unexpected`. A deleted method shows as a faded ghost only after a reload.
+- The triangles are the top and bottom notches of every block. There are no left and right anchors: a hand-off is a block
+  in a method's mouth, with a dropdown, not a long link.
+- A section is edited as one block of text in a dialog; the runbook is not parsed back into fields, so a reworded runbook
+  that says the same thing in other words reads as `differs` until the text matches.
 - A fence before a runbook's first `##` heading is dropped: `worktrees.md` has a python gate and a csv block and the page
   shows neither.
 - Only one of the three python gates (the Lap gate) ends in `stop` or `proceed`; the Cooking gate ends in `revert` and
   `keep`. The exit list above is what the gates use, not a closed set, and a gate with no known verb shows no exits.
-- Touch and keyboard use of the blocks are untested.
+- Touch and keyboard use of the blocks and of the box selection are untested, and no browser here exposes WebMCP.
 
 ### Editing the flow
 
@@ -200,18 +203,24 @@ action,gesture,note
 move,"drag a block; blocks below it come along","Blockly snaps it to a compatible notch or mouth"
 nest,"drop a method in a runbook's mouth or a section in a method's mouth","other pairings are refused by their check types"
 unnest,"drag the block out of the mouth","the stack below it follows"
+new method,"drag New method from the palette into a runbook, then type its name","it has four empty sections; logged as add_node, nest and rename"
+new hand-off,"drag the hand-off block into a method and pick its target","logged as add_edge; changing or removing it logs del_edge"
+edit a section,"click a section block, change the text, Save edit","a modal dialog; Escape with unsaved text asks once more; logged as set"
+expand or fold a method,"double-click it","sections stay folded until you ask"
+box select,"hold Shift and drag on the empty canvas","selects methods and hand-offs; Escape clears"
+move or delete a selection,"drag one selected method and the others gather after it; Delete removes them all","each is logged"
 remove,"select a block and press Delete","its children go with it"
 pan,"two fingers on the trackpad, or drag the empty canvas","scrollbars too"
 zoom,"pinch, or Ctrl and scroll","0.2 to 2.5"
-expand,"the Expand button, Escape closes","the dashboard sits beside the blocks"
+expand,"the Expand button, Escape closes","the canvas takes 3/4 of the width, the dashboard 1/4"
 theme,"the Theme button cycles auto, light and dark","the blocks follow"
 ```
 
 ### To be: blocks that stack and nest
 
-Status: partly built, on Blockly (zelos renderer). The page draws each runbook as a block holding its method blocks, each
+Status: built, on Blockly (a zelos renderer with triangle notches). The page draws each runbook as a block holding its method blocks, each
 collapsed and holding its four section blocks and one `hands off to` block per link. Stacking, nesting and snapping are
-Blockly's own. Triangle anchors, new blocks, box selection and the change log below are not built.
+Blockly's own; the palette, the box selection, the section dialog and the change log are the page's.
 
 A block looks like a Scratch block: a notch at the top, a bump at the bottom, and a mouth that can hold a stack.
 
@@ -280,6 +289,7 @@ rail/runbooks.html,list-runbooks,"runbooks, methods in order, hand-offs and whic
 rail/runbooks.html,get-runbook,"the markdown source of one runbook",read only and untrusted content
 rail/runbooks.html,get-pending-edits,"the flow edits the runbooks lack, as tasks, and whether edits are saving",read only and untrusted content
 rail/runbooks.html,move-method,"moves a method into a runbook or after another method, as a drag would",changes state; logged like any edit
+rail/runbooks.html,edit-section,"sets the expected content of one section of a method",changes state; logged like any edit
 skills/kit/domains/files/sketch/index.html,read-page,"title, headings and visible text of the prototype",read only
 ```
 
