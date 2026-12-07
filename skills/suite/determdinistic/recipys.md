@@ -105,8 +105,8 @@ Reply in two sentences. Done when the customer knows what happens next.
 Trigger: building, changing or reviewing the runbook flow app, `rail/runbooks.html`.
 
 A very light html app: the suite runbooks' logic as a graph the owner edits and an agent implements. The page shows
-expected behavior against runbook state, so it is a tool for changing the logic, not a report on it. Status: spec only;
-the page built today lists methods and does not yet persist edits or compare anything.
+expected behavior against runbook state, so it is a tool for changing the logic, not a report on it. Status: built for
+method order, nesting, deletes and hand-offs; section text, new blocks and layout moves are not logged or judged yet.
 
 ### Ontology
 
@@ -149,8 +149,10 @@ unexpected,"state exists, nothing expected it","none: shown so the owner can acc
   an edge target or `x,y`; `value` is the new value, as data.
 - The page saves each edit with a PUT to `runbooks.py --serve`: 127.0.0.1 only, one path, the Host header checked, the
   Origin header equal to the page's origin, 64 KB at most, ops from the list above; a bad row is refused with its reason.
-- With no server the page keeps a draft in localStorage, says "Not saved to the repo: start runbooks.py --serve" and offers
-  Copy log. An edit is never lost without a message.
+- The runner saves the CSV, never the owner: every edit goes to localStorage first, then to the log. With no runner
+  reachable the edits wait in the browser, the page says "Not saved to the repo yet", and it retries every 4 seconds, so
+  the rows are written as soon as `runbooks.py --serve` runs. A reload restores the edited blocks from the browser's
+  copy when offline, and from the server's replayed log when online. There is no manual export.
 - `runbooks.py --diff` prints every row that is not `holds` as a task (verdict, runbook file and line, expected against
   state) and exits 1 while any exists. Expectations stay in the log after the agent implements them: they are the record
   and the test, and git is the audit trail. The build never reads the log, so the page stays byte-reproducible.
@@ -180,7 +182,8 @@ verdicts,"each of the four verdicts is produced by a fixture and --diff exits 1 
 
 ### Known gaps in the page built today
 
-- Edits are counted, not saved: there is no log, no `--serve`, no `--diff`, and nothing compares expected with state.
+- Judged and faded: method nesting and order, method deletes, hand-off deletes and retargets. Not judged: section text, new
+  blocks, layout moves, and the verdicts `unbuilt` and `unexpected`; a deleted method shows as a faded ghost only after a reload.
 - No new blocks can be made (there is no toolbox): blocks only stack, nest, move and delete.
 - No box selection: Blockly's core has none, as far as the docs queried show. No triangle anchors yet: the zelos renderer's
   notches and tabs stand in until a custom renderer is built.
