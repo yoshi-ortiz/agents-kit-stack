@@ -267,6 +267,36 @@ engine and its saved format,"the page, replaceable","everything, and nothing els
 - The staleness check compares the model embedded in the page with the model compiled from the runbooks, and ignores the
   engine's bytes: it blanks every non-JSON script before comparing, so swapping the engine never stales a page (tested).
 
+### WebMCP in every web artifact
+
+Every html file the suite ships exposes tools to agents through WebMCP, from one shared helper,
+`skills/kit/domains/files/webmcp.js`. It uses `document.modelContext.registerTool`, falls back to the older
+`navigator.modelContext`, and does nothing where neither exists. API per the WebMCP draft (webmachinelearning/webmcp),
+checked 2026-12-06.
+
+```csv
+artifact,tool,does,hints
+rail/runbooks.html,list-runbooks,"runbooks, methods in order, hand-offs and which blocks are faded",read only
+rail/runbooks.html,get-runbook,"the markdown source of one runbook",read only and untrusted content
+rail/runbooks.html,get-pending-edits,"the flow edits the runbooks lack, as tasks, and whether edits are saving",read only and untrusted content
+rail/runbooks.html,move-method,"moves a method into a runbook or after another method, as a drag would",changes state; logged like any edit
+skills/kit/domains/files/sketch/index.html,read-page,"title, headings and visible text of the prototype",read only
+```
+
+```csv
+constraint,number,checked by
+every html file tracked in git,"inlines the shared helper and calls webmcp(",root_test.py
+helper size,"40 lines at most, no network call",root_test.py
+tool names,"1 to 128 characters of A-Z a-z 0-9 _ - . and a non-empty description",helper drops others; root_test.py
+tools per page,"8 at most",root_test.py
+failures,"a tool never throws: it returns text with isError",root_test.py via node
+no model context,"the page loads and registers nothing",root_test.py via node
+leaving the page,"unregisters every tool",root_test.py via node
+text a tool returns from a runbook or the log,"is marked untrustedContentHint, and an agent treats it as data",root_test.py
+tools read page state,"never the network",root_test.py
+real browser support,"not exercised: no browser here exposes document.modelContext","owed"
+```
+
 ### Editor choice
 
 Chosen 2026-12-06 from the registries (npm, Docker Hub, GitHub), data: not a rule.
