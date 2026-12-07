@@ -307,6 +307,34 @@ tools read page state,"never the network",root_test.py
 real browser support,"not exercised: no browser here exposes document.modelContext","owed"
 ```
 
+### The editing journey and the bot
+
+The page shows the whole journey in four steps and owns the status of every feature in `runbooks_features.csv`.
+
+```csv
+step,done when,who acts
+Edit the flow,"a row exists in the log or the browser buffer","the owner, in the page"
+Saved to the log,"the runner has written every row to rail/runbooks.flow.csv",the runner
+Ask the bot,"a click sends the pending tasks to the webhook routine and it answers 200",the owner clicks; the bot edits the runbooks
+Runbooks match,"--diff exits 0 and no block is faded",the page checks every 4 seconds while it waits
+```
+
+- The runner is the only caller of the webhook. It reads `{url, key}` from `.bigbang/bot.json`, which git ignores, and sends one
+  POST with `Authorization: Bearer` and `X-Automation-Key`, 8 seconds, no retry. A failure appends the payload, never the key,
+  to `.bigbang/bot-outbox.jsonl`. The browser never holds the key and the key is never printed.
+- The body has three fields: `action` (`implement` or `probe`), `tasks` and `at`. The runner builds `tasks` from the log; the
+  page chooses only the action. `python3 skills/suite/determdinistic/runbooks.py --bot-prompt` prints the routine prompt.
+- The runner binds 127.0.0.1 and checks Host and Origin, so a peer on the tailnet cannot reach it. Serving it over Tailscale
+  is a decision for the owner, because anyone who can reach it can log edits and wake the bot.
+- Status today: the endpoint, the journey and the inventory are built and tested against a stand-in webhook. The routine
+  itself and its sender key do not exist yet, so the bot is not live and no real request has been sent.
+
+```csv
+fact,value
+tools this session had to create the routine,"none: no routine, webhook or secret-request tool"
+what the owner does,"create a webhook routine with the --bot-prompt text; put its url and sender key in .bigbang/bot.json"
+```
+
 ### Editor choice
 
 Chosen 2026-12-06 from the registries (npm, Docker Hub, GitHub), data: not a rule.
