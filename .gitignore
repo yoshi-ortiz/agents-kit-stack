@@ -12,3 +12,4 @@ private/
 .bigbang/handoff-*.md
 .bigbang/tanks/
 .bigbang/shots.jsonl
+rail/.runbooks.lock

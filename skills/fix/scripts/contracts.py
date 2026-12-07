@@ -193,14 +193,14 @@ DECIDED = re.compile(r"\b(approve|apruebas?|allow|permit|autoriza|should i|ok to
 def _unshown(m, s):
     if not m.get("capped_role") and m.get("owner_briefs", 0) >= 1 and not m.get("shown"):
         return [(f"brief: {m['owner_briefs']} owner brief(s) and 0 receipt screenshots attached · fix: open each receipt "
-                 "screenshot, attach it with SendUserFile, and brief only what you looked at (ora runbook)", None)]
+                 "screenshot, attach it with SendUserFile, and brief only what you looked at", None)]
     return []
 
 
 def _owner_asks(m, s):
     asks = m.get("owner_asks", [])
     return [(f"owner: the CEO asked \"{a}\" · fix: a decided or proof-budget action is the CEO's call; the owner "
-             "gets a product choice or a physical step, and a widget label is the action (ora runbook)", None)
+             "gets a product choice or a physical step, and a widget label is the action", None)
             for a in asks if DECIDED.search(a)] + (
         [(f"owner: the CEO put {len(asks)} asks to the owner in one shot · fix: batch them into one, or proceed "
           "(babysitter \"Ask once\")", None)] if len(asks) > 1 else [])
@@ -221,7 +221,7 @@ def _language(m, s):
         return []
     bad = [t for t in m.get("owner_texts", []) if (spanish_share(t) if spanish_share(t) is not None else 1.0) < 0.5]
     return [(f"language: {len(bad)} of {len(m['owner_texts'])} owner brief(s) are not in Spanish, the owner's language · fix: "
-             "write every owner-facing message in Spanish, peer- and tool-woken turns too (ora runbook)", None)] if bad else []
+             "write every owner-facing message in Spanish, peer- and tool-woken turns too", None)] if bad else []
 
 
 CONTRACTS = [

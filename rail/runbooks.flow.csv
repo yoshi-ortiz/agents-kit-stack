@@ -1,1 +1,120 @@
 at,op,node,field,value
+2026-12-07T04:00:06.336Z,unnest,babysitter--dementia,,
+2026-12-07T04:00:06.337Z,reorder,babysitter--root-causes-of-dementia,babysitter--dementia,
+2026-12-07T04:00:06.337Z,reorder,babysitter--self-sabotage,babysitter--root-causes-of-dementia,
+2026-12-07T04:00:06.337Z,reorder,babysitter--persona-vs-proof,babysitter--self-sabotage,
+2026-12-07T04:00:06.337Z,reorder,babysitter--breach,babysitter--persona-vs-proof,
+2026-12-07T04:00:06.337Z,reorder,babysitter--coach-an-exec,babysitter--breach,
+2026-12-07T04:00:07.114Z,unnest,babysitter--dementia,,
+2026-12-07T04:00:07.114Z,reorder,babysitter--root-causes-of-dementia,babysitter--dementia,
+2026-12-07T04:00:07.114Z,reorder,babysitter--self-sabotage,babysitter--root-causes-of-dementia,
+2026-12-07T04:00:07.114Z,reorder,babysitter--persona-vs-proof,babysitter--self-sabotage,
+2026-12-07T04:00:07.114Z,reorder,babysitter--breach,babysitter--persona-vs-proof,
+2026-12-07T04:00:07.114Z,reorder,babysitter--coach-an-exec,babysitter--breach,
+2026-12-07T04:00:13.933Z,add_node,%XxjrwRHXOK(L?q8g:[k,newmethod,New method
+2026-12-07T04:00:13.994Z,unnest,%XxjrwRHXOK(L?q8g:[k,,
+2026-12-07T04:00:15.427Z,unnest,%XxjrwRHXOK(L?q8g:[k,,
+2026-12-07T04:00:18.546Z,unnest,babysitter--dementia,,
+2026-12-07T04:00:18.546Z,reorder,babysitter--root-causes-of-dementia,babysitter--dementia,
+2026-12-07T04:00:18.546Z,reorder,babysitter--self-sabotage,babysitter--root-causes-of-dementia,
+2026-12-07T04:00:18.546Z,reorder,babysitter--persona-vs-proof,babysitter--self-sabotage,
+2026-12-07T04:00:18.546Z,reorder,babysitter--breach,babysitter--persona-vs-proof,
+2026-12-07T04:00:18.546Z,reorder,babysitter--coach-an-exec,babysitter--breach,
+2026-12-07T04:00:20.263Z,unnest,babysitter--dementia,,
+2026-12-07T04:00:20.263Z,reorder,babysitter--root-causes-of-dementia,babysitter--dementia,
+2026-12-07T04:00:20.263Z,reorder,babysitter--self-sabotage,babysitter--root-causes-of-dementia,
+2026-12-07T04:00:20.263Z,reorder,babysitter--persona-vs-proof,babysitter--self-sabotage,
+2026-12-07T04:00:20.263Z,reorder,babysitter--breach,babysitter--persona-vs-proof,
+2026-12-07T04:00:20.263Z,reorder,babysitter--coach-an-exec,babysitter--breach,
+2026-12-07T05:30:26.337Z,add_node,w[UeZ!f%A]V.]HLZ(bc.,newrunbook,New runbook
+2026-12-07T05:30:31.748Z,nest,babysitter--dementia,w[UeZ!f%A]V.]HLZ(bc.,
+2026-12-07T05:30:37.896Z,del_node,%XxjrwRHXOK(L?q8g:[k,,
+2026-12-07T05:30:43.762Z,reorder,babysitter--root-causes-of-dementia,babysitter--dementia,
+2026-12-07T05:30:50.593Z,rename,w[UeZ!f%A]V.]HLZ(bc.,,Dementia
+2026-12-07T05:30:55.669Z,reorder,babysitter--self-sabotage,babysitter--root-causes-of-dementia,
+2026-12-07T05:31:02.894Z,unnest,babysitter--persona-vs-proof,,
+2026-12-07T05:31:07.043Z,reorder,babysitter--persona-vs-proof,babysitter--campus-link,
+2026-12-07T05:31:11.199Z,unnest,babysitter--breach,,
+2026-12-07T05:31:17.489Z,nest,babysitter--breach,w[UeZ!f%A]V.]HLZ(bc.,
+2026-12-07T05:31:17.489Z,reorder,babysitter--dementia,babysitter--breach,
+2026-12-07T05:31:17.489Z,reorder,babysitter--root-causes-of-dementia,babysitter--dementia,
+2026-12-07T05:31:17.489Z,reorder,babysitter--self-sabotage,babysitter--root-causes-of-dementia,
+2026-12-07T05:31:17.489Z,reorder,babysitter--dementia,babysitter--breach,
+2026-12-07T05:31:17.489Z,reorder,babysitter--root-causes-of-dementia,babysitter--dementia,
+2026-12-07T05:31:17.489Z,reorder,babysitter--self-sabotage,babysitter--root-causes-of-dementia,
+2026-12-07T05:31:21.998Z,unnest,babysitter--coach-an-exec,,
+2026-12-07T05:31:24.465Z,unnest,babysitter--coach-an-exec,,
+2026-12-07T05:31:30.705Z,reorder,babysitter--coach-an-exec,babysitter--campus-link,
+2026-12-07T05:31:30.705Z,reorder,babysitter--persona-vs-proof,babysitter--coach-an-exec,
+2026-12-07T05:31:30.705Z,reorder,babysitter--persona-vs-proof,babysitter--coach-an-exec,
+2026-12-07T05:32:44.465Z,add_node,^kR+Zs--2oo|:y^4cw2A,newrunbook,Steps
+2026-12-07T05:32:44.530Z,nest,ora--steps,^kR+Zs--2oo|:y^4cw2A,
+2026-12-07T05:32:44.530Z,reorder,ora--shape,ora--steps,
+2026-12-07T05:32:44.530Z,reorder,ora--example,ora--shape,
+2026-12-07T05:32:47.030Z,reorder,ora--steps,ora-es--avoid,
+2026-12-07T05:32:47.030Z,reorder,ora--shape,ora--steps,
+2026-12-07T05:32:47.030Z,reorder,ora--example,ora--shape,
+2026-12-07T05:32:47.030Z,reorder,ora-es--check,ora--example,
+2026-12-07T05:32:47.030Z,reorder,ora-es--check,ora--example,
+2026-12-07T05:32:50.248Z,del_node,^kR+Zs--2oo|:y^4cw2A,,
+2026-12-07T05:33:10.524Z,add_node,")nKy,2p|LY[LKF(6[aL9",newrunbook,New runbook
+2026-12-07T05:33:16.319Z,rename,")nKy,2p|LY[LKF(6[aL9",,kit
+2026-12-07T05:33:19.400Z,add_node,$?6]tE*Q5e)V_7lu14*0,newrunbook,New runbook
+2026-12-07T05:33:41.420Z,rename,$?6]tE*Q5e)V_7lu14*0,,implement
+2026-12-07T05:33:46.582Z,add_node,RGNr@4NKMH`^|h6G;FJB,newrunbook,New runbook
+2026-12-07T05:33:52.700Z,rename,RGNr@4NKMH`^|h6G;FJB,,sketch
+2026-12-07T05:34:22.302Z,rename,RGNr@4NKMH`^|h6G;FJB,,project
+2026-12-07T05:34:24.815Z,add_node,[|`!zK@T=[eZFEP^/)r*,newrunbook,New runbook
+2026-12-07T05:34:35.466Z,rename,[|`!zK@T=[eZFEP^/)r*,,ship-and-land
+2026-12-07T05:34:37.522Z,add_node,|TcJ.BM:Il9EFy/.w$wW,newrunbook,New runbook
+2026-12-07T05:34:44.802Z,rename,|TcJ.BM:Il9EFy/.w$wW,,observe
+2026-12-07T05:34:47.033Z,add_node,4GS2bw{sjowiyZw?w!5w,newrunbook,New runbook
+2026-12-07T05:34:52.752Z,rename,4GS2bw{sjowiyZw?w!5w,,fix
+2026-12-07T05:35:07.761Z,add_node,ohT2HMU?a=c%hKLCp_1g,newmethod,New method
+2026-12-07T05:35:07.823Z,unnest,ohT2HMU?a=c%hKLCp_1g,,
+2026-12-07T05:35:09.717Z,nest,ohT2HMU?a=c%hKLCp_1g,4GS2bw{sjowiyZw?w!5w,
+2026-12-07T05:35:17.905Z,rename,ohT2HMU?a=c%hKLCp_1g,,pits
+2026-12-07T05:35:25.815Z,add_node,ix7UU-=N+WrA*iXLI(#Z,newmethod,New method
+2026-12-07T05:35:25.877Z,unnest,ix7UU-=N+WrA*iXLI(#Z,,
+2026-12-07T05:35:27.532Z,nest,ix7UU-=N+WrA*iXLI(#Z,")nKy,2p|LY[LKF(6[aL9",
+2026-12-07T05:35:46.445Z,add_node,zA}~1funIRt9q7R]0Wn],newrunbook,New method
+2026-12-07T05:35:46.511Z,nest,ix7UU-=N+WrA*iXLI(#Z,zA}~1funIRt9q7R]0Wn],
+2026-12-07T05:35:47.512Z,nest,ix7UU-=N+WrA*iXLI(#Z,zA}~1funIRt9q7R]0Wn],
+2026-12-07T05:35:49.711Z,nest,ix7UU-=N+WrA*iXLI(#Z,")nKy,2p|LY[LKF(6[aL9",
+2026-12-07T05:35:59.543Z,del_node,zA}~1funIRt9q7R]0Wn],,
+2026-12-07T05:36:06.162Z,add_node,ntqB%NdI;.42GEqUy}T*,newrunbook,New runbook
+2026-12-07T05:36:13.418Z,rename,ntqB%NdI;.42GEqUy}T*,,skills-window
+2026-12-07T05:36:38.783Z,rename,ix7UU-=N+WrA*iXLI(#Z,,bigbang
+2026-12-07T05:38:10.306Z,set,ix7UU-=N+WrA*iXLI(#Z::nouls,nouls,"Trigger: 
+Done when: 
+tools: 
+manifests: 
+stack: "
+2026-12-07T05:39:21.180Z,add_node,$MHm#6)K2`K7Y0!Y}UOU,newmethod,New method
+2026-12-07T05:39:21.242Z,unnest,$MHm#6)K2`K7Y0!Y}UOU,,
+2026-12-07T05:39:23.161Z,nest,$MHm#6)K2`K7Y0!Y}UOU,ntqB%NdI;.42GEqUy}T*,
+2026-12-07T05:39:43.807Z,rename,$MHm#6)K2`K7Y0!Y}UOU,,batteries
+2026-12-07T05:40:03.703Z,set,ix7UU-=N+WrA*iXLI(#Z::nouls,nouls,"Trigger: 
+Done when: 
+tools: 
+manifests: 
+stack: 
+domain: "
+2026-12-07T05:40:16.888Z,rename,$MHm#6)K2`K7Y0!Y}UOU,,batteries-included
+2026-12-07T05:40:28.464Z,add_node,l7Vxri^q$?/Yh-NI|ov/,newrunbook,New runbook
+2026-12-07T05:40:41.166Z,rename,l7Vxri^q$?/Yh-NI|ov/,,deterMDinistic
+2026-12-07T05:41:17.153Z,del_node,l7Vxri^q$?/Yh-NI|ov/,,
+2026-12-07T05:41:22.145Z,add_node,/Wn$2}_:teu%kWK}5Oby,newrunbook,New runbook
+2026-12-07T05:41:29.932Z,rename,/Wn$2}_:teu%kWK}5Oby,,deterMDinistic
+2026-12-07T05:41:31.647Z,add_node,4BDIOmXp}E.K5[rZj9=$,newrunbook,New runbook
+2026-12-07T05:41:37.035Z,rename,4BDIOmXp}E.K5[rZj9=$,,reciPYs
+2026-12-07T06:20:57.950Z,del_edge,project--frame-the-frontier,implement--take-a-ticket-green,
+2026-12-07T06:21:04.639Z,add_edge,project--frame-the-frontier,implement--take-a-ticket-green,
+2026-12-07T06:21:56.577Z,del_edge,observe--measure-the-lap,project--frame-the-frontier,
+2026-12-07T06:21:58.235Z,del_edge,implement--take-a-ticket-green,ship-and-land--land-and-prove-live,
+2026-12-07T06:21:59.959Z,del_edge,project--frame-the-frontier,implement--take-a-ticket-green,
+2026-12-07T06:22:02.599Z,del_edge,ship-and-land--land-and-prove-live,observe--measure-the-lap,
+2026-12-07T06:22:08.904Z,add_edge,implement--take-a-ticket-green,ship-and-land--land-and-prove-live,
+2026-12-07T06:22:58.136Z,add_edge,project--frame-the-frontier,observe--measure-the-lap,
+2026-12-07T06:23:01.579Z,del_edge,project--frame-the-frontier,observe--measure-the-lap,
+2026-12-07T06:23:02.871Z,del_edge,implement--take-a-ticket-green,ship-and-land--land-and-prove-live,

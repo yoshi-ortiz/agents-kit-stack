@@ -288,7 +288,7 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertNotIn("style.opacity", script)
         self.assertIn("classList.toggle('pending'", script)
 
-    def test_the_toolbox_makes_new_methods_with_four_sections_and_hand_offs(self):
+    def test_the_toolbox_makes_new_methods_with_five_sections_and_hand_offs(self):
         script = re.findall(r"<script>(.*?)</script>", self.page(), re.S)[-1]
         self.assertIn("kind:'flyoutToolbox'", script)
         self.assertIn("type:'newmethod'", script)
@@ -330,10 +330,11 @@ class RunbookHtmlTests(unittest.TestCase):
             for fg in ("ink", "mid", "acc"):
                 for bg in ("paper", "wash"):
                     self.assertGreaterEqual(ratio(theme[fg], theme[bg]), 4.5, f"{name}: {fg} on {bg}")
-        # Blockly draws block text in white: every block colour must hold 4.5 to 1 against it
+        # block text takes the --bt ink (dark on the light blocks, white on the dark ones): every block colour must hold 4.5 to 1 against it
         for name, colours in load_runbooks().THEME.items():
+            ink = full(light if name == "light" else dark)["bt"]
             for kind in ("runbook", "method", "section", "link"):
-                self.assertGreaterEqual(ratio("#ffffff", colours[kind]), 4.5, f"{name}: white on the {kind} block")
+                self.assertGreaterEqual(ratio(ink, colours[kind]), 4.5, f"{name}: {ink} on the {kind} block")
 
     def test_the_dashboard_counts_match_the_runbooks(self):
         text = self.page()
@@ -366,7 +367,7 @@ class RunbookHtmlTests(unittest.TestCase):
         methods = [m for r in model["runbooks"] for m in r["methods"]]
         self.assertEqual([m["key"] for m in methods], ["demo--one", "other--two"])
         self.assertEqual([m["links"] for m in methods], [["other--two"], []])
-        self.assertEqual([k for k, _ in methods[0]["sections"]], ["nouls", "text", "recipe", "prompt"])
+        self.assertEqual([k for k, _ in methods[0]["sections"]], ["nouls", "text", "recipe", "prompt", "flow"])
         self.assertEqual(self.gate().returncode, 0)
 
     def test_a_link_to_a_file_with_no_methods_or_outside_the_suite_is_not_a_hand_off(self):
@@ -501,6 +502,56 @@ class FlowLogTests(unittest.TestCase):
         exp, differs, _ = self.fold(*rows, ("del_node", "n1", "", ""))
         self.assertEqual(differs, set())  # a method nobody built, deleted again, leaves nothing to do
 
+    def test_a_code_edit_is_written_into_its_single_fence_and_a_bad_csv_is_refused(self):
+        md = self.root / "skills/suite/a.md"
+        md.write_text("# A\n\n## A1\n\nTrigger: t1.\n\n```python\nif a:\n    stop()\n```\n\nDone when d1.\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
+        at = "2026-12-07T04:00:00Z"
+        n, why = self.rb.append_rows(self.root, f'{at},set,a--a1::recipe,recipe,"if b:\n    ask()"\n{at},set,a--a1::flow,flow,"flowchart LR\n  A --> C"\n')
+        self.assertEqual((n, why), (2, ""))
+        text = md.read_text()
+        self.assertIn("```python\nif b:\n    ask()\n```", text)
+        self.assertIn("  A --> C\n```\n\n## A2", text)
+        self.assertNotIn("stop()", text)
+        _, differs, _ = self.fold(("set", "a--a1::recipe", "recipe", "if b:\n    ask()"), state=self.rb.load_state(self.root))
+        self.assertEqual(differs, set())  # written into the runbook, so the block is not faded
+        n, why = self.rb.append_rows(self.root, f'{at},set,a--a1::prompt,prompt,"a,b\nc"\n')
+        self.assertEqual(n, 0)
+        self.assertIn("not a csv table", why)
+
+    def test_a_new_runbook_block_whose_file_exists_is_the_real_runbook_not_a_second_one(self):
+        exp, differs, _ = self.fold(("add_node", "n9", "newrunbook", "A"), ("rename", "n9", "", "A"), ("del_node", "n9", "", ""))
+        self.assertEqual([r["key"] for r in exp["runbooks"]].count("a"), 1)
+        self.assertFalse(any(r.get("new") for r in exp["runbooks"]))
+        self.assertEqual(differs, set())
+
+    def test_a_hand_off_edit_is_written_as_a_link_line_checked_and_never_half_written(self):
+        md = self.root / "skills/suite/a.md"
+        md.write_text("# A\n\n## A1\n\nTrigger: t1.\n\nDone when d1.\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
+        at = "2026-12-07T04:00:00Z"
+        edge = lambda op, a, b: f"{at},{op},{a},{b},\n"
+        self.assertEqual(self.rb.append_rows(self.root, edge("add_edge", "a--a1", "a--a2")), (1, ""))
+        self.assertIn("Done when d1.\n\nHands to [A2](a.md#a2).\n\n## A2", md.read_text())
+        self.rb.append_rows(self.root, edge("add_edge", "a--a1", "a--a2"))  # again: the link is already there
+        self.assertEqual(md.read_text().count("Hands to"), 1)
+        self.assertEqual(self.rb.append_rows(self.root, edge("add_edge", "a--a1", "a--nope"))[0], 0)
+        self.assertIn("no such method", self.rb.append_rows(self.root, edge("add_edge", "a--a1", "a--nope"))[1])
+        self.assertIn("to itself", self.rb.append_rows(self.root, edge("add_edge", "a--a1", "a--a1"))[1])
+        self.assertEqual(self.rb.append_rows(self.root, edge("del_edge", "a--a1", "a--a2"))[0], 1)
+        self.assertNotIn("Hands to", md.read_text())
+        self.assertEqual(md.read_text(), "# A\n\n## A1\n\nTrigger: t1.\n\nDone when d1.\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
+        self.assertEqual(list((self.root / "skills/suite").glob("*.tmp")) + list((self.root / "rail").glob("*.tmp")), [])
+        _, differs, _ = self.fold(("add_edge", "a--a1", "a--a2", ""), state=self.rb.load_state(self.root))
+        self.assertEqual(len(differs), 1)  # the edit was undone by the delete, so the runbook lacks the link again
+
+    def test_a_recipe_edit_is_code_exact_and_must_parse_before_it_is_logged(self):
+        same = lambda a, b: self.rb.same_section("recipe", a, b)
+        self.assertFalse(same("if a:\n    x", "if a:\nx"))  # indentation is meaning
+        self.assertTrue(same("if a:\n    x  ", "if a:\n    x"))  # trailing space is not
+        row = lambda v: f'2026-12-07T04:00:00Z,set,a--a1::recipe,recipe,"{v}"\n'
+        self.assertEqual(self.rb.append_rows(self.root, row("if x"))[0], 0)
+        self.assertIn("not Python", self.rb.append_rows(self.root, row("if x"))[1])
+        self.assertEqual(self.rb.append_rows(self.root, row("if x:\n    pass"))[0], 1)
+
     def test_a_section_edit_differs_until_the_runbook_says_the_same_thing(self):
         text = "Trigger: new trigger\nDone when: new done"
         exp, differs, tasks = self.fold(("set", "a--a1::nouls", "nouls", text))
@@ -531,7 +582,7 @@ class FlowLogTests(unittest.TestCase):
 
     def test_sections_carry_their_full_content_in_the_model(self):
         sections = dict(self.state["runbooks"][0]["methods"][0]["sections"])
-        self.assertEqual(list(sections), ["nouls", "text", "recipe", "prompt"])
+        self.assertEqual(list(sections), ["nouls", "text", "recipe", "prompt", "flow"])
         self.assertIn("Trigger: t1.", sections["nouls"])
         self.assertIn("d1", sections["nouls"])
 
