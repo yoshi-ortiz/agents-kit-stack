@@ -913,5 +913,46 @@ class RootShortcutTests(unittest.TestCase):
         self.assertRegex(line[0] if line else "", r"serving http://127\.0\.0\.1:\d+/")
 
 
+class LauncherTests(unittest.TestCase):
+    """`runbooks.command` is the double-click launcher: it serves for development and keeps running."""
+    LAUNCHER = ROOT / "runbooks.command"
+
+    def test_it_is_executable_tracked_valid_shell_and_does_the_four_things_it_promises(self):
+        import os
+        self.assertTrue(os.access(self.LAUNCHER, os.X_OK))
+        tracked = subprocess.run(["git", "ls-files", "runbooks.command"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        self.assertEqual(tracked, ["runbooks.command"])
+        self.assertEqual(subprocess.run(["sh", "-n", str(self.LAUNCHER)], capture_output=True).returncode, 0)
+        text = self.LAUNCHER.read_text()
+        for want in ('cd "$(dirname "$0")"', 'curl -s -o /dev/null "$url"', 'open "$url"', "trap 'exit 0' INT TERM", "while true", "./runbooks.py", "sleep 2"):
+            self.assertIn(want, text)
+        self.assertLess(text.index('if curl'), text.index("while true"))  # a second double-click opens the page and starts nothing
+
+    def test_a_reload_serves_a_page_rebuilt_from_the_runbooks_as_they_are_now(self):
+        import http.client
+        import tempfile
+        import threading
+        with tempfile.TemporaryDirectory() as tmp:
+            root = flow_project(tmp)
+            (root / "rail").mkdir()
+            (root / "rail/runbooks.html").write_text("<html>stale</html>")
+            srv = load_runbooks().make_server(root, 0)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            self.addCleanup(srv.server_close)
+            self.addCleanup(srv.shutdown)
+
+            def get():
+                c = http.client.HTTPConnection("127.0.0.1", srv.server_port)
+                c.request("GET", "/", headers={"Host": f"127.0.0.1:{srv.server_port}"})
+                return c.getresponse().read().decode()
+            first = get()
+            self.assertIn("Prompts ontology", first)
+            self.assertNotIn("stale", first)
+            self.assertNotIn("Brand new", first)
+            (root / "skills/suite/a.md").write_text((root / "skills/suite/a.md").read_text() + "\n## Brand new\n\nTrigger: now.\n\nDone when it shows.\n")
+            self.assertIn("Brand new", get())
+            self.assertIn("Brand new", (root / "rail/runbooks.html").read_text())
+
+
 if __name__ == "__main__":
     unittest.main()
