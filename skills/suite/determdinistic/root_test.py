@@ -341,5 +341,152 @@ class RunbookHtmlTests(unittest.TestCase):
         self.assertEqual(sum(len(r["methods"]) for r in model["runbooks"]), methods)
 
 
+def flow_project(tmp):
+    root = Path(tmp)
+    (root / "skills/suite").mkdir(parents=True)
+    (root / "skills/suite/a.md").write_text("# A\n\n## A1\n\nTrigger: t1.\n\nDone when d1. See [b](b.md#b1).\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
+    (root / "skills/suite/b.md").write_text("# B\n\n## B1\n\nTrigger: t3.\n\nDone when d3.\n")
+    return root
+
+
+def log_rows(*rows):
+    return [dict(zip(["at", "op", "node", "field", "value"], ["2026-12-06T00:00:00Z", *r])) for r in rows]
+
+
+class FlowLogTests(unittest.TestCase):
+    """Edits persist as rows; the log replayed over the runbooks says what is not implemented yet."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = flow_project(self.tmp.name)
+        self.rb = load_runbooks()
+        self.state = self.rb.load_state(self.root)
+
+    def fold(self, *rows, state=None):
+        return self.rb.fold(state or self.state, log_rows(*rows))
+
+    def test_a_nest_that_the_runbooks_do_not_show_yet_differs_and_names_the_edit(self):
+        exp, differs, tasks = self.fold(("nest", "a--a1", "b", ""))
+        self.assertEqual(differs, {"a--a1"})
+        self.assertEqual([m["key"] for m in exp["runbooks"][1]["methods"]], ["a--a1", "b--b1"])
+        self.assertIn("a--a1: put in runbook b after the first place", tasks[0])
+        self.assertIn("skills/suite/a.md:3", tasks[0])
+
+    def test_the_same_edit_holds_once_the_runbooks_match_it(self):
+        (self.root / "skills/suite/a.md").write_text("# A\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
+        (self.root / "skills/suite/b.md").write_text("# B\n\n## A1\n\nTrigger: t1.\n\nDone when d1.\n\n## B1\n\nTrigger: t3.\n\nDone when d3.\n")
+        _, differs, tasks = self.fold(("nest", "a--a1", "b", ""), state=self.rb.load_state(self.root))
+        self.assertEqual((differs, tasks), (set(), []))
+
+    def test_a_reorder_is_judged_by_the_block_it_follows(self):
+        _, differs, _ = self.fold(("reorder", "a--a1", "a--a2"))
+        self.assertEqual(differs, {"a--a1"})
+        _, differs, _ = self.fold(("reorder", "a--a2", "a--a1"))
+        self.assertEqual(differs, set())  # A2 already follows A1
+
+    def test_a_delete_stays_as_a_pending_ghost_until_the_runbook_drops_the_method(self):
+        exp, differs, tasks = self.fold(("del_node", "a--a2", "", ""))
+        self.assertEqual(differs, {"a--a2"})
+        self.assertTrue(exp["runbooks"][0]["methods"][1]["gone"])
+        self.assertIn("delete", tasks[0])
+        (self.root / "skills/suite/a.md").write_text("# A\n\n## A1\n\nTrigger: t1.\n\nDone when d1. See [b](b.md#b1).\n")
+        exp, differs, _ = self.fold(("del_node", "a--a2", "", ""), state=self.rb.load_state(self.root))
+        self.assertEqual(differs, set())
+        self.assertEqual([m["key"] for m in exp["runbooks"][0]["methods"]], ["a--a1"])
+
+    def test_an_add_node_after_a_delete_is_an_undo(self):
+        exp, differs, _ = self.fold(("del_node", "a--a2", "", ""), ("add_node", "a--a2", "", ""))
+        self.assertEqual(differs, set())
+        self.assertNotIn("gone", exp["runbooks"][0]["methods"][1])
+
+    def test_taking_a_method_out_of_its_runbook_differs_while_the_runbook_still_has_it(self):
+        exp, differs, _ = self.fold(("unnest", "a--a2", "a", ""))
+        self.assertEqual(differs, {"a--a2"})
+        self.assertEqual([m["key"] for m in exp["unplaced"]], ["a--a2"])
+
+    def test_hand_offs_are_removed_or_retargeted_by_id(self):
+        hid = "a--a1->b--b1"
+        self.assertEqual(self.state["runbooks"][0]["methods"][0]["handoffs"], [{"id": hid, "to": "b--b1"}])
+        exp, differs, _ = self.fold(("del_node", hid, "", ""))
+        self.assertEqual(differs, {hid})
+        self.assertTrue(exp["runbooks"][0]["methods"][0]["handoffs"][0]["gone"])
+        (self.root / "skills/suite/a.md").write_text("# A\n\n## A1\n\nTrigger: t1.\n\nDone when d1.\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n")
+        _, differs, _ = self.fold(("del_node", hid, "", ""), state=self.rb.load_state(self.root))
+        self.assertEqual(differs, set())
+        _, differs, _ = self.fold(("set", hid, "target", "a--a2"))
+        self.assertEqual(differs, {hid})
+
+    def test_rows_naming_nothing_known_are_ignored(self):
+        _, differs, _ = self.fold(("nest", "ghost--x", "b", ""), ("rename", "a--a1", "", "new"), ("move", "a--a1", "x,y", "3,4"))
+        self.assertEqual(differs, set())
+
+    def test_the_log_is_appended_with_one_header_and_read_back(self):
+        text = "2026-12-06T10:00:00.000Z,nest,a--a1,b,\n2026-12-06T10:00:01.000Z,reorder,a--a2,a--a1,\n"
+        self.assertEqual(self.rb.append_rows(self.root, text), (2, ""))
+        self.assertEqual(self.rb.append_rows(self.root, "2026-12-06T10:00:02.000Z,del_node,a--a2,,\n")[0], 1)
+        raw = (self.root / "rail/runbooks.flow.csv").read_text().splitlines()
+        self.assertEqual((raw[0], len(raw)), ("at,op,node,field,value", 4))
+        self.assertEqual([r["op"] for r in self.rb.read_log(self.root)], ["nest", "reorder", "del_node"])
+
+    def test_rows_with_an_unknown_op_a_long_value_or_a_line_break_are_refused_and_nothing_is_written(self):
+        for bad in ("2026-12-06T10:00:00Z,rm_rf,a,b,c\n", "2026-12-06T10:00:00Z,set,a,b," + "x" * 301 + "\n",
+                    'not-a-time,set,a,b,c\n', '2026-12-06T10:00:00Z,set,a,b,"c\nd"\n', "2026-12-06T10:00:00Z,set,a\n"):
+            self.assertEqual(self.rb.append_rows(self.root, bad)[0], 0, bad)
+        self.assertFalse((self.root / "rail/runbooks.flow.csv").exists())
+
+    def test_diff_exits_1_while_an_edit_is_pending_and_0_after(self):
+        self.rb.append_rows(self.root, "2026-12-06T10:00:00.000Z,reorder,a--a1,a--a2,\n")
+        run = lambda: subprocess.run([sys.executable, str(BUILD), "--diff", "--root", str(self.root)], capture_output=True, text=True, cwd="/")
+        pending = run()
+        self.assertEqual(pending.returncode, 1)
+        self.assertIn("a--a1", pending.stdout)
+        (self.root / "skills/suite/a.md").write_text("# A\n\n## A2\n\nTrigger: t2.\n\nDone when d2.\n\n## A1\n\nTrigger: t1.\n\nDone when d1. See [b](b.md#b1).\n")
+        self.assertEqual(run().returncode, 0)
+
+    def test_the_server_appends_valid_rows_and_refuses_the_rest(self):
+        import http.client
+        import threading
+        srv = self.rb.make_server(self.root, 0)
+        self.addCleanup(srv.server_close)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        port = srv.server_port
+        local = {"Host": f"127.0.0.1:{port}", "Origin": f"http://127.0.0.1:{port}", "content-type": "text/csv"}
+
+        def call(method, path, body=None, headers=None):
+            c = http.client.HTTPConnection("127.0.0.1", port)
+            c.request(method, path, body=body, headers=headers if headers is not None else local)
+            r = c.getresponse()
+            return r.status, r.read()
+        row = "2026-12-06T10:00:00.000Z,reorder,a--a1,a--a2,\n"
+        status, body = call("POST", "/log", row)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["differs"], ["a--a1"])
+        self.assertEqual(call("GET", "/expected", None, {"Host": f"127.0.0.1:{port}"})[0], 200)
+        self.assertEqual(call("POST", "/log", row, {**local, "Origin": "http://evil.example"})[0], 403)
+        self.assertEqual(call("POST", "/log", row, {**local, "Host": "evil.example"})[0], 403)
+        self.assertEqual(call("GET", "/expected", None, {"Host": "evil.example"})[0], 403)
+        self.assertEqual(call("POST", "/log", "2026-12-06T10:00:00Z,rm_rf,a,b,c\n")[0], 400)
+        self.assertEqual(call("POST", "/log", "x" * 70000)[0], 413)
+        self.assertEqual(call("POST", "/elsewhere", row)[0], 403)
+        self.assertEqual(len(self.rb.read_log(self.root)), 1)
+
+    def test_the_page_knows_its_source_hash_buffers_in_the_browser_and_has_no_manual_export(self):
+        self.build_page()
+        text = (self.root / "rail/runbooks.html").read_text()
+        model = json.loads(re.search(r'id="model">(.*?)</script>', text, re.S).group(1))
+        self.assertRegex(model["sha"], r"^[0-9a-f]{12}$")
+        self.assertIn('id="saved"', text)
+        for gone in ('id="csv"', "Save CSV", "download"):
+            self.assertNotIn(gone, text.replace(re.findall(r"<script>(.*?)</script>", text, re.S)[0], "").split('id="model"')[0])
+        script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
+        for want in ("fetch('/log'", "fetch('/expected'", "localStorage", "runbooks-ws:", "place=", "Not saved to the repo", "opacity", "setInterval"):
+            self.assertIn(want, script)
+
+    def build_page(self):
+        subprocess.run([sys.executable, str(BUILD), "--root", str(self.root), "--write"], capture_output=True, text=True, cwd="/")
+
+
 if __name__ == "__main__":
     unittest.main()
