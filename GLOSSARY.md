@@ -392,6 +392,17 @@ The header tag `runbook` that marks an internal **runbook**. It is never publish
 link. An untagged runbook is published and invokable.
 _Avoid_: private, hidden
 
+**Observable audit**:
+A check run by code, never by the model, that prints `audit: <gate> pass|fail <evidence>` into the session transcript or
+the **ledger**. A third party can read the verdict without trusting the agent. Spec:
+[observable audits](context/observable-audits.md).
+_Avoid_: self-check, "I verified" (a claim, not an audit)
+
+**Prose gate**:
+A `python` fence marked `# Interpret as instructions; do not execute`, which the model reads and reports on. Deprecated
+as of 2026-12-07 and replaced fence by fence with an **observable audit**. The marker now means "not migrated yet".
+_Avoid_: gate (a **safety gate** is code that refuses an action)
+
 **Pits**:
 The measurement of where a session's tokens went, Pareto first, from its own transcript. **check** measures;
 **fix** repairs what it finds.

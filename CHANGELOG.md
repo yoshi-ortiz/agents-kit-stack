@@ -4,6 +4,9 @@ Curated changes grouped by impact. Versions follow monotonic Semantic Versioning
 
 ## [Unreleased]
 
+### Deprecated
+- Prose gates: `python` fences marked `# Interpret as instructions; do not execute` (16 fences in 14 files). Advisory until the first fence migrates. Replacement: an observable audit, spec in [context/observable-audits.md](context/observable-audits.md). Planned for v0.0.8.
+
 ### Added
 - Vendor model sources and distribution changes can use the `[dev.vendor]` commit and tag channel.
 

@@ -53,6 +53,17 @@ Cost: red first, standard library only, no model tokens. Spec: [prompts ontology
 - STATE-6 · entry: `python3 determdinistic.py index` on a repository whose `[logs]` incidents path is a directory of entry files · visible: the entries are read, ids come from the file names, and an RSI append creates a file and takes no lock
 - STATE-7 · entry: `python3 determdinistic.py` with `rail/runbooks.html` absent · visible: the root check passes and `runbooks.py --write` builds the page; parked until the owner picks whether the page is committed
 
+## Epic: AUDIT-0 · v0.0.8: observable audits replace prose gates · benchmark: AUDIT-1 reports `prose: 0` and AUDIT-2 to AUDIT-6 have green tagged tests
+Order: AUDIT-1, AUDIT-2, AUDIT-3, AUDIT-4, AUDIT-5, AUDIT-6, AUDIT-7
+Cost: red first, standard library only, no model tokens. Spec: [observable audits](context/observable-audits.md). Advisory deprecation: nothing is removed until a fence's audit matches its replay. AUDIT-7 waits for the owner's tag choice.
+- AUDIT-1 · entry: `python3 determdinistic.py index` on this repo · visible: an inventory line per `python` fence (file, fence number, `prose` or `audited`) and a total `prose: n`; today n is 16
+- AUDIT-2 · entry: a compiled check run on a fixture · visible: one line `audit: <gate> pass|fail <evidence>`, and a check that prints none FAILs
+- AUDIT-3 · entry: the transcript reader over a fixture session that loaded a gate-bearing runbook and printed no audit line · visible: an `unaudited` finding naming the runbook and the gate, and none for a session that printed the line
+- AUDIT-4 · entry: the replay of saved transcripts for the babysitter lap gate, shadow check against its fence · visible: matching verdicts for every transcript, or the first mismatch named with its turn
+- AUDIT-5 · entry: the babysitter lap gate switched to its compiled check · visible: the marker removed from that fence, the inventory reads `audited` for it, and the cooking record is committed
+- AUDIT-6 · entry: `python3 determdinistic.py index` on a fixture fence that carries the marker after migration · visible: a FAIL naming the file and the fence
+- AUDIT-7 · entry: `python3 skills/fix/scripts/versiongate.py --tag v0.0.8` · visible: exit 0, after the owner picks how to clear the old `v1.2.0` tag; parked until then
+
 ## Epic: REF-0 · the refactored context holds its own tests · benchmark: every line below has a green tagged test
 Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, REF-11, REF-12, REF-13, REF-14, REF-15, REF-16, REF-17, REF-18, REF-19, REF-20, REF-21, REF-22
 - REF-1 · entry: `python3 skills/suite/determdinistic/context.py` on this repo · visible: `ok`, every indexed file reached from `AGENTS.md` within `[context] depth`

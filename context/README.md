@@ -15,6 +15,8 @@ Specs, one file per topic. Read a file when its line applies.
 - [dementia gate](dementia-gate.md): aligned five-pillar dementia gate spec (auto-cure, 85/89/95 tanks, 15m reports, autonomy, persona vs proof)
 - [quantum jump](quantum-jump.md): the working dementia cure, v0.0.5 spec: trigger, actor, handoff, success
 - [prompts ontology](prompts-ontology.md): behavioral spec of the runbook map, pseudoCODER, transcript, pushback and RSI
+- [observable audits](observable-audits.md): the v0.0.8 spec that replaces prose gates with audits a third party can read
+- [coverage](coverage.md): every behavior mapped to its observable, the unobserved ones ranked by pushbacks times burn, and experiment 1
 - [worktrees](worktrees.md): the worktree convergence goal, what we took from the OpenAI Git article, and its proof
 - [leading words](leading-words.csv): the words each context file front-loads, tested by
   `python3 skills/suite/determdinistic/context.py`; the root [determdinistic.py](../determdinistic.py) runs it with the

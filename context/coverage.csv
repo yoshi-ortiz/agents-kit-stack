@@ -1,0 +1,122 @@
+id,kind,name,scope,observable,evidence,words,note
+term:Waste,term,Waste,other,metric,skills/fix/scripts/pits.py::measure,expensive,
+term:Goliath,term,Goliath,other,metric,skills/kit/bigbang/burndown.py::live_count,,
+term:Verbatim,term,Verbatim,other,none,,verbatim|requirements.md|i said|exact words,no check that a decision cites it
+term:Grounded instinct,term,Grounded instinct,other,none,,instinct|assumption|guess|what the product does,
+term:Pareto walk,term,Pareto walk,other,none,,,
+term:Reward,term,Reward,other,audit,skills/fix/scripts/rsi.py::evaluate_episode,,
+term:Episode,term,Episode,other,audit,skills/fix/scripts/cooking.py::judge,cold run,
+term:Splendor,term,Splendor,other,audit,skills/kit/bigbang/splendor.py::Splendor,splendor|elegant,
+term:Stars,term,Stars,other,audit,skills/kit/bigbang/burndown.py::stars,,
+term:Kaizen,term,Kaizen,other,audit,skills/fix/scripts/cooking.py::judge,,
+term:Dementia,term,Dementia,observer,finding,skills/fix/scripts/watch.py::findings,dementia|forgot|lost the goal|already told,
+term:Rotten food,term,Rotten food,other,finding,skills/fix/scripts/watch.py::escalate,rotten,
+term:Decontamination,term,Decontamination,other,none,,decontaminat|polluted|fresh session|clean context,
+term:Quantum jump cure,term,Quantum jump cure,other,audit,skills/fix/scripts/jump.py::decide,quantum|jump|fresh ceo,
+term:MERCH STORE,term,MERCH STORE,other,none,,merch,proposed context
+term:Owner,term,Owner,other,none,,,
+term:Campus,term,Campus,other,none,,,
+term:Campus visit,term,Campus visit,other,none,,campus visit|coach,
+term:CEO,term,CEO,other,finding,skills/fix/scripts/contracts.py::_built,,
+term:CTO,term,CTO,other,finding,skills/fix/scripts/contracts.py::_serial,,
+term:Plain words,term,Plain words,other,none,,english|spanish|espanol|español,
+term:Epic,term,Epic,other,none,,,
+term:Ticket,term,Ticket,other,audit,skills/fix/scripts/drift_gate.py::active_ticket_ids,,
+term:Live,term,Live,other,audit,skills/kit/bigbang/loop.py::live,,
+term:Receipt,term,Receipt,other,audit,skills/fix/scripts/receiptgate.py::check,,
+term:Burndown,term,Burndown,other,metric,skills/kit/bigbang/burndown.py::brief,burndown,
+term:Drift,term,Drift,other,audit,skills/fix/scripts/drift_gate.py::evaluate,,
+term:Frontier,term,Frontier,other,none,,,
+term:ORM,term,ORM,other,none,,orm,
+term:Domain index,term,Domain index,other,none,,domain index|domains.external|reuse,
+term:Owner step,term,Owner step,other,finding,skills/fix/scripts/contracts.py::_repeated,owner step|asked again|ask me,
+term:Safety gate,term,Safety gate,other,finding,skills/fix/scripts/contracts.py::_gate_asks,safety gate,
+term:Shot,term,Shot,other,none,,,
+term:Delivery,term,Delivery,other,audit,skills/fix/scripts/delivery.py::stale_hops,hand-up,
+term:Brief,term,Brief,other,audit,skills/fix/scripts/railgate.py::brief,,
+term:Chain,term,Chain,other,finding,skills/fix/scripts/jump.py::tree_breaches,nest,
+term:Wake,term,Wake,other,metric,skills/fix/scripts/pits.py::measure,polling,
+term:Ledger,term,Ledger,other,none,,,
+term:Worktree graph,term,Worktree graph,other,none,,worktree|one writer|checkout,graph.py unbuilt (GRAPH-0)
+term:Rail,term,Rail,other,audit,skills/fix/scripts/contracts.py::Contract,,
+term:Contract,term,Contract,other,audit,skills/fix/scripts/contracts.py::Contract,,
+term:Flow,term,Flow,other,none,,,
+term:Step,term,Step,other,none,,,
+term:Persona,term,Persona,other,none,,yoshi|golden retriever,
+term:Suite,term,Suite,other,none,,,
+term:Runbook,term,Runbook,other,audit,skills/suite/determdinistic/context.py::main,,
+term:Method,term,Method,other,none,,,
+term:reciPYs,term,reciPYs,other,none,,recipys,
+term:Leading word,term,Leading word,other,audit,skills/suite/determdinistic/context.py::main,leading word,
+term:Stamp,term,Stamp,other,none,,,
+term:Notes,term,Notes,other,none,,,
+term:Incident,term,Incident,observer,none,,incident|incidents.md,LOGIC-8 unbuilt
+term:Hallucination,term,Hallucination,observer,none,,hallucinat|false fact|made up|not true,LOGIC-0 unbuilt
+term:Frustration,term,Frustration,observer,finding,skills/fix/scripts/watch.py::findings,frustrat|wtf|how many times,
+term:Pushback,term,Pushback,observer,finding,skills/fix/scripts/watch.py::findings,pushback|correction,
+term:Stall,term,Stall,other,none,,stall,deprecated meaning
+term:Root cause,term,Root cause,observer,none,,root cause,LOGIC-6 unbuilt
+term:Burn,term,Burn,observer,none,,,LOGIC-5 unbuilt; coverage.py rank is the prototype
+term:RSI,term,RSI,other,audit,skills/fix/scripts/rsi.py::audit,,
+term:Obsolete context,term,Obsolete context,observer,none,,obsolete,LOGIC-10 unbuilt
+term:Learning,term,Learning,observer,audit,skills/fix/scripts/rsi.py::propose_learnings,,
+term:Cooking,term,Cooking,other,audit,skills/fix/scripts/cooking.py::check,,
+term:Prompts ontology,term,Prompts ontology,other,none,,,
+term:pseudoCODER,term,pseudoCODER,other,none,,pseudocoder,
+term:Transcript,term,Transcript,observer,none,,,LOGIC-3 unbuilt
+term:Runbook tag,term,Runbook tag,other,none,,runbook tag,
+term:Observable audit,term,Observable audit,observer,none,,,AUDIT-2 unbuilt
+term:Prose gate,term,Prose gate,observer,none,,prose gate|interpret as instructions,AUDIT-1 unbuilt
+term:Pits,term,Pits,other,metric,skills/fix/scripts/pits.py::measure,,
+term:Eat your own food,term,Eat your own food,other,none,,own food|dogfood,
+role:LAB director (Cyber Yoshi),role,LAB director (Cyber Yoshi),other,none,,lab|director,
+role:Counselor (elephant),role,Counselor (elephant),other,none,,counselor|elephant,
+role:CEO,role,CEO,other,finding,skills/fix/scripts/contracts.py::_built,,
+role:CTO,role,CTO,other,finding,skills/fix/scripts/contracts.py::_serial,,
+role:Goldfish (mini genius),role,Goldfish (mini genius),other,finding,skills/fix/scripts/contracts.py::_heavy,,
+rule:1-Grounded,rule,1-Grounded,other,none,,grounded|open it|walk it|measure first,
+rule:2-Reuse,rule,2-Reuse,other,none,,reuse|already have|already exists|duplicate,
+rule:3-One frontier,rule,3-One frontier,other,none,,one frontier,
+rule:4-Ask once,rule,4-Ask once,other,finding,skills/fix/scripts/contracts.py::_repeated,ask once|asked you,
+rule:5-Lean wakes,rule,5-Lean wakes,other,finding,skills/fix/scripts/contracts.py::_peer_wakes,lean wake|wakes,
+rule:6-Fresh context,rule,6-Fresh context,other,finding,skills/fix/scripts/contracts.py::_context,context cap|fresh context|handoff,
+rule:7-Quickwins,rule,7-Quickwins,other,metric,skills/kit/bigbang/burndown.py::brief,quickwin|quick win,
+rule:8-Pareto walks,rule,8-Pareto walks,other,none,,,
+rule:9-Live means proven,rule,9-Live means proven,other,audit,skills/kit/bigbang/loop.py::live,proven|is it live|done means,
+rule:10-Async agile,rule,10-Async agile,other,finding,skills/fix/scripts/contracts.py::_serial,parallel|async,
+rule:11-Moves every shot,rule,11-Moves every shot,other,audit,skills/fix/scripts/spend.py::budget_fails,flat|moved,
+rule:12-Japanese care,rule,12-Japanese care,other,audit,skills/kit/bigbang/burndown.py::stars,needless effort,
+rule:13-Plain words,rule,13-Plain words,other,audit,skills/fix/scripts/dementia_gate.py::check_reader_load,five bullets,
+model:Lap gate,model,Lap gate,other,none,,lap|re-rail,partly drift_gate; no audit line
+model:Waste,model,Waste,other,metric,skills/fix/scripts/pits.py::measure,,
+model:Goliath,model,Goliath,other,audit,skills/kit/bigbang/loop.py::live,,
+model:Cooking,model,Cooking,other,audit,skills/fix/scripts/cooking.py::check,,
+model:Roles,model,Roles,other,finding,skills/fix/scripts/contracts.py::_built,,
+model:Models,model,Models,other,finding,skills/fix/scripts/contracts.py::_heavy,opus|sonnet|haiku,
+model:Lookup,model,Lookup,other,none,,latest|find v|where is|worktree list|git tag,
+model:Coach an EXEC,model,Coach an EXEC,other,none,,coach|exec|splendor,
+model:Tank,model,Tank,other,audit,skills/fix/scripts/tankgate.py::gate,88|plan percent,
+fence:skills/build/SKILL.md#1,fence,skills/build/SKILL.md#1,other,none,,red test,prose
+fence:skills/check/SKILL.md#1,fence,skills/check/SKILL.md#1,other,none,,method edit,prose
+fence:skills/fix/SKILL.md#1,fence,skills/fix/SKILL.md#1,other,none,,unverified,prose
+fence:skills/ship/SKILL.md#1,fence,skills/ship/SKILL.md#1,other,none,,release|stays green,prose
+fence:skills/sketch/SKILL.md#1,fence,skills/sketch/SKILL.md#1,other,none,,,prose
+fence:skills/suite/babysitter.md#1,fence,skills/suite/babysitter.md#1,other,none,,re-rail|decontaminate|rotten|cheaper move,prose lap gate
+fence:skills/suite/babysitter.md#2,fence,skills/suite/babysitter.md#2,other,audit,skills/fix/scripts/cooking.py::judge,revert|burns more|no kaizen,compiled in cooking.py
+fence:skills/suite/determdinistic/recipys.md#1,fence,skills/suite/determdinistic/recipys.md#1,other,none,,support request,example fence
+fence:skills/suite/fix-helper.md#1,fence,skills/suite/fix-helper.md#1,other,none,,,prose
+fence:skills/suite/implement.md#1,fence,skills/suite/implement.md#1,other,none,,red first|worktree,prose
+fence:skills/suite/kit-helper.md#1,fence,skills/suite/kit-helper.md#1,other,none,,bigbang|judge of state,prose
+fence:skills/suite/observe.md#1,fence,skills/suite/observe.md#1,other,none,,,prose
+fence:skills/suite/project.md#1,fence,skills/suite/project.md#1,other,none,,,prose
+fence:skills/suite/ship-and-land.md#1,fence,skills/suite/ship-and-land.md#1,other,none,,,prose
+fence:skills/suite/worktrees.md#1,fence,skills/suite/worktrees.md#1,other,none,,worktree|one writer,prose
+fence:skills/suite/worktrees.md#2,fence,skills/suite/worktrees.md#2,other,none,,uncommitted|stranded|rebase|dirty,prose
+fence:skills/suite/worktrees.md#3,fence,skills/suite/worktrees.md#3,other,none,,takeover|live writer|still dirty,prose
+rule:sabotage-stopping-while-an,rule,sabotage: stopping while an independent ticket is open,other,none,,stopping both|why are you stopping|supposed to complete|backlog|just go,no detector in pits
+rule:sabotage-asking-the-owner,rule,sabotage: asking the owner a step already decided,other,finding,skills/fix/scripts/contracts.py::_repeated,already decided|asked again,
+rule:sabotage-treating-a-merged,rule,sabotage: treating a merged rail as a peer's opinion,other,none,,peer|opinion,
+rule:sabotage-falling-back-to,rule,sabotage: falling back to a hidden subagent without saying so,other,finding,skills/fix/scripts/contracts.py::_goldfish_subagents,subagent,
+rule:sabotage-briefing-a-result,rule,sabotage: briefing a result without opening its screenshot,other,audit,skills/fix/scripts/receiptgate.py::check,white screenshot|screenshots,
+rule:sabotage-retrying-a-refused,rule,sabotage: retrying a refused step unchanged,other,none,,refused|retry,
+rule:sabotage-performing-bureaucracy,rule,sabotage: performing bureaucracy,other,none,,bureaucracy|table|report that,
