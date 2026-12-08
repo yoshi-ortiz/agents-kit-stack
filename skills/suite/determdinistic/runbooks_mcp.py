@@ -36,6 +36,8 @@ TOOLS = [
     tool("link", "Add a hand-off.", ["method", "to"], method=METHOD, to=METHOD),
     tool("unlink", "Remove a hand-off.", ["method", "to"], method=METHOD, to=METHOD),
     tool("place", "Move cards; layout only.", ["items"], items={"type": "array", "items": {"type": "object"}}),
+    tool("put_shape", "Draw or change a section, sticky note or ink stroke on the board.", ["id", "kind", "x", "y"], id=S, kind=S, x={"type": "integer"}, y={"type": "integer"}, w={"type": "integer"}, h={"type": "integer"}, label=S),
+    tool("delete_shape", "Remove a drawing from the board.", ["id"], id=S),
     tool("undo", "Undo the last edit."),
     tool("redo", "Redo the last undone edit."),
 ]
@@ -50,9 +52,8 @@ def call(root, name, args):
     if name not in {t["name"] for t in TOOLS}:
         return f"no tool {name}", True
     if name == "get_graph":
-        return json.dumps({"runbooks": rb.build_model(files(root))["runbooks"] and [
-            {"runbook": f["slug"], "title": f["title"], "methods": [{"method": f"{f['slug']}--{m['slug']}", "name": m["name"], "links": [u for _, u in m["links"]]}
-                                                                    for m in f["methods"]]} for f in files(root)], "positions": rb.read_layout(root)}), False
+        return json.dumps({"runbooks": [{"runbook": f["slug"], "title": f["title"], "methods": [{"method": f"{f['slug']}--{m['slug']}", "name": m["name"],
+                                        "links": [u for _, u in m["links"]]} for m in f["methods"]]} for f in files(root)], "positions": rb.read_layout(root)}), False
     if name == "lint":
         return json.dumps([{"method": f"{f['slug']}--{m['slug']}", "missing": m["missing"]} for f in files(root) for m in f["methods"] if m["missing"]]), False
     if name == "get_method":

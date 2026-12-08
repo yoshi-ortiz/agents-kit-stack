@@ -17,7 +17,6 @@ SUITE = "skills/suite"
 LAYOUT_HEAD = ["kind", "key", "x", "y", "w", "h", "label", "flow"]
 UNDO = "rail/.locks/undo.json"
 FENCE_OF = {"recipe": "python", "prompt": "csv", "flow": "mermaid"}
-ZONES = ("loop", "rails", "pit stop", "tools", "")
 
 
 class Refused(Exception):
@@ -357,18 +356,22 @@ def place(f, items):
     for it in items:
         key = it["runbook"]
         find_runbook(f, key)
-        row = next((r for r in rows if r["key"] == key), None)
+        row = next((r for r in rows if r["key"] == key and r["kind"] == "runbook"), None)
         if it.get("x") is None:
-            rows = [r for r in rows if r["key"] != key or r.get("flow") == "yes"]
+            rows = [r for r in rows if r["key"] != key or r["kind"] != "runbook" or r.get("flow") == "yes"]
             continue
         if row is None:
             row = dict.fromkeys(LAYOUT_HEAD, "") | {"kind": "runbook", "key": key}
             rows.append(row)
         row["x"], row["y"] = int(it["x"]), int(it["y"])
-        if "zone" in it:
-            if it["zone"] not in ZONES:
-                raise Refused("unknown zone")
-            row["label"] = it["zone"]
+    write_layout(f, rows)
+
+
+def layout_rows(f):
+    return list(csv.DictReader(io.StringIO(f.read(rb.LAYOUT) or ",".join(LAYOUT_HEAD) + "\n")))
+
+
+def write_layout(f, rows):
     out = io.StringIO()
     w = csv.DictWriter(out, LAYOUT_HEAD, lineterminator="\n", extrasaction="ignore")
     w.writeheader()
@@ -376,8 +379,30 @@ def place(f, items):
     f.write(rb.LAYOUT, out.getvalue())
 
 
+def put_shape(f, id, kind, x, y, w=0, h=0, label=""):
+    """A drawing on the board: a section rectangle, a sticky note or an ink stroke. Never part of a runbook."""
+    label = str(label)
+    if kind not in ("section", "note", "ink") or not re.match(r"^[\w-]{1,40}$", str(id)):
+        raise Refused("kind is section, note or ink")
+    if "\n" in label or "\r" in label or len(label) > (6000 if kind == "ink" else 200):
+        raise Refused("a label is one short line")
+    if kind == "ink" and not re.match(r"^-?\d+( -?\d+)+$", label):
+        raise Refused("ink is a list of numbers")
+    rows = [r for r in layout_rows(f) if not (r["key"] == id and r["kind"] != "runbook")]
+    rows.append({"kind": kind, "key": id, "x": int(x), "y": int(y), "w": int(w), "h": int(h), "label": label, "flow": ""})
+    write_layout(f, rows)
+
+
+def delete_shape(f, id):
+    rows = layout_rows(f)
+    keep = [r for r in rows if not (r["key"] == id and r["kind"] != "runbook")]
+    if len(keep) == len(rows):
+        raise Refused("no such shape")
+    write_layout(f, keep)
+
+
 COMMANDS = {c.__name__: c for c in (create_runbook, rename_runbook, delete_runbook, create_method, rename_method, delete_method,
-                                    move_method, set_noul, set_section, link, unlink, retarget, place)}
+                                    move_method, set_noul, set_section, link, unlink, retarget, place, put_shape, delete_shape)}
 
 
 def history(root):
@@ -397,42 +422,58 @@ def commit(root, changes):
             rb.atomic_write(path, new)
 
 
+def plan(root, name, args, h):
+    """{rel: (text now, text after)} for one command, without writing."""
+    f = Files(root)
+    if name in ("undo", "redo"):
+        if not h[name]:
+            raise Refused(f"nothing to {name}")
+        step = h[name][-1]
+        changes = {rel: (now, then) for rel, (then, now) in step.items()} if name == "undo" else {rel: tuple(v) for rel, v in step.items()}
+        if any(f.read(rel) != expected for rel, (expected, _) in changes.items()):
+            raise Refused("stale: the file changed since that step")
+        return changes
+    if name not in COMMANDS:
+        raise Refused(f"unknown command {name}")
+    try:
+        COMMANDS[name](f, **args)
+    except (TypeError, KeyError, ValueError, StopIteration) as e:
+        raise Refused(f"bad arguments: {e}")
+    disk = Files(root)
+    return {rel: (disk.read(rel), new) for rel, new in f.plan.items() if disk.read(rel) != new}
+
+
 def run(root, name, args=None, base=None):
-    """{ok, reason, diff, undo, redo}. `base` maps a file to the rev the caller read; a touched file on another rev refuses."""
+    """{ok, reason, diff, undo, redo}. `base` maps a file to the rev the caller read; a touched file on another rev refuses.
+
+    Only the files an edit touches are locked, so edits to different runbooks never wait for each other.
+    """
     root, args = Path(root), args or {}
-    with rb.locked(root, ["editor"]):
-        h = history(root)
-        try:
-            if name in ("undo", "redo"):
-                if not h[name]:
-                    raise Refused(f"nothing to {name}")
-                step = h[name][-1]
-                changes = {rel: (now, then) for rel, (then, now) in step.items()} if name == "undo" else {rel: tuple(v) for rel, v in step.items()}
-                f = Files(root)
-                if any(f.read(rel) != expected for rel, (expected, _) in changes.items()):
-                    raise Refused("stale: the file changed since that step")
-                h[name].pop()
-                h["redo" if name == "undo" else "undo"].append(step)
-            else:
-                if name not in COMMANDS:
-                    raise Refused(f"unknown command {name}")
-                f = Files(root)
-                try:
-                    COMMANDS[name](f, **args)
-                except (TypeError, KeyError, ValueError, StopIteration) as e:
-                    raise Refused(f"bad arguments: {e}")
-                disk = Files(root)
-                changes = {rel: (disk.read(rel), new) for rel, new in f.plan.items() if disk.read(rel) != new}
+    try:
+        for _ in range(5):
+            changes = plan(root, name, args, history(root))
+            with rb.locked(root, changes):
+                now = Files(root)
+                if any(now.read(rel) != old for rel, (old, _) in changes.items()):
+                    continue  # another writer got there between the plan and the lock: plan again on what is there now
                 if any(rel in changes and rb.rev(root / rel) != want for rel, want in (base or {}).items()):
                     raise Refused("stale: reread")
-                if changes:
-                    h["undo"] = (h["undo"] + [changes])[-50:]
-                    h["redo"] = []
-            commit(root, changes)
-            (root / UNDO).parent.mkdir(parents=True, exist_ok=True)
-            rb.atomic_write(root / UNDO, json.dumps(h))
-        except Refused as e:
-            return {"ok": False, "reason": str(e), "diff": "", "undo": len(h["undo"]), "redo": len(h["redo"])}
+                commit(root, changes)
+                with rb.locked(root, ["undo-history"]):  # the one shared file; held only to record the step
+                    h = history(root)
+                    if name in ("undo", "redo"):
+                        h["redo" if name == "undo" else "undo"].append(h[name].pop())
+                    elif changes:
+                        h["undo"] = (h["undo"] + [changes])[-50:]
+                        h["redo"] = []
+                    (root / UNDO).parent.mkdir(parents=True, exist_ok=True)
+                    rb.atomic_write(root / UNDO, json.dumps(h))
+            break
+        else:
+            raise Refused("busy: try again")
+    except Refused as e:
+        h = history(root)
+        return {"ok": False, "reason": str(e), "diff": "", "undo": len(h["undo"]), "redo": len(h["redo"])}
     diff = "".join("".join(difflib.unified_diff((old or "").splitlines(True), (new or "").splitlines(True), rel, rel))
                    for rel, (old, new) in changes.items())
     return {"ok": True, "reason": "", "diff": diff, "undo": len(h["undo"]), "redo": len(h["redo"])}
