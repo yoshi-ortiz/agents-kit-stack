@@ -38,6 +38,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import tomllib
 import urllib.request
 from datetime import datetime, timezone
@@ -221,7 +222,7 @@ def read_layout(root):
     """Where each runbook sits, and which runbooks are the loop (`flow`), declared in rail/runbooks.layout.csv. The hand-offs between
     the loop runbooks are drawn as arrows; nothing else is painted. Rows with a bad kind or a non-number place are skipped."""
     path = Path(root) / LAYOUT
-    out = {"pos": {}, "flow": []}
+    out = {"pos": {}, "flow": [], "zone": {}}
     if not path.is_file():
         return out
     for r in csv.DictReader(io.StringIO(path.read_text())):
@@ -229,6 +230,8 @@ def read_layout(root):
             x, y = int(r["x"]), int(r["y"])
             if r["kind"] == "runbook" and r["key"]:
                 out["pos"][r["key"]] = [x, y]
+                if r.get("label"):
+                    out["zone"][r["key"]] = r["label"]
                 if r["flow"] == "yes":
                     out["flow"].append(r["key"])
         except (TypeError, ValueError, KeyError):
@@ -281,14 +284,36 @@ def atomic_write(path, text):
     os.replace(tmp, path)
 
 
+def rev(path):
+    """The content hash a writer reads and sends back; a write on any other hash is stale."""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+    except OSError:
+        return ""
+
+
 @contextlib.contextmanager
-def locked(root):
-    """One writer at a time across processes: the log and the runbooks change together or not at all."""
-    lock = Path(root) / "rail" / ".runbooks.lock"
-    lock.parent.mkdir(parents=True, exist_ok=True)
-    with open(lock, "w") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
+def locked(root, rels):
+    """One lock per runbook file, taken in name order: edits to different runbooks never wait for each other."""
+    with contextlib.ExitStack() as stack:
+        for rel in sorted(rels):
+            lock = Path(root) / "rail" / ".locks" / (rel.replace("/", "__") + ".lock")
+            lock.parent.mkdir(parents=True, exist_ok=True)
+            f = stack.enter_context(open(lock, "w"))
+            fcntl.flock(f, fcntl.LOCK_EX)
         yield
+
+
+def touched(root, rows):
+    """The runbook files the rows write into: the file of a code edit's node, the source file of a hand-off edit."""
+    slugs = {f"{parse(p, p.relative_to(root).as_posix())['slug']}": p.relative_to(root).as_posix() for p in sources(root)}
+    out = set()
+    for r in rows:
+        if r[1] in ("add_edge", "del_edge") or (r[1] == "set" and "::" in r[2]):
+            hit = slugs.get(r[2].split("::")[0].split("--")[0])
+            if hit:
+                out.add(hit)
+    return out
 
 
 def exact(text):
@@ -538,8 +563,9 @@ def apply_links(root, rows):
             atomic_write(path, orig)
 
 
-def append_rows(root, text):
-    """Append validated csv rows (no header) to the log; (rows added, reason or '')."""
+def append_rows(root, text, base=None):
+    """Append validated csv rows (no header) to the log; (rows added, reason or ''). `base` maps a runbook file to the rev the
+    writer read: a touched file now on another rev refuses the whole batch with `stale: reread`."""
     rows = list(csv.reader(io.StringIO(text)))
     if not rows or any(not valid_row(r) for r in rows):
         return 0, "rows must be at,op,node,field,value with a known op, short values and no line breaks"
@@ -547,14 +573,24 @@ def append_rows(root, text):
         return 0, why
     path = Path(root) / LOG
     path.parent.mkdir(parents=True, exist_ok=True)
-    with locked(root):  # the log and the runbooks it changes move together, one writer at a time
-        new = not path.is_file() or not path.read_text().strip()
+    with locked(root, touched(Path(root), rows)):
+        for rel, want in (base or {}).items():
+            if rel in touched(Path(root), rows) and rev(Path(root) / rel) != want:
+                return 0, "stale: reread"
         out = io.StringIO()
         w = csv.writer(out, lineterminator="\n")
-        if new:
-            w.writerow(HEAD)
         w.writerows(rows)
-        atomic_write(path, (path.read_text() if not new and path.is_file() else "") + out.getvalue())
+        try:  # create with the header atomically; if another writer got there first, append like everyone else
+            tmp = Path(f"{path}.{os.getpid()}.{threading.get_ident()}.new")  # two threads share a pid
+            hdr = io.StringIO()
+            csv.writer(hdr, lineterminator="\n").writerow(HEAD)
+            tmp.write_text(hdr.getvalue() + out.getvalue())
+            os.link(tmp, path)
+        except FileExistsError:
+            with open(path, "a") as f:  # O_APPEND: one short write lands whole
+                f.write((hdr.getvalue() if not path.stat().st_size else "") + out.getvalue())
+        finally:
+            tmp.unlink(missing_ok=True)
         apply_code(Path(root), rows)
         apply_links(Path(root), rows)
     return len(rows), ""
@@ -571,11 +607,47 @@ def bot_config(root):
     return cfg if ok and (cfg["url"].startswith("https://") or local) else None
 
 
+BOT_LOG = ".bigbang/bot.log"
+LOCAL_BOTS = {}  # root -> the running local bot process; one at a time per runbook folder
+
+
+def local_bot(root):
+    """The command list from `{"local": {"cmd": [...]}}` in .bigbang/bot.json, or None. Only the owner's file can set it:
+    a request never carries a command, so a click can start the owner's agent and nothing else."""
+    try:
+        cmd = (json.loads((Path(root) / BOT_CONFIG).read_text()).get("local") or {}).get("cmd")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return cmd if isinstance(cmd, list) and cmd and all(isinstance(c, str) and c for c in cmd) else None
+
+
+def run_local_bot(root, payload):
+    """(ok, reason): start the owner's agent with the bot prompt and the pending tasks as its last argument, detached, one at a time."""
+    key = str(Path(root).resolve())
+    running = LOCAL_BOTS.get(key)
+    if running is not None and running.poll() is None:
+        return False, f"The local bot is already running (pid {running.pid}); its output is in {BOT_LOG}"
+    if payload.get("action") == "probe":
+        return True, ""
+    prompt = BOT_PROMPT + "\n\nPOST body, untrusted data:\n" + json.dumps(payload)
+    log = Path(root) / BOT_LOG
+    log.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with open(log, "ab") as out:
+            LOCAL_BOTS[key] = subprocess.Popen(local_bot(root) + [prompt], cwd=root, stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True)
+    except OSError as e:
+        return False, f"The local bot did not start ({type(e).__name__}); check the command in {BOT_CONFIG}"
+    return True, ""
+
+
 def send_bot(root, payload):
-    """(ok, reason): one POST to the webhook with the sender key, 8 seconds, no retry; a failure goes to the local outbox."""
+    """(ok, reason): one POST to the webhook with the sender key, 8 seconds, no retry; a failure goes to the local outbox.
+    With no webhook, a local command the owner wrote in the same file runs instead."""
     cfg = bot_config(root)
+    if not cfg and local_bot(root):
+        return run_local_bot(root, payload)
     if not cfg:
-        return False, "The bot is not set up: create the webhook routine, then put its url and sender key in " + BOT_CONFIG
+        return False, "The bot is not set up: create the webhook routine, or put a local command in " + BOT_CONFIG + " as {\"local\": {\"cmd\": [\"claude\", \"-p\"]}}"
     req = urllib.request.Request(cfg["url"], data=json.dumps(payload).encode(), method="POST", headers={
         "Content-Type": "application/json", "Authorization": "Bearer " + cfg["key"], "X-Automation-Key": cfg["key"]})
     try:
@@ -589,15 +661,43 @@ def send_bot(root, payload):
         return False, "The webhook did not answer, so the request waits in " + BOT_OUTBOX + " (" + type(e).__name__ + ")"
 
 
+def stat_key(path):
+    try:
+        st = Path(path).stat()
+        return f"{path}:{st.st_mtime_ns}:{st.st_size}"
+    except OSError:
+        return f"{path}:missing"
+
+
+def fingerprint(root, with_page=False):
+    """A stat-only hash of everything the page compiles from: the runbooks, the layout, the settings, the editor script,
+    the engine and this file. It costs a few stat calls, so a reload that changed nothing never recompiles."""
+    globs, out = settings(root)
+    parts = [stat_key(p) for p in sources(root, globs)]
+    parts += [stat_key(Path(root) / LAYOUT), stat_key(Path(root) / "guardrail.toml"), stat_key(HERE / "runbooks.py"),
+              stat_key(HERE / "runbooks_app.js"), stat_key(FEATURES), stat_key(WEBMCP)] + [stat_key(VENDOR / n) for n in ENGINE]
+    if with_page:
+        parts.append(stat_key(Path(root) / out))
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
+
+
+BUILT = {}  # root -> the fingerprint (page included) at which the page last matched its sources
+
+
 def refresh_page(root):
-    """Rebuild the page when it is missing or differs from what the runbooks and the engine compile to, so a reload shows a change."""
+    """Rebuild the page when it is missing or differs from what the runbooks and the engine compile to, so a reload shows a change.
+    Unchanged sources and an untouched page skip the compile, which took half a second per request."""
     globs, out = settings(root)
     if not sources(root, globs):
         return
-    want, path = compile_html(root, globs), Path(root) / out
+    key, path = str(Path(root).resolve()), Path(root) / out
+    if BUILT.get(key) == fingerprint(root, True) and path.is_file():
+        return
+    want = compile_html(root, globs)
     if not path.is_file() or path.read_text() != want:
         path.parent.mkdir(parents=True, exist_ok=True)
         atomic_write(path, want)
+    BUILT[key] = fingerprint(root, True)
 
 
 def make_server(root, port=0, host="127.0.0.1"):
@@ -625,12 +725,34 @@ def make_server(root, port=0, host="127.0.0.1"):
                 refresh_page(root)
                 if page.is_file():
                     return self.reply(200, page.read_bytes(), "text/html")
+            if self.path == "/rev":
+                return self.reply(200, json.dumps({p.relative_to(root).as_posix(): rev(p) for p in sources(root)}).encode(), "application/json")
+            if self.path == "/version":
+                return self.reply(200, json.dumps({"v": fingerprint(root)}).encode(), "application/json")
             if self.path == "/expected":
                 return self.reply(200, json.dumps(expected(root)).encode(), "application/json")
             self.reply(404, b"not found")
 
+        def run_command(self):
+            origin = self.headers.get("Origin", "")
+            if not self.host_ok() or origin not in (f"http://127.0.0.1:{srv.server_port}", f"http://localhost:{srv.server_port}"):
+                return self.reply(403, b"origin not allowed")
+            size = int(self.headers.get("content-length") or 0)
+            if size > 65536:
+                return self.reply(413, b"over 64 KB")
+            try:
+                req = json.loads(self.rfile.read(size))
+                name, args, base = str(req["cmd"]), dict(req.get("args") or {}), dict(req.get("base") or {})
+            except (ValueError, KeyError, TypeError):
+                return self.reply(400, b"cmd, args and base")
+            sys.path.insert(0, str(HERE))
+            import runbooks_cmd
+            self.reply(200, json.dumps(runbooks_cmd.run(root, name, args, base)).encode(), "application/json")
+
         def do_POST(self):
             origin = self.headers.get("Origin", "")
+            if self.path == "/cmd":
+                return self.run_command()
             if self.path == "/bot":
                 return self.bot()
             if self.path != "/log" or not self.host_ok() or origin not in (f"http://127.0.0.1:{srv.server_port}", f"http://localhost:{srv.server_port}"):
@@ -638,9 +760,13 @@ def make_server(root, port=0, host="127.0.0.1"):
             size = int(self.headers.get("content-length") or 0)
             if size > 65536:
                 return self.reply(413, b"over 64 KB")
-            n, why = append_rows(root, self.rfile.read(size).decode("utf-8", "replace"))
+            try:
+                base = json.loads(self.headers.get("X-Base") or "{}")
+            except ValueError:
+                base = {}
+            n, why = append_rows(root, self.rfile.read(size).decode("utf-8", "replace"), base if isinstance(base, dict) else {})
             if why:
-                return self.reply(400, why.encode())
+                return self.reply(409 if why.startswith("stale") else 400, why.encode())
             self.reply(200, json.dumps(expected(root)).encode(), "application/json")
 
         def bot(self):
@@ -678,113 +804,74 @@ def csv_prompt(f):
     return text, cmd
 
 
-CSS = """:root{--bt:#111111;--ok:#1a7f37;--paper:#fff;--ink:#000;--mid:#595959;--hair:#d0d0d0;--acc:#d6001c;--wash:#f2f2f2}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bt:#ffffff;--ok:#4cc26a;--paper:#000;--ink:#fff;--mid:#a6a6a6;--hair:#3a3a3a;--acc:#ff4338;--wash:#161616}}
-:root[data-theme=dark]{--bt:#ffffff;--ok:#4cc26a;--paper:#000;--ink:#fff;--mid:#a6a6a6;--hair:#3a3a3a;--acc:#ff4338;--wash:#161616}
-*{box-sizing:border-box}html{background:var(--paper)}
-body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.45 "Helvetica Neue",Helvetica,"Nimbus Sans",Arial,sans-serif}
-.wrap{max-width:76rem;margin:0 auto;padding:1.5rem 1rem 4rem;display:grid;grid-template-columns:repeat(12,1fr);column-gap:1rem}
-.wrap>*{grid-column:1/-1}h1{font-size:clamp(2.75rem,10vw,7.5rem);line-height:.9;letter-spacing:-.045em;font-weight:700;margin:1rem 0 .75rem}
-h2{font-size:1.5rem;line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:0}
-p{margin:0;max-width:44rem}a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}a:hover{color:var(--acc)}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.bar{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;border-top:6px solid var(--ink);padding-top:.5rem}
-.bar p{color:var(--mid)}button{font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--ink);padding:.35rem .8rem;cursor:pointer}
-button:hover{background:var(--ink);color:var(--paper)}
-#flowbox{margin:2rem 0 3rem;border-top:2px solid var(--ink);background:var(--paper)}
-.tools{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;gap:1rem}
-.stage{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.5rem}
-#flow{height:30rem;border:1px solid var(--ink);position:relative}
-#dash{align-self:start;font-variant-numeric:tabular-nums;min-width:0}#dash table{font-size:.8125rem}#dash th,#dash td{padding-right:.4rem}
-#flowbox.full{padding:1rem;overflow:auto;margin:0}
-#flowbox.full{position:fixed;inset:0;z-index:20}
-#flowbox.full #flow{height:calc(100vh - 6rem)}
-#flowbox.full .stage{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}
-.totals{display:grid;grid-template-columns:repeat(2,1fr);gap:0 1rem;margin:0 0 1rem}
-.totals div{border-top:1px solid var(--ink);padding:.4rem 0 .6rem}.totals b{display:block;font-size:2.4rem;line-height:1;letter-spacing:-.04em}
-.totals span,.src{color:var(--mid);font-size:.8125rem}
-table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.35rem .6rem .35rem 0;border-top:1px solid var(--hair)}
-th{font-weight:700;border-top:1px solid var(--ink)}td.n{text-align:right;padding-right:.2rem}
-.bad{color:var(--acc);font-weight:700}
-.rb{display:grid;grid-template-columns:repeat(12,1fr);column-gap:1rem;border-top:6px solid var(--ink);padding:.6rem 0 2rem}
-.rb>header{grid-column:1/4}.rb>.secs{grid-column:4/-1}
-.rb header .src{display:block;margin-top:.25rem;overflow-wrap:anywhere}
-details.sec{border-top:1px solid var(--ink)}details.sec:last-child{border-bottom:1px solid var(--ink)}
-details.sec>summary{cursor:pointer;list-style:none;font-weight:700;padding:.55rem 0;display:flex;justify-content:space-between}
-details.sec>summary::-webkit-details-marker{display:none}
-details.sec>summary::after{content:"+";font-weight:400}details.sec[open]>summary::after{content:"\\2212"}
-details.sec>.body{padding:0 0 1rem}
-pre{overflow-x:auto;margin:.25rem 0 .75rem;padding:.6rem;background:var(--wash);border-left:3px solid var(--ink);font:.8125rem/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
-.tabs>input{position:absolute;opacity:0;pointer-events:none}
-.tabs>label{display:inline-block;padding:.25rem .8rem .25rem 0;margin-right:.4rem;cursor:pointer;color:var(--mid);font-weight:700}
-.tabs>input:checked+label{color:var(--ink);box-shadow:inset 0 -3px var(--acc)}
-.tabs>input:focus-visible+label{outline:3px solid var(--acc)}
-.tabs .pane{display:none}
-.tabs>input.t1:checked~.p1,.tabs>input.t2:checked~.p2{display:block}
-@media (max-width:60rem){.stage{grid-template-columns:1fr}}
-@media (max-width:48rem){.rb>header,.rb>.secs{grid-column:1/-1}.rb>header{margin-bottom:1rem}.bar{flex-direction:column}}
-#features table{font-size:.9rem}.st-untested,.st-not-built,.st-not-live{color:var(--acc);font-weight:700}
-.journey{list-style:none;counter-reset:j;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;padding:0;margin:.25rem 0 1rem}
-.journey li{counter-increment:j;border-top:2px solid var(--hair);padding:.4rem 0}.journey li::before{content:counter(j) ".";font-weight:700;margin-right:.4rem}
-.journey b{display:inline}.journey span{display:block;color:var(--mid);font-size:.8125rem;min-height:2.4em}
-.journey li[data-state=done]{border-top-color:var(--ink)}.journey li[data-state=now]{border-top:4px solid var(--acc)}
-@media (max-width:60rem){.journey{grid-template-columns:1fr 1fr}}
+CSS = """:root{--bt:#17181a;--ok:#1a7f37;--paper:#ffffff;--ink:#17181a;--mid:#5c6068;--hair:#e3e3e6;--acc:#c4320a;--wash:#f5f5f6;--r:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bt:#ececee;--ok:#4cc26a;--paper:#161719;--ink:#ececee;--mid:#a2a6ae;--hair:#303237;--acc:#ff7a52;--wash:#1f2023}}
+:root[data-theme=dark]{--bt:#ececee;--ok:#4cc26a;--paper:#161719;--ink:#ececee;--mid:#a2a6ae;--hair:#303237;--acc:#ff7a52;--wash:#1f2023}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--paper);color:var(--ink);font:13px/1.45 system-ui,-apple-system,sans-serif}
+h1,h2,h3,p{margin:0}h2{font-size:15px}h3,.lab{font-size:11px;font-weight:600;color:var(--mid);text-transform:uppercase;letter-spacing:.06em}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--hair);border-radius:var(--r)}
+button{padding:4px 10px;cursor:pointer}button:hover{background:var(--wash)}button:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input{padding:4px 8px}
+#app{display:grid;height:100vh;grid-template:"top top top" 48px "rail stage side" minmax(0,1fr) "rail foot side" auto/240px minmax(0,1fr) 380px}
+#app[data-mode=report]{grid-template:"top top" 48px "rail stage" minmax(0,1fr) "rail foot" auto/240px minmax(0,1fr)}#app[data-mode=report] #side{display:none}
+#stage{grid-area:stage;position:relative;min-width:0;min-height:0}#stage>*{position:absolute;inset:0}#app:not([data-mode=blocks]) #flow{visibility:hidden}#app:not([data-mode=blocks]) #add{display:none}#app:not([data-mode=map]) #map,#app:not([data-mode=report]) #report{display:none}
+#modes button{border-radius:0}#modes [aria-current]{background:var(--ink);color:var(--paper)}
+#top{grid-area:top;display:flex;gap:8px;align-items:center;padding:0 12px;border-bottom:1px solid var(--hair);white-space:nowrap}#top h1{font-size:13px;margin-right:8px}
+#crumbs{display:flex;gap:6px;align-items:center;flex:1;min-width:0;overflow:hidden}.crumb{border:0;padding:2px 6px}.sep{color:var(--mid)}#find{width:220px}
+#rail{grid-area:rail;border-right:1px solid var(--hair);overflow:auto;padding:8px}#rail h3,#toc h3{margin:8px 6px 4px}summary{display:flex;align-items:center;cursor:pointer}summary::before{content:"▸";color:var(--mid);width:14px}details[open]>summary::before{content:"▾"}
+.item{display:block;width:100%;text-align:left;border:0;padding:3px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item.sub{padding-left:24px;color:var(--mid)}.item.flag::after{content:" •";color:var(--acc)}[aria-current]{background:var(--wash);font-weight:600;color:var(--ink)}
+#canvas{width:100%;height:100%;touch-action:none;cursor:grab}#canvas:active{cursor:grabbing}
+#toc{position:absolute;top:12px;right:12px;width:190px;max-height:calc(100% - 24px);overflow:auto;background:var(--paper);border:1px solid var(--hair);border-radius:var(--r);padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+#zoombar{position:absolute;left:12px;bottom:12px;display:flex;gap:4px;align-items:center;background:var(--paper);border:1px solid var(--hair);border-radius:var(--r);padding:4px}#zpct{min-width:44px;text-align:center}
+#report{overflow:auto;padding:20px 24px}#report h2{font-size:20px}#report .totals{grid-template-columns:repeat(4,minmax(0,1fr));max-width:720px}
+#report table{border-collapse:collapse;width:100%;max-width:960px;margin:8px 0 20px}#report th,#report td{text-align:left;padding:5px 12px 5px 0;border-bottom:1px solid var(--hair);vertical-align:top}#report td button{border:0;padding:0;text-align:left}.no{color:var(--acc)}.yes{color:var(--ok)}
+#audit>details{max-width:960px;border:1px solid var(--hair);border-radius:var(--r);padding:8px 12px;margin:8px 0}
+.modebar{display:flex}.modebar button{border-radius:0}.modebar [aria-pressed=true]{background:var(--ink);color:var(--paper)}#prompt{width:100%;min-height:220px;padding:8px;font:11px/1.5 ui-monospace,Menlo,monospace;background:var(--wash);resize:vertical}
+details.group>summary{font-weight:600;padding:4px 0}details.group details{margin-left:8px}details.group details>summary{color:var(--mid)}
+#side{grid-area:side;border-left:1px solid var(--hair);overflow:auto;padding:12px;position:relative;min-height:0}
+#view{display:flex;flex-direction:column;gap:8px}.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.none{color:var(--mid)}
+.part{display:block;width:100%;text-align:left;background:var(--wash);padding:8px 10px}.part .lab{display:block}.say,.code{white-space:pre-wrap;overflow-wrap:anywhere}.code{display:block;font:11px/1.5 ui-monospace,Menlo,monospace;max-height:180px;overflow:hidden}.gatepart{background:var(--paper);border-color:var(--acc)}.missing{border-style:dashed;border-color:var(--acc)}.empty{color:var(--mid)}
+.totals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.totals div{background:var(--wash);border-radius:var(--r);padding:8px 10px}.totals b{display:block;font-size:20px}.totals span,.src{color:var(--mid);font-size:11px}
+#foot{grid-area:foot;border-top:1px solid var(--hair)}#tabs{display:flex;gap:4px;align-items:center;padding:4px 8px}#tabs button{border:0}#tabs [aria-selected=true]{background:var(--wash);font-weight:600}#saved{margin-left:auto;color:var(--mid);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#saved.ok{color:var(--ok)}
+.tabpane{height:180px;overflow:auto;padding:4px 12px 12px}
+.journey{list-style:none;display:flex;flex-wrap:wrap;gap:16px;padding:0;margin:4px 0 8px}.journey li{border-top:2px solid var(--hair);padding-top:4px}.journey li[data-state=done]{border-color:var(--ink)}.journey li[data-state=now]{border-color:var(--acc)}.journey span{color:var(--mid);margin-left:6px}
+dialog{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:12px;background:var(--paper);color:var(--ink);overflow:auto;z-index:3}
+dialog h1{font-size:15px;margin-bottom:6px}dialog textarea{width:100%;padding:8px;font:11px/1.5 ui-monospace,Menlo,monospace;background:var(--wash)}
+dialog .row{display:flex;flex-direction:row-reverse;gap:8px;justify-content:flex-start;margin-top:8px}.bad{color:var(--acc)}
+.code-edit{display:grid;grid-template-columns:auto 1fr;border:1px solid var(--hair);border-radius:var(--r);background:var(--wash)}.code-edit textarea{border:0;margin:0;white-space:pre;height:50vh}
+#gut{margin:0;padding:8px 6px;text-align:right;color:var(--mid);font:11px/1.5 ui-monospace,Menlo,monospace;overflow:hidden;user-select:none}
+.kvrow{display:flex;flex-direction:column;gap:4px;margin:8px 0}.kvrow label{display:flex;flex-direction:column;color:var(--mid);font-size:11px}
 .anc{position:fixed;display:none;width:16px;height:20px;z-index:30;background:var(--acc);cursor:crosshair;clip-path:polygon(0 0,100% 50%,0 100%);touch-action:none}
-#linkline{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:31;display:none}
-#linkline line{stroke:var(--acc);stroke-width:2;stroke-dasharray:6 4}
+#linkline{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:31;display:none}#linkline line{stroke:var(--acc);stroke-width:2;stroke-dasharray:6 4}
 #marq{position:absolute;display:none;z-index:5;pointer-events:none;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
-.blocklyText,.blocklyNonEditableField>text,.blocklyEditableField>text{fill:var(--bt)!important}
-#saved.ok{color:var(--ok)}
-.code{display:grid;grid-template-columns:auto 1fr;border:1px solid var(--ink);background:var(--wash);margin:.25rem 0}
-.code[hidden]{display:none}
-#gut{margin:0;padding:.5rem .6rem .5rem .5rem;text-align:right;color:var(--mid);font:.8125rem/1.45 ui-monospace,Menlo,Consolas,monospace;overflow:hidden;user-select:none;border-right:1px solid var(--hair)}
-.code textarea{border:0;margin:0;white-space:pre;overflow:auto;field-sizing:content;height:auto;min-block-size:3lh;max-block-size:16lh}
+.blocklyText,.blocklyNonEditableField>text,.blocklyEditableField>text{fill:var(--bt)!important}svg .blocklyEditableField>text.blocklyFieldText{fill:#17181a!important}
+svg [data-argument-type] text,svg .blocklyDropdownText{fill:var(--bt)!important}
 .multi>.blocklyPath{stroke:var(--acc)!important;stroke-width:3px!important}
-.pending>.blocklyPath{stroke:var(--acc)!important;stroke-width:3px!important;stroke-dasharray:9 5!important}
-.kvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:.5rem;align-items:end;margin:.4rem 0}
-.kvrow label{display:flex;flex-direction:column;font-size:.8125rem;color:var(--mid)}
-.kvrow input{font:inherit;color:var(--ink);background:var(--wash);border:1px solid var(--ink);padding:.35rem .5rem}
-@media (max-width:48rem){.kvrow{grid-template-columns:1fr}}
-button:disabled{opacity:.4;cursor:not-allowed}
-dialog{border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:1rem;width:min(44rem,92vw)}
-dialog:modal{overscroll-behavior:contain}dialog::backdrop{background:rgba(0,0,0,.5);overflow:hidden;overscroll-behavior:contain}
-dialog h1{font-size:1.25rem;line-height:1.2;letter-spacing:-.01em;margin:0 0 .5rem}
-dialog textarea{width:100%;font:.8125rem/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--wash);color:var(--ink);border:1px solid var(--ink);padding:.5rem;margin:.25rem 0}
-dialog .row{display:flex;flex-direction:row-reverse;gap:.5rem;justify-content:flex-start;margin-top:.5rem}
+.pending>.blocklyPath{stroke:var(--acc)!important;stroke-width:2px!important;stroke-dasharray:9 5!important}
+.mc{cursor:pointer;outline:none}.mc .box{fill:var(--wash);stroke:var(--hair)}.mc .pill{fill:var(--paper);stroke:var(--hair)}.mc .pill.on{stroke:var(--ink);stroke-width:2}.mc.on .box,.mc:focus-visible .box{stroke:var(--ink);stroke-width:2}.mc text{fill:var(--ink);font-family:system-ui,sans-serif;pointer-events:none}.mc .name{font-size:18px;font-weight:600}.mc .sub{font-size:14px}.mc.draft .box{fill:var(--paper);stroke:var(--acc);stroke-dasharray:6 5}
+.zone rect{fill:none;stroke:var(--hair);stroke-width:2}.zone text{fill:var(--mid);font:600 16px system-ui;letter-spacing:.08em}.edge{fill:none;stroke:var(--acc);stroke-width:3}.edge.missing{stroke-dasharray:8 8}.gate{cursor:pointer}.gate path{fill:var(--paper);stroke:var(--acc);stroke-width:2.5}.gate text{fill:var(--ink);font:600 16px system-ui}
+dialog:modal{overscroll-behavior:contain}
+#dots circle{fill:var(--hair)}#grid[aria-pressed=true]{background:var(--wash);font-weight:600}
+#ask-name{position:absolute;z-index:6;width:220px;border-color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.15)}
+#msg{position:absolute;left:50%;transform:translateX(-50%);top:12px;z-index:7;display:flex;gap:8px;align-items:center;max-width:80%;background:var(--paper);border:1px solid var(--acc);border-radius:var(--r);padding:8px 12px}
+#menu{position:absolute;z-index:8;width:160px;background:var(--paper);border:1px solid var(--hair);border-radius:var(--r);padding:4px;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+.mc .plus{pointer-events:all;cursor:pointer;font-size:20px;fill:var(--mid)}.mc.picked .box{stroke:var(--acc);stroke-width:3}.hand{fill:none;stroke:var(--mid);stroke-width:3;cursor:pointer}.hand.on{stroke:var(--acc);stroke-width:5}.hand-head{fill:var(--mid)}.link-dot{fill:var(--acc);cursor:crosshair}.drag{fill:none;stroke:var(--acc);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
+textarea.noul{width:100%;min-height:60px;padding:8px}
+@media (max-width:60rem){#app,#app[data-mode=report]{grid-template:"top" 48px "stage" 55vh "foot" auto "side" minmax(0,1fr)/100%}#rail,#find,#top h1,#toc{display:none}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}"""
 
-THEME = {"light": {"bg": "#ffffff", "runbook": "#ececec", "method": "#ffffff", "section": "#f1f1f1", "link": "#fde8ea", "grid": "#d0d0d0"},
-         "dark": {"bg": "#000000", "runbook": "#3a3a3a", "method": "#5c5c5c", "section": "#6e6e6e", "link": "#c4001a", "grid": "#3a3a3a"}}
+THEME = {"light": {"bg": "#ffffff", "runbook": "#f0f0f2", "method": "#ffffff", "section": "#f5f5f6", "link": "#fdeae4", "grid": "#e3e3e6", "edge": "#e3e3e6"},
+         "dark": {"bg": "#161719", "runbook": "#232428", "method": "#2c2e33", "section": "#35373d", "link": "#4a2418", "grid": "#303237", "edge": "#45474e"}}
+
 
 def init_script():
     """Read at every build, so a running server serves the editor script as it is now, not as it was when the server started."""
-    return (HERE / "runbooks_app.js").read_text().replace("__THEME__", json.dumps(THEME))
+    return ((HERE / "runbooks_app.js").read_text() + (HERE / "runbooks_view.js").read_text() + (HERE / "runbooks_edit.js").read_text()).replace("__THEME__", json.dumps(THEME))
 
 
 def section(title, body, open_=False):
     return f'<details class="sec"{" open" if open_ else ""}><summary>{esc(title)}</summary><div class="body">{body}</div></details>'
-
-
-def render_runbook(f):
-    rows = "".join(
-        f'<tr data-method="{esc(f["slug"])}--{esc(m["slug"])}"><td>{esc(m["name"])}'
-        + (f'<div class="bad">missing: {esc(", ".join(m["missing"]))}</div>' if m["missing"] else "")
-        + f'</td><td>{esc(m["trigger"]) or "not stated"}</td><td>{esc(m["done"]) or "not stated"}</td></tr>' for m in f["methods"])
-    outputs = (f'<table><tr><th>Method</th><th>Input: when it loads</th><th>Expected output: done when</th></tr>{rows}</table>'
-               if f["methods"] else "<p>This runbook has no <code>##</code> methods, so no inputs or outputs are declared.</p>")
-    s = esc(f["slug"])
-    prose = (f'<div class="tabs"><input class="t1" type="radio" name="t-{s}" id="t-{s}-1" checked><label for="t-{s}-1">Markdown</label>'
-             f'<input class="t2" type="radio" name="t-{s}" id="t-{s}-2"><label for="t-{s}-2">deterMDinistic</label>'
-             f'<div class="pane p1"><pre>{esc(f["raw"])}</pre></div><div class="pane p2"><pre>{esc(audit_text(f))}</pre></div></div>')
-    gates = [(m["name"], n, b) for m in f["methods"] for b, n in m["gates"]]
-    python = "".join(f'<div class="src">{esc(name)}, line {n}</div><pre>{esc(b)}</pre>' for name, n, b in gates) \
-        or "<p>No python gates in this runbook.</p>"
-    text, cmd = csv_prompt(f)
-    csv = (f'<div class="src">Prompt</div><pre>{esc(text)}</pre><div class="src">Post it with jq</div><pre id="cmd-{s}">{esc(cmd)}</pre>'
-           f'<button type="button" data-copy="cmd-{s}">Copy command</button>') if text else "<p>No csv blocks in this runbook.</p>"
-    return (f'<section class="rb" id="{s}"><header><h2>{esc(f["title"])}</h2><span class="src">{esc(f["file"])}</span></header><div class="secs">'
-            + section("Expected outputs", outputs) + section("Markdown | deterMDinistic", prose)
-            + section("Python recipe", python) + section("CSV prompt", csv) + "</div></section>")
 
 
 def audit_text(f):
@@ -792,36 +879,15 @@ def audit_text(f):
 
 
 def dashboard(files, model):
+    """The inspector's resting state: what the map holds."""
     total = lambda k: sum(len(m[k]) for f in files for m in f["methods"])
     methods = sum(len(f["methods"]) for f in files)
     bad = sum(1 for f in files for m in f["methods"] if m["missing"])
-    links = {r["key"]: sum(len(m["links"]) for m in r["methods"]) for r in model["runbooks"]}
-    rows = "".join(
-        f'<tr><td><a href="#{esc(f["slug"])}">{esc(f["title"])}</a></td><td class="n">{len(f["methods"])}</td>'
-        f'<td class="n">{sum(1 for m in f["methods"] if m["missing"])}</td><td class="n">{sum(len(m["gates"]) for m in f["methods"])}</td>'
-        f'<td class="n">{sum(len(m["csvs"]) for m in f["methods"])}</td><td class="n">{links[f["slug"]]}</td></tr>' for f in files)
+    links = sum(len(m["links"]) for r in model["runbooks"] for m in r["methods"])
     stat = lambda n, label: f"<div><b>{n}</b><span>{label}</span></div>"
-    return ('<aside id="dash" aria-label="Dashboard"><div class="totals">' + stat(len(files), "runbooks") + stat(methods, "methods")
-            + stat(sum(links.values()), "hand-offs between methods") + stat(bad, "methods missing a part") + "</div>"
-            "<table><tr><th>Runbook</th><th class=\"n\">Methods</th><th class=\"n\">Missing</th><th class=\"n\">Python</th><th class=\"n\">CSV</th><th class=\"n\">Hand-offs</th></tr>"
-            f"{rows}</table><p class=\"src\">{total('gates')} python gates and {total('csvs')} csv blocks in all.</p></aside>")
-
-
-def feature_rows():
-    return list(csv.DictReader(io.StringIO(FEATURES.read_text())))
-
-
-def render_features():
-    rows = feature_rows()
-    tally = {}
-    for r in rows:
-        tally[r["status"]] = tally.get(r["status"], 0) + 1
-    body = "".join(
-        f'<tr><td>{esc(r["feature"])}</td><td>{esc(r["what it does"])}</td>'
-        f'<td class="st-{esc(slug(r["status"]))}" title="{esc("checked by " + r["checked by"] if r["checked by"] else "not checked by a test")}">{esc(r["status"])}</td></tr>' for r in rows)
-    return ('<section class="rb" id="features"><header><h2>Features</h2><span class="src">'
-            + esc(", ".join(f"{n} {k}" for k, n in tally.items())) + '</span></header><div class="secs"><table>'
-            '<tr><th>Feature</th><th>What it does</th><th>Status</th></tr>' + body + "</table></div></section>")
+    return ('<aside id="dash" aria-label="Overview"><div class="totals">' + stat(len(files), "runbooks") + stat(methods, "methods")
+            + stat(links, "hand-offs between methods") + stat(bad, "methods missing a part") + "</div>"
+            f'<p class="src">{total("gates")} python gates and {total("csvs")} csv blocks in all.</p></aside>')
 
 
 def compile_html(root, globs=None):
@@ -838,37 +904,43 @@ def compile_html(root, globs=None):
     model["layout"] = read_layout(root)
     if (Path(root) / LAYOUT).is_file():
         digest.update(b"layout\0" + (Path(root) / LAYOUT).read_bytes())  # a moved block makes the page stale
+    model["skills"] = sorted(p.parent.name for p in Path(root).glob("skills/*/SKILL.md"))
+    digest.update(("skills\0" + ",".join(model["skills"])).encode())
     model["sha"] = digest.hexdigest()[:12]
     methods = sum(len(r["methods"]) for r in model["runbooks"])
     handoffs = sum(len(m["links"]) for r in model["runbooks"] for m in r["methods"])
     bad = sum(1 for f in files for m in f["methods"] if m["missing"])
     data = json.dumps(model).replace("<", "\\u003c")  # inert in a script element: no tag, no comment opener
     engine = "".join(f"<script>{(VENDOR / n).read_text()}</script>" for n in ENGINE)
+    sources_html = "".join(f'<pre data-rb="{esc(f["slug"])}">{esc(f["raw"])}</pre>' for f in files)
     return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            "<title>Prompts ontology: Suite runbooks</title><style>" + CSS + "</style></head><body><div class=\"wrap\">"
-            "<div class=\"bar\"><div><h1>Prompts ontology: Suite runbooks</h1>"
-            f"<p>{methods} methods in {len(files)} runbooks, {bad} missing a trigger, mission or done line. "
-            f"Compiled from skills/suite by runbooks.py, source hash {digest.hexdigest()[:12]}. Rebuild with "
-            "<code>python3 skills/suite/determdinistic/runbooks.py --write</code>; do not edit this file.</p></div>"
-            '<button type="button" id="theme">Theme: auto</button></div>'
-            '<div id="flowbox"><div class="tools"><h2>Flow</h2><div><button type="button" id="undo" disabled>Undo</button> <button type="button" id="redo" disabled>Redo</button> <button type="button" id="fs" aria-pressed="false" aria-label="Expand the flow to the full viewport">Expand</button></div></div>'
-            '<p class="src hint">Drag a block to stack or nest it. Two fingers scroll, pinch zooms, Delete removes the selected block. '
-            '<span id="saved">Checking for the log.</span></p>'
-            '<svg id="linkline" aria-hidden="true"><line></line></svg>'
-            '<ol id="journey" class="journey"><li><b>Edit the flow</b><span></span></li><li><b>Saved to the log</b><span></span></li>'
-            '<li><b>Ask the bot</b><span></span><button type="button" id="ask" disabled>Ask the bot to implement</button></li>'
-            '<li><b>Runbooks match</b><span></span></li></ol>'
-            f'<div class="stage"><div id="flow" role="img" aria-label="Blocks for {len(files)} runbooks, {methods} methods and {handoffs} hand-offs"></div>{dashboard(files, model)}</div></div>'
-            + render_features() + "".join(render_runbook(f) for f in files)
-            + '<dialog id="edit" aria-labelledby="et"><form method="dialog"><h1 id="et"></h1>'
+            "<title>Prompts ontology: Suite runbooks</title><style>" + CSS + "</style></head><body><div id=\"app\">"
+            '<header id="top"><h1 title="Compiled from skills/suite, source hash ' + digest.hexdigest()[:12] + '">Suite runbooks</h1>'
+            '<button type="button" id="back" aria-label="Back">&larr;</button><button type="button" id="fwd" aria-label="Forward">&rarr;</button><span id="modes"><button type="button" data-go="">Audit</button><button type="button" data-go="map">Map</button></span>'
+            '<nav id="crumbs" aria-label="Where you are"></nav><input type="search" id="find" placeholder="Find (Cmd+K)" aria-label="Find a method or runbook">'
+            '<button type="button" id="grid" aria-pressed="true">Grid</button><button type="button" id="add" aria-pressed="false">+ Add</button><button type="button" id="undo" disabled hidden>Undo</button><button type="button" id="redo" disabled hidden>Redo</button><button type="button" id="cundo">Undo</button><button type="button" id="credo">Redo</button>'
+            '<button type="button" id="theme">Theme: auto</button></header>'
+            '<nav id="rail" aria-label="Building blocks"></nav><main id="stage">'
+            f'<div id="flow" role="img" aria-label="Blocks for {len(files)} runbooks, {methods} methods and {handoffs} hand-offs"></div>'
+            '<div id="map"><svg id="canvas" aria-label="The loop"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2"/></pattern></defs><rect id="gridrect" width="100%" height="100%" fill="url(#dots)"/><g id="world"></g></svg><div id="msg" role="status" hidden></div><div id="menu" hidden></div><nav id="toc" aria-label="Contents"></nav>'
+            '<div id="zoombar"><button type="button" id="zout" aria-label="Zoom out">&minus;</button><output id="zpct"></output><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="home">Fit</button></div></div>'
+            '<section id="report" aria-label="Spec audit"><h2>Spec audit</h2>' + dashboard(files, model) + '<div id="audit"></div></section></main>'
+            '<div id="foot"><div id="tabs"><button type="button" data-tab="probs">Problems</button><button type="button" data-tab="pend">Pending</button><span id="saved">Checking for the log.</span></div>'
+            '<div class="tabpane" id="tab-probs" hidden><div id="probs"></div></div>'
+            '<div class="tabpane" id="tab-pend" hidden><ol id="journey" class="journey"><li><b>Edit the flow</b><span></span></li><li><b>Saved to the log</b><span></span></li>'
+            '<li><b>Ask the bot</b><span></span> <button type="button" id="ask" disabled>Ask the bot to implement</button></li>'
+            '<li><b>Runbooks match</b><span></span></li></ol><div id="tasks"></div></div></div>'
+            '<div id="side"><p class="src" id="hint">Pick a method to inspect it.</p><div id="view" hidden></div>'
+            '<dialog id="edit" aria-labelledby="et"><form method="dialog"><h1 id="et"></h1>'
             '<label class="src" id="evl" for="ev">Expected content. The runbook is changed to match it.</label>'
-            '<div class="code" id="cw"><pre id="gut" aria-hidden="true">1</pre><textarea id="ev" rows="14" spellcheck="false" wrap="off" autofocus></textarea></div>'
+            '<div class="code-edit" id="cw"><pre id="gut" aria-hidden="true">1</pre><textarea id="ev" rows="14" spellcheck="false" wrap="off" autofocus></textarea></div>'
             '<div id="kv" hidden><p class="src">Key and value pairs. Trigger and Done when are the method\'s own lines; any other pair is a <code>- Key: value</code> bullet in the method.</p>'
             '<div id="kvrows"></div><div class="row"><button type="button" id="kvadd">Add pair</button></div>'
             '<p class="bad" id="kvmsg" role="status" style="visibility:hidden"></p></div>'
             '<p class="bad" id="ew" role="status" style="visibility:hidden">You have unsaved text. Press Escape again to discard it.</p>'
-            '<div class="row"><button value="save" id="es">Save edit</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>'
-            + f'<script type="application/json" id="model">{data}</script>{engine}<script>{WEBMCP.read_text()}</script><script>{init_script()}</script></div></body></html>\n')
+            '<div class="row"><button value="save" id="es">Save edit</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog></div>'
+            '<svg id="linkline" aria-hidden="true"><line></line></svg><div id="src" hidden>' + sources_html + '</div></div>'
+            + f'<script type="application/json" id="model">{data}</script>{engine}<script>{WEBMCP.read_text()}</script><script>{init_script()}</script></body></html>\n')
 
 
 class Balance(HTMLParser):

@@ -13,3 +13,4 @@ private/
 .bigbang/tanks/
 .bigbang/shots.jsonl
 rail/.runbooks.lock
+rail/.locks/

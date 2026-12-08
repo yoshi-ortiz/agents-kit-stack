@@ -1,18 +1,18 @@
 feature,what it does,status,checked by
 Blocks from the runbooks,"each runbook is a block holding its methods, each with nouls, text, recipe, prompt and flow sections",built,test_the_model_has_a_block_per_method_and_a_hand_off_per_link_to_a_sibling_method
-Triangle notches,"the top and bottom of every block draw as triangles",built,test_the_editor_script_stays_light_and_wires_every_edit_feature
+Flat rounded blocks,"blocks draw as soft rounded cards without notches",built,test_the_editor_script_stays_light_and_wires_every_edit_feature
 Stack nest and snap,"a method goes in a runbook mouth and a section in a method mouth; other pairings are refused",browser-checked,
 Move a method,"drag it; the blocks below it come along",browser-checked,
 New method palette,"drag New method into a runbook and name it; it has five empty sections",built,test_the_toolbox_makes_new_methods_with_five_sections_and_hand_offs
 New hand-off,"drag the hand-off block into a method and pick its target",built,test_the_toolbox_makes_new_methods_with_five_sections_and_hand_offs
-Edit a section,"click a section; a modal dialog edits its text, and Escape with unsaved text asks once more",built,test_the_section_editor_is_a_native_modal_dialog_with_the_unsaved_text_guard
+Edit a section,"click a section; the inspector edits its text beside the canvas, and Escape with unsaved text asks once more",built,test_the_section_editor_is_a_native_modal_dialog_with_the_unsaved_text_guard
 Undo and redo,"buttons and Cmd+Z or Ctrl+Y; one user action is one step, including section edits, new blocks and group moves",built,test_undo_and_redo_are_buttons_and_every_user_action_is_one_undo_step
 Key and value pairs,"nouls is edited as key and value rows with validation; extra pairs are the determdinistic bullets under the method",built,test_the_nouls_editor_is_key_value_rows_with_validation_and_save_is_the_default_button
 Pending blocks stay readable,"a block the runbooks lack gets a dashed outline, never a fade, so its text keeps full contrast",built,test_pending_blocks_are_outlined_not_faded_so_their_text_stays_readable
 Box select,"Shift-drag on the empty canvas selects methods and hand-offs",built,test_box_selection_is_shift_drag_on_the_empty_canvas_and_acts_on_methods_and_hand_offs
 Move or delete a selection,"drag one selected method and the others gather after it; Delete removes them all",browser-checked,
 Pan and zoom,"two fingers pan, pinch or Ctrl and scroll zoom, 0.2 to 2.5",browser-checked,
-Expand,"the canvas takes 3/4 of the width and the dashboard 1/4",built,test_the_expanded_flow_gives_the_canvas_three_quarters_of_the_width
+Workbench,"one screen: outline, canvas, inspector and bottom panel, with Back and Forward",built,test_the_page_has_an_expand_button_a_theme_button_and_a_dashboard_beside_the_graph
 Theme,"auto, light and dark, blocks included, every colour pair 4.5 to 1",built,test_every_text_and_block_colour_pair_holds_contrast_in_both_themes
 Saved change log,"every edit is a row in rail/runbooks.flow.csv, written by the runner and buffered in the browser until it is up",built,test_the_server_appends_valid_rows_and_refuses_the_rest
 Fade what is not implemented,"a block the runbooks do not match yet is faded; implementing it in the runbook clears the fade",built,test_a_nest_that_the_runbooks_do_not_show_yet_differs_and_names_the_edit

@@ -8,8 +8,9 @@ const targets=[];M0.runbooks.forEach(r=>r.methods.forEach(m=>targets.push([m.nam
 let live=null;  // the workspace, once it exists: the palette builds blocks while it is being injected
 const targetsNow=()=>{const now=!live?[]:live.getAllBlocks(false).filter(isM).map(b=>[b.getFieldValue('N'),b.id]);const ids=new Set(now.map(x=>x[1]));return now.concat(targets.filter(x=>!ids.has(x[1])))};
 const mdef=(type,edit)=>({type,message0:'%1',args0:[edit?{type:'field_input',name:'N',text:'New method'}:{type:'field_label_serializable',name:'N'}],
-message1:'%1',args1:[{type:'input_statement',name:'S',check:['section','link']}],previousStatement:'method',nextStatement:'method',style:'method_blocks',tooltip:'A method and its sections'});
+message1:'%1',args1:[{type:'input_statement',name:'S',check:['section','link']}],previousStatement:'method',nextStatement:'method',style:'method_blocks',extensions:['name_only'],tooltip:'A method and its sections'});
 Blockly.Extensions.register('hide_content',function(){this.getField('C').setVisible(false)});
+Blockly.Extensions.register('name_only',function(){this.toString=function(){return this.getFieldValue('N')}});  // a collapsed method reads as its name
 Blockly.defineBlocksWithJsonArray([
 {type:'runbook',message0:'%1',args0:[{type:'field_label_serializable',name:'T'}],message1:'%1',args1:[{type:'input_statement',name:'M',check:'method'}],style:'runbook_blocks',tooltip:'A runbook and its methods'},
 {type:'newrunbook',message0:'%1',args0:[{type:'field_input',name:'T',text:'New runbook'}],message1:'%1',args1:[{type:'input_statement',name:'M',check:'method'}],style:'runbook_blocks',tooltip:'A new runbook: it becomes a file under skills/suite'},
@@ -17,16 +18,16 @@ mdef('method',false),mdef('newmethod',true),
 {type:'section',message0:'%1  %2%3',args0:[{type:'field_label_serializable',name:'K'},{type:'field_label_serializable',name:'V'},{type:'field_label_serializable',name:'C',text:''}],previousStatement:['section','link'],nextStatement:['section','link'],style:'section_blocks',extensions:['hide_content'],tooltip:'Click to edit this section'},
 {type:'handoff',message0:'hands off to %1',args0:[{type:'field_dropdown',name:'TO',options:()=>{const o=targetsNow();return o.length?o:[['none','']]}}],previousStatement:['section','link'],nextStatement:['section','link'],style:'link_blocks'}]);
 const theme=(n,c)=>Blockly.Theme.defineTheme(n,{base:Blockly.Themes.Classic,
-blockStyles:{runbook_blocks:{colourPrimary:c.runbook},method_blocks:{colourPrimary:c.method},section_blocks:{colourPrimary:c.section},link_blocks:{colourPrimary:c.link}},
+blockStyles:Object.fromEntries(['runbook','method','section','link'].map(k=>[k+'_blocks',{colourPrimary:c[k],colourSecondary:c[k],colourTertiary:k==='method'?c.edge:c[k]}])),
 componentStyles:{workspaceBackgroundColour:c.bg,flyoutBackgroundColour:c.bg,flyoutOpacity:1,scrollbarColour:c.grid,scrollbarOpacity:.6,insertionMarkerColour:c.link,insertionMarkerOpacity:.4},
 fontStyle:{family:'"Helvetica Neue",Helvetica,Arial,sans-serif',weight:'bold',size:11}});
 const T={light:theme('runbooks-light',C.light),dark:theme('runbooks-dark',C.dark)};
 const isDark=()=>mode==='dark'||(mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
-const modes=['auto','light','dark'];let mode='auto';
+const modes=['auto','light','dark'];let mode='light';
 try{const m=localStorage.getItem('runbooks-theme');if(modes.includes(m))mode=m}catch(e){}
 let renderer='zelos';
 try{const P=Blockly.utils.svgPaths;
-class TC extends Blockly.zelos.ConstantProvider{constructor(){super();this.NOTCH_WIDTH=20;this.NOTCH_HEIGHT=9}
+class TC extends Blockly.zelos.ConstantProvider{constructor(){super();this.NOTCH_WIDTH=20;this.NOTCH_HEIGHT=0;this.CORNER_RADIUS=10}
 makeNotch(){const w=this.NOTCH_WIDTH,h=this.NOTCH_HEIGHT;return{type:this.SHAPES.NOTCH,width:w,height:h,pathLeft:P.line([P.point(w/2,h),P.point(w/2,-h)]),pathRight:P.line([P.point(-w/2,h),P.point(-w/2,-h)])}}}
 class TR extends Blockly.zelos.Renderer{makeConstants_(){return new TC()}}
 Blockly.blockRendering.register('runbooks',TR);renderer='runbooks'}catch(e){}
@@ -45,7 +46,7 @@ const COLS=4,CW=380;  // runbooks the layout does not place wrap into rows of fo
 const slugT=t=>t.toLowerCase().replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,'-');
 const LAY=M0.layout||{pos:{},flow:[]};
 const keyOf=r=>r.new?slugT(r.title):r.key;
-const at=model=>{const L=model.layout||LAY;let y=Math.max(20,...Object.values(L.pos).map(p=>p[1]+400)),row=0,n=0;const out=model.runbooks.map(r=>{const p=L.pos[keyOf(r)];if(p)return{x:p[0],y:p[1]};
+const at=model=>{const L=model.layout||LAY;let y=Math.max(20,...Object.values(L.pos).map(p=>p[1]+400)),row=0,n=0;const dx=Math.max(20,...Object.values(L.pos).map(p=>p[0]))+CW;let dy=80;const out=model.runbooks.map(r=>{const p=L.pos[keyOf(r)];if(p)return{x:p[0],y:p[1]};if(r.new){const o={x:dx,y:dy};dy+=100+44*r.methods.length;return o}
 const c=n%COLS;row=Math.max(row,60+44*Math.max(1,r.methods.length));const o={x:20+c*CW,y};n++;if(c===COLS-1){y+=row+40;row=0}return o});return{runbooks:out,below:y+(n%COLS?row+40:0)}};
 const build=model=>{const pos=at(model);return{blocks:{languageVersion:0,blocks:model.runbooks.map((r,i)=>({type:r.new?'newrunbook':'runbook',id:r.key,...(r.new?{}:{deletable:false}),x:pos.runbooks[i].x,y:pos.runbooks[i].y,fields:{T:r.new?r.title:r.title+'  '+r.file},inputs:inp('M',r.methods.map(meth))}))
 .concat((model.unplaced||[]).map((m,i)=>({...meth(m),x:20+(i%COLS)*CW,y:pos.below+Math.floor(i/COLS)*120})))}}};
@@ -67,14 +68,18 @@ let selEdge='';  // the arrow picked with a click: a hand-off, so Delete removes
 const handoffsBetween=(a,b)=>ws.getAllBlocks(false).filter(h=>{if(h.type!=='handoff')return false;const m=h.getSurroundParent(),t=ws.getBlockById(h.getFieldValue('TO'));return isM(m)&&isM(t)&&m.getRootBlock()===a&&t.getRootBlock()===b});
 const draw=()=>{cancelAnimationFrame(drawing);drawing=requestAnimationFrame(()=>{deco.replaceChildren();
 flowEdges().forEach(([a,b])=>{const id=a.id+'>'+b.id,on=id===selEdge,g=edge(rectOf(a),rectOf(b)),col=on?'#d6001c':'#d97757',n=handoffsBetween(a,b).length;
+const path=`M${g.line[0]},${g.line[1]} L${g.line[2]},${g.line[3]}`;
 const grp=el('g',{role:'button',tabindex:0,'aria-label':a.getFieldValue('T').split('  ')[0]+' hands off to '+b.getFieldValue('T').split('  ')[0]+(on?', selected: press Delete to remove the link':''),style:'cursor:pointer;outline:none'});
 const pick=()=>{selEdge=on?'':id;draw()};
 grp.append(el('title',{},'Hand-off ('+n+' link'+(n>1?'s':'')+' in the runbook). Click to select, Delete to remove.'),
-el('line',{x1:g.line[0],y1:g.line[1],x2:g.line[2],y2:g.line[3],stroke:'transparent','stroke-width':22}),
-el('line',{x1:g.line[0],y1:g.line[1],x2:g.line[2],y2:g.line[3],stroke:col,'stroke-width':on?6:4,'stroke-linecap':'round'}),el('polygon',{points:g.head.join(','),fill:col}));
+el('path',{d:path,fill:'none',stroke:'transparent','stroke-width':22}),
+el('path',{d:path,fill:'none',stroke:col,'stroke-width':on?6:4,'stroke-linecap':'round'}),el('polygon',{points:g.head.join(','),fill:col}));
 grp.addEventListener('click',e=>{e.stopPropagation();pick()});grp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}});
 deco.append(grp)})})};
-const fit=()=>{const m=ws.getMetrics(),bb=ws.getBlocksBoundingBox(),w=bb.right+40;ws.setScale(Math.min(1,Math.max(.45,m.viewWidth/w)));ws.scroll(0,0)};
+const unstack=()=>{const placed=[];Blockly.Events.disable();  // display only: the layout file keeps its numbers
+ws.getTopBlocks(false).sort((a,b)=>rectOf(a).y-rectOf(b).y||rectOf(a).x-rectOf(b).x).forEach(b=>{let r=rectOf(b),hit;
+while((hit=placed.find(p=>r.x<p.x+p.w+24&&p.x<r.x+r.w+24&&r.y<p.y+p.h+32&&p.y<r.y+r.h+32))){b.moveBy(0,hit.y+hit.h+32-r.y);r=rectOf(b)}placed.push(r)});Blockly.Events.enable()};
+const fit=()=>requestAnimationFrame(()=>{Blockly.svgResize(ws);unstack();draw();ws.setScale(.8);ws.scrollCenter()});
 const grouped=(fn,id)=>{const old=Blockly.Events.getGroup();Blockly.Events.setGroup(id||true);try{return fn()}finally{Blockly.Events.setGroup(old)}};
 const known=new Map();
 const rescan=()=>{known.clear();ws.getAllBlocks(false).filter(b=>b.type==='handoff').forEach(b=>{const p=b.getSurroundParent();if(isM(p))known.set(b.id,[p.id,b.getFieldValue('TO')])})};
@@ -101,11 +106,12 @@ const say=t=>{q('#saved').textContent=t;q('#saved').classList.remove('ok')};
 const know=d=>{rowsSaved=d.rows;diffs=d.differs.length;journey();q('#saved').classList.toggle('ok',online&&!pending.length&&rowsSaved>0&&!diffs)};
 const saved=d=>{say('Saved to rail/runbooks.flow.csv, '+d.rows+' rows, '+d.differs.length+' blocks not in the runbooks yet.');know(d)};
 const offline=()=>{markPending(pending.map(r=>r[2]));journey();say(location.protocol==='http:'?(pending.length?'Not saved to the repo yet: '+pending.length+' edits wait in this browser and are saved as soon as runbooks.py --serve is reachable.':'Waiting for runbooks.py --serve to save edits.'):'Open this page through runbooks.py --serve to save edits to the repo.')};
+let revs={};const sync=async()=>{try{revs=await (await fetch('/rev')).json()}catch(e){}};  // the hash of each runbook as this page last read it; a write on an older one is refused
 async function flush(reload){if(saving||!pending.length)return;saving=true;const rows=pending.slice();
-try{const r=await fetch('/log',{method:'POST',headers:{'content-type':'text/csv'},body:csv(rows)});
-if(r.status===400){const why=await r.text();pending=pending.slice(rows.length);keep();online=true;const d=await (await fetch('/expected')).json();load(build(d.model));markPending(d.differs);say('Not saved: '+why);saving=false;return flush()}  // a refused edit is dropped and the page shows what is really expected
+try{const r=await fetch('/log',{method:'POST',headers:{'content-type':'text/csv','X-Base':JSON.stringify(revs)},body:csv(rows)});
+if(r.status===400||r.status===409){const why=await r.text();pending=pending.slice(rows.length);keep();online=true;await sync();const d=await (await fetch('/expected')).json();load(build(d.model));markPending(d.differs);say('Not saved: '+why);saving=false;return flush()}  // a refused edit is dropped and the page shows what is really expected
 if(!r.ok)throw 0;const d=await r.json();
-pending=pending.slice(rows.length);keep();online=true;lastTasks=d.tasks||[];if(reload){load(build(d.model))}markPending(d.differs);saved(d)}
+pending=pending.slice(rows.length);keep();online=true;await sync();lastTasks=d.tasks||[];if(reload){load(build(d.model))}markPending(d.differs);saved(d)}
 catch(e){online=false;offline()}saving=false;if(pending.length&&online)flush()}
 const row=(op,node,field,value)=>[new Date().toISOString(),op,node,field||'',value||''];
 const emit=r=>{if(r.length){pending.push(...r);keep();journey();online?flush():offline()}};
@@ -141,13 +147,13 @@ const current=()=>pairMode?kvText():ev.value;
 const openEdit=b=>{editing=b;orig=content(b);warned=false;pairMode=b.getFieldValue('K')==='nouls';warn.style.visibility='hidden';
 kv.hidden=!pairMode;cw.hidden=pairMode;q('#evl').hidden=pairMode;gut.hidden=!LANG[b.getFieldValue('K')];q('#evl').textContent=(LANG[b.getFieldValue('K')]||'Expected content')+'. The runbook is changed to match it.';kvrows.replaceChildren();
 if(pairMode){(parsePairs(orig).length?parsePairs(orig):[['Trigger',''],['Done when','']]).forEach(([k,v])=>kvrows.appendChild(kvRow(k,v)));kvCheck()}else{ev.value=orig;save.disabled=false}
-q('#et').textContent=b.getFieldValue('K')+': '+(owner(b)?owner(b).getFieldValue('N'):'');dlg.showModal();gutter()};
-const setSection=(b,v)=>grouped(()=>{b.setFieldValue(v,'C');b.setFieldValue(sum(b.getFieldValue('K'),v),'V')});
+q('#et').textContent=b.getFieldValue('K')+': '+(owner(b)?owner(b).getFieldValue('N'):'');dlg.show();gutter();ev.focus()};
+const setSection=(b,v)=>{grouped(()=>{b.setFieldValue(v,'C');b.setFieldValue(sum(b.getFieldValue('K'),v),'V')});if(shown)lens(shown)};
 dlg.addEventListener('cancel',e=>{if(current()!==orig&&!warned){e.preventDefault();warned=true;warn.style.visibility='visible'}});
 dlg.addEventListener('close',()=>{const b=editing,v=current();editing=null;if(dlg.returnValue==='save'&&b&&v!==orig)setSection(b,v);dlg.returnValue=''});
 let last={id:'',t:0};
 const click=id=>{const b=ws.getBlockById(id);if(!b)return;if(b.type==='section')return openEdit(b);
-if(isM(b)){const now=Date.now();if(last.id===id&&now-last.t<450)b.setCollapsed(!b.isCollapsed());last={id,t:now}}};
+if(isM(b)){lens(id);const now=Date.now();if(last.id===id&&now-last.t<450)b.setCollapsed(!b.isCollapsed());last={id,t:now}}};
 let touchedM=new Set(),touchedH=new Set(),tm=0;
 const schedule=()=>{clearTimeout(tm);tm=setTimeout(()=>{const rows=[...touchedM].flatMap(id=>{const x=ws.getBlockById(id);return isM(x)?place(x):[]}).concat(syncHandoffs([...touchedH]));
 touchedM.clear();touchedH.clear();emit(rows)},60)};
@@ -202,7 +208,7 @@ const TOOLS=[
 run:()=>ws.getTopBlocks(true).filter(isR).map(r=>({runbook:r.id,title:r.getFieldValue('T'),methods:methodsOf(r).map(m=>({id:m.id,name:m.getFieldValue('N'),handoffs:handoffs(m),notInRunbookYet:m.getSvgRoot().classList.contains('pending')}))}))},
 {name:'get-runbook',title:'Read a runbook',description:'Returns the markdown source of one runbook, as compiled into this page.',
 inputSchema:{type:'object',properties:{runbook:{type:'string',description:'A runbook id from list-runbooks, such as babysitter'}},required:['runbook']},annotations:{readOnlyHint:true,untrustedContentHint:true},
-run:({runbook})=>{const p=document.querySelector('#'+CSS.escape(runbook)+' .p1 pre');if(!p)throw new Error('No runbook '+runbook);return p.textContent}},
+run:({runbook})=>{const p=document.querySelector('#src [data-rb="'+CSS.escape(runbook)+'"]');if(!p)throw new Error('No runbook '+runbook);return p.textContent}},
 {name:'get-pending-edits',title:'List edits the runbooks lack',description:'Lists the flow edits the runbooks do not match yet, as tasks naming the runbook line to change, and says whether edits are being saved.',annotations:{readOnlyHint:true,untrustedContentHint:true},
 run:()=>({saved:online,waitingInBrowser:pending.length,tasks:lastTasks})},
 {name:'move-method',title:'Move a method block',description:'Moves one method block into another runbook, or after another method, exactly as a drag in the flow would. The edit is logged, and the block stays faded until the runbook text matches.',
@@ -217,9 +223,15 @@ let n=m.getInputTargetBlock('S');while(n&&!(n.type==='section'&&n.getFieldValue(
 if(!n)throw new Error('No section '+section);setSection(n,String(text).slice(0,8000));return 'Edited '+section+' of '+method}}];
 (async()=>{let d=null;
 if(location.protocol==='http:'){try{const r=await fetch('/expected');if(r.ok)d=await r.json()}catch(e){}}
-if(d){load(build(d.model));online=true;lastTasks=d.tasks||[];markPending(d.differs);saved(d);flush(true)}
+if(d){await sync();load(build(M0));online=true;lastTasks=d.tasks||[];saved(d);flush()}
 else{let s=null;try{s=JSON.parse(localStorage.getItem(WS)||'null')}catch(e){}load(s||build(M0));offline()}})();
 webmcp(TOOLS);
+let seen=null;  // the version the server last reported; a different one means a runbook changed under this page
+const watchRunbooks=async()=>{if(location.protocol!=='http:')return;
+try{const v=(await (await fetch('/version')).json()).v;
+if(seen===null){seen=v;return}
+if(v!==seen){if(!pending.length&&!saving)location.reload();else{botNote='A runbook changed. This page reloads once your edit is saved.';journey()}}}catch(e){}};
+watchRunbooks();setInterval(watchRunbooks,2000);
 setInterval(async()=>{if(pending.length&&!online&&!saving&&location.protocol==='http:')flush(true);
 if(botWait&&online){try{const d=await (await fetch('/expected')).json();markPending(d.differs);lastTasks=d.tasks||[];know(d);
 if(!d.differs.length){botWait=false;botNote='The bot finished: every edit is in the runbooks. Reload to see the rebuilt page.';journey()}}catch(e){}}},4000);
@@ -227,18 +239,8 @@ q('#ask').onclick=async()=>{asking=true;botNote='Sending to the bot';journey();
 try{const r=await fetch('/bot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'implement'})});const d=await r.json();
 botWait=!!d.ok;botNote=d.ok?'Sent '+d.tasks+' tasks. Waiting for the bot to change the runbooks.':(d.reason||'The bot did not accept the request')}
 catch(e){botNote='The runner did not answer'}asking=false;journey()};
-const box=q('#flowbox'),fs=q('#fs');
-const expand=on=>{box.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';
-fs.textContent=on?'Close':'Expand';fs.setAttribute('aria-pressed',on);fs.setAttribute('aria-label',on?'Close the expanded flow':'Expand the flow to the full viewport');
-Blockly.svgResize(ws)};
-fs.onclick=()=>expand(!box.classList.contains('full'));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('full'))expand(false)});
 const th=q('#theme');
 const apply=()=>{if(mode==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=mode;
 th.textContent='Theme: '+mode;ws.setTheme(isDark()?T.dark:T.light)};apply();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply);
 th.onclick=()=>{mode=modes[(modes.indexOf(mode)+1)%3];try{localStorage.setItem('runbooks-theme',mode)}catch(e){}apply()};
-document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const t=q('#'+b.dataset.copy).textContent;
-const done=()=>{b.textContent='Copied'};(navigator.clipboard?navigator.clipboard.writeText(t).then(done,()=>{}):Promise.resolve()).catch(()=>{})});
-document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{const t=document.getElementById(a.getAttribute('href').slice(1));
-if(t){expand(false);const d=t.querySelector('details');if(d)d.open=true}}));
