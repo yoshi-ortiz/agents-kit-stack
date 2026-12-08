@@ -7,6 +7,12 @@ A record holds these lines:
   Waste: <n> -> <n>            lower is better (startup share of input, percent)
   Goliath burn: <n> -> <n>     tokens per newly live ticket, lower is better, `inf` when none went live
   Breach: none | <what>        Verdict: kept | reverted | provisional      Expires: YYYY-MM-DD (provisional only)
+  Interval: <low> .. <high> (95% bootstrap, seed <n>)    N: <events>    Minimum effect: <n>    Settings tried: <n>
+  Held-out: <campus> agrees | disagrees | none: <why>    Clean findings: <k> of <n> sessions (rule of three: at most <p>%)
+  Needs: <sample still missing>    required for `Verdict: inconclusive`, the third outcome next to kept and reverted
+Every record carries its interval, N and held-out result. N under 10 events is inconclusive. A kept change needs a
+better reward, a baseline that ran, an interval wholly below zero that clears the minimum effect, and a held-out campus
+that agrees; a better reward with no breach is never reverted.
 A shot of more than one slice also carries its checkpoints, one per CTO QA delivery, and its span:
   Shot: HH:MM-HH:MM
   Checkpoint: HH:MM <sha> <ticket> waste <n> -> <n> burn <n> -> <n> receipt <path> kept|reverted
@@ -34,7 +40,7 @@ def num(text):
 
 def fields(text):
     found = {}
-    for key in ("Baseline", "Change", "Breach", "Verdict", "Expires"):
+    for key in ("Baseline", "Change", "Breach", "Verdict", "Expires", "Held-out", "Interval", "N", "Minimum effect", "Settings tried", "Clean findings", "Needs"):
         m = re.search(rf"^{key}:\s*(.+)$", text, re.M)
         if m:
             found[key] = m.group(1).strip()
@@ -45,19 +51,55 @@ def fields(text):
     return found
 
 
+RESULT = ("Interval", "N", "Minimum effect", "Held-out", "Settings tried", "Clean findings")
+MIN_N = 10  # events: below this a verdict is a guess, so only inconclusive is allowed
+
+
+def count(text):
+    m = re.match(r"\d+", text)
+    return int(m.group()) if m else None
+
+
+def num_or_none(text):
+    m = re.match(r"-?\d+(?:\.\d+)?", text)
+    return float(m.group()) if m else None
+
+
+def interval(text):
+    """(low, high) of `-22 .. -8 (...)`, or (None, None) for `none: why`."""
+    m = re.match(rf"\s*(-?\d+(?:\.\d+)?)\s*\.\.\s*(-?\d+(?:\.\d+)?)", text)
+    return (float(m.group(1)), float(m.group(2))) if m else (None, None)
+
+
 def judge(text, limit=20):
     """[problem] a cooking record carries; empty when it is valid and its verdict follows the rule."""
     f = fields(text)
-    missing = [k for k in ("Baseline", "Change", "Waste", "Goliath burn", "Breach", "Verdict") if k not in f]
+    missing = [k for k in ("Baseline", "Change", "Waste", "Goliath burn", "Breach", "Verdict", *RESULT) if k not in f]
     if missing:
         return [f"record lacks {', '.join(missing)}"]
-    if f["Verdict"] not in ("kept", "reverted", "provisional"):
-        return [f"verdict `{f['Verdict']}` is not kept, reverted or provisional"]
+    if f["Verdict"] not in ("kept", "reverted", "provisional", "inconclusive"):
+        return [f"verdict `{f['Verdict']}` is not kept, reverted, provisional or inconclusive"]
+    n, low, high, floor = count(f["N"]), *interval(f["Interval"]), num_or_none(f["Minimum effect"])
+    if f["Verdict"] in ("kept", "reverted") and f["Breach"].lower() == "none" and (n is None or n < MIN_N):  # a breach is decisive at any N
+        return [f"inconclusive: N={f['N']} is below {MIN_N} events; the verdict must be inconclusive with a `Needs:` line"]
+    if f["Verdict"] == "inconclusive" and "Needs" not in f:
+        return ["an inconclusive verdict needs a `Needs:` line naming the sample still missing"]
+    if f["Verdict"] == "kept":
+        if high is None or high >= 0:
+            return [f"interval {f['Interval']} spans zero or is missing; a kept change needs an interval wholly below zero"]
+        if floor is None or high > -floor:
+            return [f"interval {f['Interval']} does not beat the minimum effect {f['Minimum effect']}; the sample cannot tell the change from noise"]
     burn, waste = f["Goliath burn"], f["Waste"]
     slices = judge_checkpoints(text, limit)
     better = f["Breach"].lower() == "none" and (burn[1] < burn[0] or (burn[1] == burn[0] and waste[1] < waste[0]))
     if f["Verdict"] == "kept" and not better:
         return ["rotten food: the change is kept without a better reward or with a breach; the verdict must be reverted"] + slices
+    if f["Verdict"] == "reverted" and better:
+        return ["better reward reverted: no breach and less burn (or equal burn and less waste) keeps the change; name the breach or keep it"] + slices
+    if f["Verdict"] == "kept" and f["Baseline"].lower().startswith("none"):
+        return ["kept without a baseline: no episode was run, so the reward is unmeasured; the verdict must be provisional"] + slices
+    if f["Verdict"] == "kept" and not re.match(r"^\S.*\bagrees\b", f["Held-out"]):
+        return ["kept without a held-out campus that agrees: `Held-out: <name> agrees`; a disagreement or `none` keeps the record inconclusive"] + slices
     if f["Verdict"] == "provisional" and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", f.get("Expires", "")):
         return ["a provisional verdict needs `Expires: YYYY-MM-DD`"] + slices
     return slices

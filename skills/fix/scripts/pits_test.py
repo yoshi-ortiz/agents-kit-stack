@@ -600,7 +600,7 @@ class PitsTests(unittest.TestCase):
 
     def test_RAILS_30_method_change_needs_a_valid_cooking_record(self):
         import cooking
-        good = "Baseline: a\nChange: b\nWaste: 70 -> 50\nGoliath burn: inf -> 18\nBreach: none\nVerdict: kept\n"
+        good = "Baseline: a\nChange: b\nWaste: 70 -> 50\nGoliath burn: inf -> 18\nBreach: none\nHeld-out: b agrees\nInterval: -9 .. -4 (95% bootstrap, seed 7)\nN: 12\nMinimum effect: 2\nSettings tried: 1\nClean findings: 0 of 9 sessions\nVerdict: kept\n"
         self.assertEqual(cooking.judge(good), [])
         self.assertTrue(cooking.judge(good.replace("Verdict: kept", "Verdict: kept\nBreach: x").replace("Breach: none", "Breach: rot")))
         self.assertIn("rotten food", cooking.judge(good.replace("inf -> 18", "5 -> 9"))[0])
@@ -668,7 +668,7 @@ class PitsTests(unittest.TestCase):
 
     def test_cooking_checkpoints_cap_a_shot_and_gate_main(self):
         import cooking
-        head = ("Baseline: a\nChange: b\nWaste: 40 -> 30\nGoliath burn: inf -> 18\nBreach: none\nVerdict: kept\n")
+        head = ("Baseline: a\nChange: b\nWaste: 40 -> 30\nGoliath burn: inf -> 18\nBreach: none\nHeld-out: b agrees\nInterval: -9 .. -4 (95% bootstrap, seed 7)\nN: 12\nMinimum effect: 2\nSettings tried: 1\nClean findings: 0 of 9 sessions\nVerdict: kept\n")
         point = lambda at, verdict="kept", burn="9 -> 7": f"Checkpoint: {at} abc1234 PC-3 waste 40 -> 30 burn {burn} receipt receipts/PC-3/a.md {verdict}\n"
         ok = head + "Shot: 06:00-06:50\n" + point("06:15") + point("06:35") + point("06:50")
         self.assertEqual(cooking.judge(ok), [])

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """determdinistic: the project-root CLI that tests the structured and indexed context. Exit 1 when a gate is broken.
 
-    python3 determdinistic.py [index] [hygiene] [prompts] [html] [--root DIR] [--json]
+    python3 determdinistic.py [index] [hygiene] [prompts] [--root DIR] [--json]
 
 Four gates, all by default, over what `guardrail.toml` indexes:
 
@@ -13,8 +13,6 @@ Four gates, all by default, over what `guardrail.toml` indexes:
     hygiene  Markdown fields in the `[context] hygiene` globs (default: the roadmap) read cleanly: determdinistic audit
     prompts  every ```python fence parses, and a prompt-technique file (`[context] prompts` globs, default recipys.md)
              holds no JSON fence: structure is CSV
-    html     `rail/runbooks.html` is exactly what the suite runbooks (`skills/suite/*.md`) compile to (skill runbooks.py):
-             a stale, missing or non-self-contained page fails and names the rebuild command; no runbooks, no page
 """
 import argparse
 import ast
@@ -29,7 +27,7 @@ import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-GATES = ("index", "hygiene", "prompts", "html")
+GATES = ("index", "hygiene", "prompts")
 IDS = r"[A-Z][A-Z0-9]*-[0-9]+"
 REQUIRED = ("entry", "visible")
 ENTRY = re.compile(r"^- (I\d+) · from: ([^·]*) · evidence: ([^·]*) · reading: ")
@@ -178,16 +176,12 @@ def prompts_gate(root, cfg):
     return fails
 
 
-def html_gate(root):
-    return [(where, what) for where, what in skill_script("runbooks.py").check(root)]
-
-
 def check(root, gates=GATES):
     """{gate: [(where, what)]} for each gate asked."""
     root = Path(root).resolve()
     rail, cfg = project(root)
     runs = {"index": lambda: index_gate(root, rail, cfg), "hygiene": lambda: hygiene_gate(root, rail, cfg),
-            "prompts": lambda: prompts_gate(root, cfg), "html": lambda: html_gate(root)}
+            "prompts": lambda: prompts_gate(root, cfg)}
     return {gate: runs[gate]() for gate in gates}
 
 

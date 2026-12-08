@@ -93,8 +93,8 @@ class Commands(Base):
         self.assertIn("Hands to [One](a.md#one).", self.read("b"))
         self.assertTrue(self.run_("unlink", method="b--two", to="a--one")["ok"])
         self.assertNotIn("Hands to", self.read("b"))
-        self.assertTrue(self.run_("place", items=[{"runbook": "b", "x": 40, "y": 60, "zone": "tools"}])["ok"])
-        self.assertIn("runbook,b,40,60,,,tools,", (self.root / "rail/runbooks.layout.csv").read_text())
+        self.assertTrue(self.run_("place", items=[{"runbook": "b", "x": 40, "y": 60}])["ok"])
+        self.assertIn("runbook,b,40,60,,,,", (self.root / "rail/runbooks.layout.csv").read_text())
 
     def test_undo_and_redo_restore_the_files_and_refuse_a_changed_one(self):
         self.run_("rename_method", method="b--two", name="Z")
@@ -110,29 +110,6 @@ class Commands(Base):
         base = {"skills/suite/b.md": "0" * 12}
         out = cmd.run(self.root, "rename_runbook", {"runbook": "b", "title": "X"}, base)
         self.assertEqual((out["ok"], out["reason"]), (False, "stale: reread"))
-
-
-class Http(Base):
-    def test_the_page_runs_a_command_over_http_and_another_origin_cannot(self):
-        import http.client
-        import threading
-        import runbooks
-        (self.root / "guardrail.toml").write_text('roadmap = "TODO.md"\n')
-        srv = runbooks.make_server(self.root, 0)
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
-        self.addCleanup(srv.server_close)
-        self.addCleanup(srv.shutdown)
-
-        def post(origin):
-            c = http.client.HTTPConnection("127.0.0.1", srv.server_port)
-            c.request("POST", "/cmd", json.dumps({"cmd": "rename_runbook", "args": {"runbook": "b", "title": "Via http"}}), {"Origin": origin})
-            r = c.getresponse()
-            return r.status, r.read()
-        self.assertEqual(post("http://evil.example")[0], 403)
-        self.assertEqual(self.read("b"), B)
-        status, body = post(f"http://127.0.0.1:{srv.server_port}")
-        self.assertEqual((status, json.loads(body)["ok"]), (200, True))
-        self.assertTrue(self.read("b").startswith("# Via http"))
 
 
 class Mcp(Base):

@@ -1,8 +1,8 @@
 kind,key,x,y,w,h,label,flow
-runbook,babysitter,900,-240,,,rails,
-runbook,worktrees,560,60,,,rails,
-runbook,shots,600,1380,,,rails,
-runbook,kit-helper,200,-200,,,rails,
+runbook,babysitter,540,120,,,rails,
+runbook,worktrees,1100,120,,,rails,
+runbook,shots,820,120,,,rails,
+runbook,kit-helper,540,-20,,,rails,
 runbook,skills-window,1640,60,,,rails,
 runbook,project,420,640,,,loop,yes
 runbook,implement,420,960,,,loop,yes
@@ -10,5 +10,8 @@ runbook,ship-and-land,1180,640,,,loop,yes
 runbook,observe,1180,960,,,loop,yes
 runbook,recipys,1640,640,,,tools,
 runbook,determdinistic,1640,960,,,tools,
-runbook,fix-helper,600,1240,,,pit stop,
+runbook,fix-helper,780,1360,,,pit stop,
 runbook,dementia,980,1240,,,pit stop,
+section,sec-loop,340,596,1150,460,Flow,
+section,sec-pit-stop,760,1320,278,140,Fix,
+section,sec-rails,520,-80,840,540,Kit,
