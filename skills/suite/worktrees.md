@@ -46,6 +46,7 @@ for step in verdict.steps:                                          # save-first
     if git("status", "--porcelain"): stop("still dirty: the step did not save everything")
 ledger.start(role, name, session, ticket)                           # the old ticket; you are now its one writer
 read(ticket.entry, ticket.visible); proceed(ticket)
+land(branch, base, via=campus.landing_path)                         # converge; an outward step is the owner's one step, named once
 deliver(f"took over {branch} at {sha}: saved {groups} groups, base distance {n}, test {result}")
 ```
 
@@ -54,23 +55,30 @@ The brief a starter (CEO, CTO or the owner) sends to the agent that takes over. 
 ```text
 TAKEOVER <ticket> in <worktree> (branch <branch>, base <base>)
 
-Mission: continue this worktree without losing a commit or a line. Its last writer was <old-name>.
-You are <role> <name>, session <session>.
+Mission: converge this worktree into <base>, then keep adding upgrades on top of <base>. Take it over
+without losing a commit or a line. Its last writer was <old-name>. You are <role> <name>, session <session>.
+Fill every <placeholder> yourself from `git worktree list`, the branch name and the campus backlog.
+Never ask the owner for something a command can print.
 
 1. Run: bigbang ledger takeover <name> <session> <worktree>
+   If `bigbang` is not on PATH, find how this campus runs it (its hooks, or kit's `packages.py bigbang`).
    It only reads and prints a plan. Its first line is the verdict.
 2. If the verdict is `refuse`, stop. A live writer owns the worktree. Tell your starter. Touch nothing.
 3. Read, in this order: the ledger row, `git log <base>..<branch>`, the ticket's entry and visible lines.
 4. Do each printed step in order. After each one, `git status --porcelain` must be empty.
 5. Run the ticket's tagged test. Then continue the ticket.
+6. Converge: land the branch on <base> by this campus's own path (read its AGENTS.md and guardrail.toml).
+   A push or any other outward step is the owner's one step. Name it once, finish everything else, and
+   start the next upgrade on top of <base>.
 
 Never run: `git reset --hard`, `git clean`, `git checkout --`, `git stash drop`, `git branch -D`,
 `git push --force` without a lease, or a merge of <base> into the branch. Rebase instead.
 Commit subjects read `<type>: <summary> [dev.<channel>]`, one commit per channel. A subject never
 contains wip, todo, temp or tmp.
-If any command fails, stop and report its output. Do not work around it.
+If a read-only command fails, find another way to the same fact. If a write fails, stop and report its
+output. Do not work around a write.
 
-Done: one line, `took over <branch> at <sha>: saved <n> groups, base distance <d>, test <result>`.
+Done: one line, `took over <branch> at <sha>: saved <n> groups, base distance <d>, test <result>, landed <yes|owner step: ...>`.
 ```
 
 ## Rules

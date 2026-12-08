@@ -1,4 +1,4 @@
-# Fix
+# Pits
 
 Helper runbook of the loop: the pit crew touches the harness only, one cause at a time. The persona and its commands are the [fix skill](../fix/SKILL.md).
 
