@@ -1608,6 +1608,32 @@ def export(pack, names, is_global):
 CANARY = ".agents/kit-canary.json"  # under HOME: what each link pointed at before the canary, so `canary off` can put it back
 
 
+def skill_tests(checkout, name, folder):
+    """The tests that check a skill: those inside its folder, and any elsewhere that name its SKILL.md or `skills["<name>"]`."""
+    named = re.compile(rf"(?<![\w-]){re.escape(name)}/SKILL\.md|skills\[\"{re.escape(name)}\"\]")
+    found = set(folder.rglob("*_test.py"))
+    found |= {p for p in (checkout / "skills").rglob("*_test.py") if named.search(p.read_text(errors="ignore"))}
+    return sorted(p for p in found if not {"fixtures", "evals"} & set(p.relative_to(checkout).parts))
+
+
+def held_skills(checkout, sources):
+    """{name: why}: the dementia gate. A skill no test checks is untested prose; a skill whose tests fail is broken."""
+    held, ran = {}, {}
+    for name, folder in sources.items():
+        tests = skill_tests(checkout, name, folder)
+        if not tests:
+            held[name] = "no test checks it"
+            continue
+        for test in tests:
+            if test not in ran:
+                done = subprocess.run([sys.executable, "-m", "unittest", test.relative_to(checkout).as_posix()], cwd=checkout, capture_output=True, text=True)
+                ran[test] = done.returncode == 0
+        red = [t.name for t in tests if not ran[t]]
+        if red:
+            held[name] = f"its tests fail: {', '.join(red)}"
+    return held
+
+
 def canary(args, dry):
     """Try this checkout's skills on every agent before they reach the base: link them in place of the installed ones, from any
     branch or worktree, remember what each link pointed at, and prove each link resolves to a skill here. `off` restores."""
@@ -1640,6 +1666,10 @@ def canary(args, dry):
     roots = [HOME / ".claude/skills", HOME / ".cursor/skills", HOME / ".gemini/config/skills"]
     sources = repository_skills()
     gate(["no first-party skill packages found"] if not sources else [])
+    held = held_skills(skills.parent, sources)  # a dry run reports the same verdicts
+    for name, why in held.items():
+        print(f"held: {name} ({why}); left as it was")
+    sources = {n: s for n, s in sources.items() if n not in held}
     links = {}
     for name, source in {**sources, **reference_dirs()}.items():
         links[shared / name] = source
