@@ -1,4 +1,5 @@
 """kit 2026-11-12: keep-off on refresh, prune, source drift. Every catalog skill stays explicit-only."""
+import contextlib
 import io
 import json
 import subprocess
@@ -318,6 +319,8 @@ class KitTest(unittest.TestCase):
             skill.write_text(f"---\nname: {name}\ndescription: Test skill.\n---\n")
         script = repo / "skills/kit/packages.py"
         script.touch()
+        for name in ("kit", "ora"):
+            (repo / "skills" / name / f"{name}_test.py").write_text("import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n")
         installed = self.h / "installed/ora"  # what an agent had before: the base's ora
         installed.mkdir(parents=True)
         shared = self.h / ".agents/skills"
@@ -341,6 +344,33 @@ class KitTest(unittest.TestCase):
                 K.canary([], False)  # a real folder is never replaced
             with self.assertRaises(SystemExit):
                 K.canary(["on", "extra"], False)
+
+    def test_canary_installs_only_a_skill_whose_tests_exist_and_pass_and_leaves_the_rest_alone(self):
+        repo = self.h / "repo"
+        subprocess.run(["git", "init", "-q", "-b", "dev", str(repo)], check=True)
+        passing = "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n"
+        for name, test in (("good", passing), ("bare", None), ("red", passing.replace("pass\n", "self.fail()\n"))):
+            skill = repo / "skills" / name / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text(f"---\nname: {name}\ndescription: Test skill.\n---\n")
+            if test:
+                (skill.parent / f"{name}_test.py").write_text(test)
+        script = repo / "skills/kit/packages.py"
+        script.parent.mkdir(parents=True)
+        script.touch()
+        before = self.h / "installed/red"
+        before.mkdir(parents=True)
+        shared = self.h / ".agents/skills"
+        shared.mkdir(parents=True)
+        (shared / "red").symlink_to(before, target_is_directory=True)
+        out = io.StringIO()
+        with mock.patch.object(K, "__file__", str(script)), contextlib.redirect_stdout(out):
+            self.assertEqual(K.canary([], False), 0)
+        self.assertEqual((shared / "good/SKILL.md").resolve(), (repo / "skills/good/SKILL.md").resolve())
+        self.assertFalse((shared / "bare").exists())
+        self.assertEqual((shared / "red").resolve(), before.resolve())  # held: what the agent had stays
+        self.assertIn("held: bare (no test checks it)", out.getvalue())
+        self.assertIn("held: red (its tests fail", out.getvalue())
 
     def test_dev_sync_pushes_only_an_allowed_branch_and_links_after_push(self):
         repo, remote = self.h / "repo", self.h / "remote.git"
