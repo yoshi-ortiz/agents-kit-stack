@@ -1,6 +1,6 @@
 ---
 name: ora
-description: Restate the last message in plain Spanish, or the language the owner declared, as 4 emoji bullets and a TLDR. Use when the owner types /ora.
+description: Restate and translate the last message into plain Spanish, or the declared language, as 4 emoji bullets and a TLDR. Use when the owner types /ora.
 ---
 
 Restate your last message. Stop using jargon and speak coherently. State it more simply and concisely, like one human talking to another.
