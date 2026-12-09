@@ -14,7 +14,7 @@ from pits import spend as LEDGER  # noqa: E402  fix/scripts/spend.py: the pits l
 ROADMAP = "ROADMAP.md"  # the default; guardrail.toml `roadmap` renames it
 CACHE = f"{STATE}/burndown.jsonl"
 HANDOFF = f"{STATE}/handoff-{{}}.md"
-IGNORED = [f"{WORKTREE}/", CACHE, f"{STATE}/sessions.jsonl", f"{STATE}/status/", f"{STATE}/pits.jsonl", f"{STATE}/brief.md",
+IGNORED = [f"{WORKTREE}/", CACHE, f"{STATE}/sessions.jsonl", f"{STATE}/status/", f"{STATE}/pits.jsonl", f"{STATE}/pits/", f"{STATE}/pushback/", f"{STATE}/brief.md",
            HANDOFF.format("*")]
 STATUS = f"{STATE}/status"          # per-shot project status screenshots: attached to the brief, never committed
 SHOTS_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4")

@@ -1,0 +1,7 @@
+{"checks": [
+ {"name": "Your board: one Master, not two", "view": "before", "js": "[...document.querySelectorAll('#map .mc')].filter(g => g.dataset.card === 'role:Owner' || g.dataset.block === 'bmxf80239').length", "equals": 1},
+ {"name": "Your board: the Domain sketch became Repo (filesystem)'s method", "view": "before", "js": "[!document.querySelector('[data-block=bmxfbgq5y]'), [...document.querySelectorAll('[data-r=repo-filesystem] .pill')].length > 0]", "equals": [true, true]},
+ {"name": "Your board: Facepalms, Transcripts and Stacks are runbook cards", "view": "before", "js": "['facepalms','transcripts','stacks'].map(k => !!document.querySelector('[data-r=' + k + ']'))", "equals": [true, true, true]},
+ {"name": "Your board: Facepalms sits inside the Behavioral output section", "view": "before", "js": "(() => { const f = document.querySelector('[data-r=facepalms] .box')?.getBoundingClientRect(); const s = [...document.querySelectorAll('#map text')].find(t => /BEHAVIORAL OUTPUT/i.test(t.textContent)); const a = s?.closest('g')?.querySelector('rect.area')?.getBoundingClientRect(); return !!f && !!a && f.x >= a.x && f.right <= a.right && f.y >= a.y && f.bottom <= a.bottom; })()", "equals": true},
+ {"name": "After shows no waiting upgrade (it was ticked)", "view": "after", "js": "/No upgrade waiting/.test(document.querySelector('#review-hint').textContent)", "equals": true}
+]}

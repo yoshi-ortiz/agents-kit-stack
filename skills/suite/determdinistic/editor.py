@@ -4,6 +4,7 @@
 Nothing is generated or written except through runbooks_cmd. It restarts itself when its own Python changes.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -17,8 +18,15 @@ from urllib.parse import parse_qs, urlsplit
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import runbooks as rb  # noqa: E402
+import behaviors  # noqa: E402
+import comments  # noqa: E402
+import proposal  # noqa: E402
+
 import context_map  # noqa: E402
 import runbooks_cmd as cmd  # noqa: E402
+
+WRITES, WRITES_LOCK = [0], threading.Lock()  # edits in flight
+PREVIEW_BEHAVIORS = {}  # the last preview's behaviors: (folder, when, body)
 
 APP = HERE / "app"
 KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml"}
@@ -68,12 +76,16 @@ def stamp(paths):
             out.append(f"{p.name}:{s.st_mtime_ns}:{s.st_size}")
         except OSError:
             pass
-    return str(hash(tuple(out)))
+    return hashlib.sha1("|".join(out).encode()).hexdigest()[:16]  # the same files give the same stamp after a restart
 
 
 def state(root):
     """What the page watches: `data` is the runbooks and layout, `app` is the page's own files."""
-    return {"data": stamp([*rb.sources(root), root / rb.LAYOUT, root / "GLOSSARY.md", root / "context/coverage.csv", root / "context/contracts.md"]), "app": stamp(sorted(APP.iterdir()))}
+    logs = [*root.glob(".bigbang/*.jsonl"), *root.glob(".bigbang/gates/*/*.jsonl"), *Path.home().glob(".claude/gates/*/*.jsonl")]
+    app = sorted(APP.iterdir())
+    return {"data": stamp([*rb.sources(root), root / rb.LAYOUT, root / "rail/styles.csv", root / "GLOSSARY.md", root / "context/coverage.csv", root / "context/contracts.md"]),
+            "behaviors": stamp([root / "context/behaviors.csv", *[root / f"context/{n}.csv" for n in ("architecture", "domains", "team", "blocks", "casts")], *sorted(root.glob("skills/kit/domains/*.toml")), *sorted(logs), *sorted(root.glob("context/comments/*.jsonl"))]),
+            "app": stamp([p for p in app if p.suffix != ".css"]), "css": stamp([p for p in app if p.suffix == ".css"])}
 
 
 def make_server(root, port=0, host="127.0.0.1"):
@@ -138,6 +150,32 @@ def make_server(root, port=0, host="127.0.0.1"):
                 return self.asset(rb.VENDOR, path[9:])
             if path == "/model":
                 return self.send_json(model(root))
+            if path == "/proposal":
+                waiting = proposal.pending(root)
+                return self.send_json({"pending": waiting and {"note": waiting["note"], "steps": len(waiting["steps"]), "ts": waiting["ts"], "stale": proposal.stale(root)}})
+            if path in ("/proposal/model", "/proposal/behaviors"):
+                try:
+                    folder = proposal.preview(root)
+                except ValueError as e:
+                    return self.reply(409, str(e).encode())
+                if path.endswith("model"):
+                    return self.send_json(model(folder))
+                hit = PREVIEW_BEHAVIORS.get("hit")
+                if hit and hit[0] == folder and time.time() - hit[1] < 8:  # the board polls this; two full builds per poll kept After slow to leave
+                    return self.send_json(hit[2])
+                seen = {b["id"]: b for b in behaviors.build(root)["behaviors"]}  # repo counts are read beside the real checkout
+                out = behaviors.build(folder)
+                for b in out["behaviors"]:
+                    if "repos" in b:
+                        b["repos"] = seen.get(b["id"], {}).get("repos", [])
+                PREVIEW_BEHAVIORS["hit"] = (folder, time.time(), out)
+                return self.send_json(out)
+            if path == "/agent":
+                return self.send_json(comments.status(root))
+            if path == "/comments":
+                return self.send_json(comments.open_(root))
+            if path == "/behaviors":
+                return self.send_json(behaviors.build(root))
             if path == "/context":
                 return self.send_json(context_map.build(root))
             if path == "/doc":
@@ -149,7 +187,16 @@ def make_server(root, port=0, host="127.0.0.1"):
                 return self.events()
             self.reply(404, b"not found")
 
-        def do_POST(self):
+        def do_POST(self):  # counted, so a restart for new code never cuts an edit in half
+            with WRITES_LOCK:
+                WRITES[0] += 1
+            try:
+                return self._post()
+            finally:
+                with WRITES_LOCK:
+                    WRITES[0] -= 1
+
+        def _post(self):
             origin = self.headers.get("Origin", "")
             if self.path != "/cmd" or not self.local() or origin not in (f"http://127.0.0.1:{srv.server_port}", f"http://localhost:{srv.server_port}"):
                 return self.reply(403, b"origin not allowed")
@@ -161,7 +208,25 @@ def make_server(root, port=0, host="127.0.0.1"):
                 name, args, base = str(req["cmd"]), dict(req.get("args") or {}), dict(req.get("base") or {})
             except (ValueError, KeyError, TypeError):
                 return self.reply(400, b"cmd, args and base")
-            out = cmd.run(root, name, args, base)
+            if name in ("accept_proposal", "reject_proposal"):
+                out = proposal.accept(root) if name == "accept_proposal" else (proposal.reject(root) or {"ok": True, "reason": ""})
+            elif name in ("comment", "resolve_comment", "restore_comment", "send_to_agent"):  # comments are the author's own append-only file, not an undo step
+                try:
+                    if name == "send_to_agent":
+                        comments.send(root)
+                    elif name == "comment":
+                        comments.add(root, "owner", args["target"], args["text"], args.get("at"), args.get("also"))
+                    elif name == "restore_comment":
+                        comments.restore(root, "owner", args["id"])
+                    else:
+                        comments.resolve(root, "owner", args["id"])
+                    out = {"ok": True, "reason": ""}
+                except (KeyError, ValueError) as e:
+                    out = {"ok": False, "reason": str(e)}
+            elif req.get("amend"):  # your edit while looking at After joins the proposal
+                out = proposal.amend(root, name, args)
+            else:
+                out = cmd.run(root, name, args, base)
             self.send_json({**out, "model": model(root)})
 
     class Server(ThreadingHTTPServer):
@@ -183,6 +248,10 @@ def restart_on_change():
     while True:
         time.sleep(0.8)
         if watched() != first:
+            for _ in range(50):  # new code waits for the edits in flight, up to 5 seconds
+                if not WRITES[0]:
+                    break
+                time.sleep(0.1)
             os.execv(sys.executable, [sys.executable, *sys.argv])
 
 

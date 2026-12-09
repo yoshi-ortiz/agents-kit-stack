@@ -2,17 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Suite runbooks</title>
 <link rel="stylesheet" href="/app/app.css">
 <link rel="manifest" href="/app/manifest.webmanifest">
 <link rel="icon" href="/app/icon.svg">
+<script src="/app/live.js" defer></script>
 <script type="module" src="/app/main.js"></script>
 </head>
 <body>
 <div id="app" data-mode="report">
 <header id="top"><h1>Suite runbooks</h1>
 <button type="button" id="back" aria-label="Back">&larr;</button><button type="button" id="fwd" aria-label="Forward">&rarr;</button>
-<span id="modes"><button type="button" data-go="">Audit</button><button type="button" data-go="context">Context</button><button type="button" data-go="map">Map</button><button type="button" data-go="blocks">Blocks</button></span>
+<span id="modes"><button type="button" data-go="">Audit</button><button type="button" data-go="behaviors">Behaviors</button><button type="button" data-go="context">Context</button><button type="button" data-go="map">Map</button><button type="button" data-go="blocks">Blocks</button></span>
+<span id="compare" role="group" aria-label="Compare"><button type="button" data-side="before" aria-pressed="true">Before</button><button type="button" data-side="after" aria-pressed="false">After</button><button type="button" id="accept" class="decide" title="Accept the upgrade" aria-label="Accept the upgrade" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg></button><button type="button" id="reject" class="decide" title="Throw the upgrade away" aria-label="Throw the upgrade away" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></span>
 <nav id="crumbs" aria-label="Where you are"></nav><span id="offline" role="status" hidden>Offline: read only</span>
 <input type="search" id="find" placeholder="Find (Cmd+K)" aria-label="Find a method or runbook">
 <button type="button" id="grid" aria-pressed="true">Grid</button><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="theme">Theme</button></header>
@@ -22,13 +25,18 @@
 <div id="blocks"></div>
 <div id="map"><svg id="canvas" aria-label="The loop"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2"/></pattern></defs><rect id="gridrect" width="100%" height="100%" fill="url(#dots)"/><g id="world"></g></svg>
 <div id="menu" hidden></div>
+<aside id="agent" aria-label="Agent feedback"><div class="bar"><span id="listen" role="status"></span><button type="button" id="inbox" aria-expanded="false" aria-controls="tray">Comments</button><button type="button" id="send">Send to agent</button></div><div id="tray" hidden></div></aside>
+<nav id="tour" aria-label="Tour stops"></nav>
+<div id="review-hint" hidden>Comment cursor: click anything to tell the agent · Esc to edit again</div>
 <div id="tools" role="toolbar" aria-label="Drawing tools">
 <button type="button" data-tool="select" title="Select (V)" aria-label="Select (V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z"/></svg></button><button type="button" data-tool="hand" title="Hand (H)" aria-label="Hand (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 013 0V11m0-6.5a1.5 1.5 0 013 0V11m0-5a1.5 1.5 0 013 0v8c0 4-2.5 6.5-6 6.5-3 0-4.5-1.5-7-6-.8-1.5.8-2.8 2-1.5l2 2"/></svg></button><span></span>
 <button type="button" data-tool="section" title="Draw a section (S)" aria-label="Draw a section (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M17 3v18M3 7h18M3 17h18"/></svg></button><button type="button" data-tool="runbook" title="New runbook (R)" aria-label="New runbook (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 9v6M9 12h6"/></svg></button><button type="button" data-tool="connect" title="Hand-off (C)" aria-label="Hand-off (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M8 18.5c7 0 1-13 8-13"/></svg></button><button type="button" data-tool="note" title="Sticky note (N)" aria-label="Sticky note (N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v11l-5 5H4z"/><path d="M20 15h-5v5"/></svg></button><button type="button" data-tool="pen" title="Pen (P)" aria-label="Pen (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 00-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></svg></button></div>
-<div id="zoombar"><button type="button" id="zout" aria-label="Zoom out">&minus;</button><output id="zpct"></output><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="home">Fit</button></div></div>
+<div id="zoombar"><button type="button" id="zout" aria-label="Zoom out">&minus;</button><output id="zpct"></output><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="home">Fit</button><button type="button" id="tidy">Tidy</button><button type="button" id="note" aria-pressed="false" title="Comment cursor (M)">Comment</button><select id="cast" aria-label="Team cast"></select></div></div>
 <section id="report" aria-label="Spec audit"></section>
+<section id="behaviors" aria-label="Behaviors"></section>
 <section id="concepts" aria-label="Context map"></section>
 <div id="msg" role="status" hidden></div>
+<div id="state" role="status" aria-live="polite" hidden></div>
 <aside id="side" aria-label="Inspector" hidden></aside>
 </main>
 </div>

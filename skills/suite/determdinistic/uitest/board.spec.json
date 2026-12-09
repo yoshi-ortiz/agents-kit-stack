@@ -1,0 +1,7 @@
+{"checks": [
+ {"name": "Before: written specs are solid, not dotted", "view": "before", "js": "[...document.querySelectorAll('.mc.block.spec:not(.sketch) .box')].every(e => getComputedStyle(e).strokeDasharray === 'none')", "equals": true},
+ {"name": "Before: the four personality specs show their text", "view": "before", "js": "['Golden Retriever','Snob','Subservient','Poka-Yoke'].every(n => [...document.querySelectorAll('.mc.block.spec')].some(g => g.getAttribute('aria-label') === 'spec ' + n && g.querySelectorAll('.detail').length > 0))", "equals": true},
+ {"name": "After: edit controls are not locked", "view": "after", "js": "['#tools','#rail','#side','#undo','#redo','#tidy'].filter(s => document.querySelector(s)?.inert)", "equals": []},
+ {"name": "Comment cursor toggles in After and puts down again", "view": "after", "js": "(async () => { const on = () => document.querySelector('#map').classList.contains('commenting'); const a = on(); document.querySelector('#note').click(); await new Promise(r => setTimeout(r, 500)); const b = on(); document.querySelector('#note').click(); await new Promise(r => setTimeout(r, 500)); return [a, b, on()]; })()", "equals": [false, true, false]},
+ {"name": "After with nothing waiting is your board; with a proposal it shows the hint", "view": "after", "js": "document.querySelector('#review-hint').textContent.length > 10", "equals": true}
+]}

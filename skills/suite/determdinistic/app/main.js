@@ -1,8 +1,13 @@
 // The workbench: routing with Back and Forward, the building blocks, the audit, live updates and offline.
-import { q, node, store, subscribe, load, send, method, methods, runbook, bookOf, gaps } from './store.js';
-import { initMap, drawMap, drawToc, reveal, setGrid, clearPicked } from './map.js';
+import { q, node, store, subscribe, load, send, method, methods, runbook, bookOf, gaps, onRefresh } from './store.js';
+import { initMap, drawMap, drawToc, reveal, setGrid, clearPicked, refreshLayer, insertBlock, ghostBlock } from './map.js';
+import { palette } from './palette.js';
+import { initReview } from './review.js';
+import { initAgent } from './agent.js';
 import { drawInspector } from './inspector.js';
+import { drawPanel } from './panel.js';
 import { showBlocks } from './blocks.js';
+import { drawBehaviors } from './behaviors.js';
 import { drawContext, loadContext, concept } from './context.js';
 
 const app = q('#app');
@@ -14,9 +19,10 @@ const show = (h, was, quiet) => {
   store.doc = isD ? h.slice(2) : '';
   const isC = h.startsWith('c:') && h.slice(2);
   store.concept = isC || '';
-  const mode = h === 'context' || isC ? 'context' : h === 'blocks' ? 'blocks' : h === 'map' ? 'map' : isM || isR || isD ? (was && was !== 'context' ? was : canvas === 'context' ? 'map' : canvas) : 'report';
+  store.node = h.startsWith('n:') ? h.slice(2) : '';
+  const mode = store.node ? 'map' : h === 'behaviors' ? 'behaviors' : h === 'context' || isC ? 'context' : h === 'blocks' ? 'blocks' : h === 'map' ? 'map' : isM || isR || isD ? (was && was !== 'context' ? was : canvas === 'context' ? 'map' : canvas) : 'report';
   app.dataset.mode = mode;
-  if (mode !== 'report') canvas = mode;
+  if (mode !== 'report' && mode !== 'behaviors') canvas = mode;
   store.selected = isM ? isM.key : '';
   store.book = isR ? isR.key : '';
   const book = isM ? bookOf(isM.key) : isR;
@@ -46,9 +52,7 @@ const blockGroups = () => {
   ];
 };
 const drawRail = () => {
-  const rail = q('#rail'), open = [...rail.querySelectorAll('details')].map(d => d.open);
-  rail.replaceChildren(node('h3', '', 'building blocks'), ...blockGroups());
-  rail.querySelectorAll('details').forEach((d, i) => { d.open = !!open[i]; });
+  q('#rail').replaceChildren(palette(insertBlock, ghostBlock));
 };
 const report = () => {
   const rows = methods().map(m => ({ m, g: gaps(m), score: !m.trigger + !m.done + (gaps(m).length > 0) + !m.links.length })).sort((a, b) => b.score - a.score);
@@ -69,13 +73,16 @@ const render = () => {
   q('#undo').disabled = !store.model.undo;
   q('#redo').disabled = !store.model.redo;
   const mode = app.dataset.mode;
-  q('#side').hidden = !(store.selected || store.book || store.doc || (store.concept && concept(store.concept))) || mode === 'report';
+  q('#side').hidden = !(store.selected || store.book || store.doc || store.node || (store.concept && concept(store.concept))) || mode === 'report';
   app.classList.toggle('inspecting', !q('#side').hidden);
+  if (mode === 'behaviors') { q('#side').hidden = true; drawBehaviors(); }
+  else q('#behaviors').dataset.seen = '';
   if (mode === 'report') report();
   if (mode === 'map') drawMap();
   if (mode === 'blocks') showBlocks(go);
   if (mode === 'context') drawContext(go).then(() => { if (store.concept && q('#side').hidden && concept(store.concept)) render(); });
-  drawInspector(go);
+  if (!store.node) drawInspector(go);
+  drawPanel(go);
 };
 
 q('#back').onclick = () => history.back();
@@ -102,7 +109,8 @@ addEventListener('keydown', e => {
 });
 const themes = ['light', 'dark'];
 const theme = t => { document.documentElement.dataset.theme = t; q('#theme').textContent = 'Theme: ' + t; try { localStorage.setItem('runbooks-theme', t); } catch {} };
-let saved = 'light';
+// your system's choice until you pick one
+let saved = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 try { saved = localStorage.getItem('runbooks-theme') || saved; } catch {}
 theme(themes.includes(saved) ? saved : 'light');
 q('#theme').onclick = () => theme(themes[(themes.indexOf(document.documentElement.dataset.theme) + 1) % 2]);
@@ -117,6 +125,9 @@ addEventListener('keydown', e => {
 });
 
 initMap(go);
+initReview(go, () => drawMap(), refreshLayer);
+initAgent(() => drawMap());
+onRefresh(refreshLayer);
 setGrid();
 subscribe(() => {
   if (store.selected && !method(store.selected)) { store.selected = ''; clearPicked(); }
@@ -125,12 +136,14 @@ subscribe(() => {
 });
 await load();
 show(here());
-// the server pushes a change; the page redraws in place. Only its own code changing reloads it (development).
+// the server pushes a change and the page redraws in place; live.js reloads it when its own code changes
 let seen;
 new EventSource('/events').onmessage = e => {
   const now = JSON.parse(e.data);
-  if (seen && now.app !== seen.app) location.reload();
-  else if (seen) { loadContext(); load(); }
+  const was = seen;
   seen = now;
+  if (!was) return;
+  if (now.data !== was.data) { loadContext(); load(); }
+  if (now.behaviors !== was.behaviors || now.data !== was.data) refreshLayer().then(() => { if (app.dataset.mode === 'behaviors') drawBehaviors(); });
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');

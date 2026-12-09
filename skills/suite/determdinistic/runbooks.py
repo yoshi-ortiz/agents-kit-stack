@@ -107,14 +107,22 @@ def read_layout(root):
     """Where each runbook sits, and which runbooks are the loop (`flow`), declared in rail/runbooks.layout.csv. The hand-offs between
     the loop runbooks are drawn as arrows; nothing else is painted. Rows with a bad kind or a non-number place are skipped."""
     path = Path(root) / LAYOUT
-    out = {"pos": {}, "flow": [], "shapes": []}
+    out = {"pos": {}, "flow": [], "shapes": [], "cards": {}, "colors": {}, "styles": {}}
+    styles = Path(root) / "rail/styles.csv"
+    if styles.is_file():
+        out["styles"] = {r["name"]: r["value"] for r in csv.DictReader(io.StringIO(styles.read_text()))}
     if not path.is_file():
         return out
     for r in csv.DictReader(io.StringIO(path.read_text())):
+        if r.get("kind") == "color" and r.get("key"):
+            out["colors"][r["key"]] = r.get("label") or ""
+            continue
         try:
             x, y = int(r["x"]), int(r["y"])
             if r["kind"] in ("section", "note", "ink") and r["key"]:
                 out["shapes"].append({"id": r["key"], "kind": r["kind"], "x": x, "y": y, "w": int(r["w"] or 0), "h": int(r["h"] or 0), "label": r["label"] or ""})
+            elif r["kind"] == "card" and r["key"]:
+                out["cards"][r["key"]] = [x, y]
             elif r["kind"] == "runbook" and r["key"]:
                 out["pos"][r["key"]] = [x, y]
                 if r["flow"] == "yes":

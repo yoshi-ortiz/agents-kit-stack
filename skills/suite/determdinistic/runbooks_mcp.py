@@ -38,7 +38,16 @@ TOOLS = [
     tool("place", "Move cards; layout only.", ["items"], items={"type": "array", "items": {"type": "object"}}),
     tool("put_shape", "Draw or change a section, sticky note or ink stroke on the board.", ["id", "kind", "x", "y"], id=S, kind=S, x={"type": "integer"}, y={"type": "integer"}, w={"type": "integer"}, h={"type": "integer"}, label=S),
     tool("delete_shape", "Remove a drawing from the board.", ["id"], id=S),
-    tool("undo", "Undo the last edit."),
+    tool("set_behavior", "Reword a behavior rule or bind it to a method.", ["id", "field", "value"], id=S, field={"type": "string", "enum": ["outcome", "when", "then", "method"]}, value=S),
+    tool("get_behaviors", "Behavior rules with derived evidence level and last log."),
+    tool("add_block", "Add an empty entity, noul, spec or gate block.", ["id", "kind", "x", "y"], id=S, kind=S, x={"type": "integer"}, y={"type": "integer"}),
+    tool("edit_row", "Edit a block, craft, role or behavior.", ["table", "key", "field", "value"], table=S, key=S, field=S, value=S),
+    tool("wire", "Connect a block to a block or method; again to disconnect.", ["id", "to"], id=S, to=S),
+    tool("propose", "Propose edit commands for the owner to accept or reject in the app; nothing changes until accepted.", ["note", "steps"], note=S, steps={"type": "array"}),
+    tool("get_comments", "Open comments on the map; tag filters, for example agent.", tag=S),
+    tool("add_comment", "Comment on a node.", ["target", "text"], target=S, text=S),
+    tool("resolve_comment", "Close a comment you acted on.", ["id"], id=S, note=S),
+    tool("undo", "Undo your own last edit."),
     tool("redo", "Redo the last undone edit."),
 ]
 
@@ -54,6 +63,27 @@ def call(root, name, args):
     if name == "get_graph":
         return json.dumps({"runbooks": [{"runbook": f["slug"], "title": f["title"], "methods": [{"method": f"{f['slug']}--{m['slug']}", "name": m["name"],
                                         "links": [u for _, u in m["links"]]} for m in f["methods"]]} for f in files(root)], "positions": rb.read_layout(root)}), False
+    if name == "get_behaviors":
+        import behaviors
+        return json.dumps(behaviors.build(root)), False
+    if name in ("get_comments", "add_comment", "resolve_comment"):
+        import comments
+        try:
+            if name == "add_comment":
+                return comments.add(root, "agent", args["target"], args["text"]), False
+            if name == "resolve_comment":
+                comments.resolve(root, "agent", args["id"], args.get("note", ""))
+                return "resolved", False
+        except (KeyError, ValueError) as e:
+            return str(e), True
+        return json.dumps(comments.open_(root, args.get("tag"))), False
+    if name == "propose":
+        import proposal
+        try:
+            proposal.propose(root, args["note"], args["steps"])
+        except (KeyError, ValueError, TypeError) as e:
+            return str(e), True
+        return "waiting for the owner", False
     if name == "lint":
         return json.dumps([{"method": f"{f['slug']}--{m['slug']}", "missing": m["missing"]} for f in files(root) for m in f["methods"] if m["missing"]]), False
     if name == "get_method":
@@ -66,7 +96,7 @@ def call(root, name, args):
         if args.get("kind", "text") != "text":
             return "agents may not rewrite text inside a fence", True
         args = {**args, "kind": "text"}
-    out = cmd.run(root, name, args)
+    out = cmd.run(root, name, args, actor="agent")
     return (out["diff"] or "no change", False) if out["ok"] else (out["reason"], True)
 
 

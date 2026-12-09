@@ -1,7 +1,7 @@
 """The edit commands of the runbook editor, shared by the map (POST /cmd) and by agents (runbooks_mcp.py).
 
 run(root, name, args, base) plans the whole new text of every file it touches, checks it, then writes all of it or none.
-Every write is one undo step, kept in rail/.locks/undo.json so the page and an agent share the history.
+Every write is one undo step, in the history of the actor who made it: the page and agents never undo each other.
 """
 import ast
 import csv
@@ -9,6 +9,7 @@ import difflib
 import io
 import json
 import re
+import time
 from pathlib import Path
 
 import runbooks as rb
@@ -16,6 +17,7 @@ import runbooks as rb
 SUITE = "skills/suite"
 LAYOUT_HEAD = ["kind", "key", "x", "y", "w", "h", "label", "flow"]
 UNDO = "rail/.locks/undo.json"
+BEHAVIORS = "context/behaviors.csv"
 FENCE_OF = {"recipe": "python", "prompt": "csv", "flow": "mermaid"}
 
 
@@ -81,9 +83,10 @@ def find_method(f, key):
 
 
 def clean_name(name):
+    """Anything a heading and a link can hold. The file and anchor come from the slug, which keeps only letters, digits and dashes."""
     name = " ".join(str(name).split(" ")).strip()
-    if not name or len(name) > 80 or re.search(r"[\n\r#\[\]()`]|\.\.|/", name.replace("(agy)", "")) or not rb.slug(name):
-        raise Refused("a name is one short line without # [ ] ` / or ..")
+    if not name or len(name) > 80 or re.search(r"[\n\r\[\]`]|\.\./", name) or not rb.slug(name):
+        raise Refused("a name is one line with a letter or digit, without [ ] or `")
     return name
 
 
@@ -169,7 +172,12 @@ def delete_runbook(f, runbook):
     for doc in f.documents():
         if doc != rel and any(t == rel for line in f.read(doc).split("\n") for _, t, _ in links_at(doc, line)):
             raise Refused(f"{doc} still links to {rel}")
+    for name, *_ in sections(f.read(rel)):
+        rekey(f, f"{runbook}--{name}", "")
     f.write(rel, None)
+    rekey(f, "r:" + runbook, "")
+    if f.read(rb.LAYOUT):
+        write_layout(f, [r for r in layout_rows(f) if not (r["kind"] == "runbook" and r["key"] == runbook)])
 
 
 def create_method(f, runbook, name):
@@ -190,6 +198,7 @@ def rename_method(f, method, name):
     f.write(rel, "\n".join(lines))
     if new != old:
         retarget_links(f, rel, old, rel, new)
+    rekey(f, method, f"{method.partition('--')[0]}--{new}")
 
 
 def delete_method(f, method):
@@ -198,6 +207,7 @@ def delete_method(f, method):
     _, (_, _, start, end) = find_method(f, method)
     lines = f.read(rel).split("\n")
     f.write(rel, tidy(lines[:start] + lines[end:]))
+    rekey(f, method, "")
 
 
 def move_method(f, method, runbook, after=""):
@@ -229,6 +239,7 @@ def move_method(f, method, runbook, after=""):
     f.write(dst, tidy(lines[:at] + [""] + block + [""] + lines[at:]))
     if src != dst:
         retarget_links(f, src, slug, dst, slug)
+        rekey(f, method, f"{runbook}--{slug}")
 
 
 def body(f, method):
@@ -388,7 +399,7 @@ def put_shape(f, id, kind, x, y, w=0, h=0, label=""):
         raise Refused("a label is one short line")
     if kind == "ink" and not re.match(r"^-?\d+( -?\d+)+$", label):
         raise Refused("ink is a list of numbers")
-    rows = [r for r in layout_rows(f) if not (r["key"] == id and r["kind"] != "runbook")]
+    rows = [r for r in layout_rows(f) if not (r["key"] == id and r["kind"] not in ("runbook", "card"))]
     rows.append({"kind": kind, "key": id, "x": int(x), "y": int(y), "w": int(w), "h": int(h), "label": label, "flow": ""})
     write_layout(f, rows)
 
@@ -398,16 +409,329 @@ def delete_shape(f, id):
     keep = [r for r in rows if not (r["key"] == id and r["kind"] != "runbook")]
     if len(keep) == len(rows):
         raise Refused("no such shape")
-    write_layout(f, keep)
+    write_layout(f, [r for r in keep if not (r["kind"] == "color" and r["key"] == "shape:" + id)])
+
+
+def behavior_rows(f):
+    text = f.read(BEHAVIORS)
+    reader = csv.DictReader(io.StringIO(text or ""))
+    return list(reader), reader.fieldnames
+
+
+def write_behaviors(f, rows, head):
+    out = io.StringIO()
+    w = csv.DictWriter(out, head, lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    f.write(BEHAVIORS, out.getvalue())
+
+
+MOVES = "context/comments/moves.jsonl"
+
+
+def rekey(f, old, new):
+    """The one place that follows a key: what pointed at `old` now points at `new`, or is dropped when `new` is empty.
+    Keys: a method `book--method`, a card heading, `block:id`, `domain:craft`, `r:runbook`, `shape:id`."""
+    if old == new:
+        return
+    short = old.removeprefix("block:")
+    for table, column in (("behaviors", "method"), ("blocks", "to")):
+        text = f.read(f"context/{table}.csv")
+        if not text:
+            continue
+        reader = csv.DictReader(io.StringIO(text))
+        rows, changed = list(reader), False
+        for r in rows:
+            have = (r.get(column) or "").split()
+            if short in have:
+                r[column], changed = " ".join(x for x in (new.removeprefix("block:") if t == short else t for t in have) if x), True
+        if changed:
+            write_table(f, table, rows, reader.fieldnames)
+    if f.read(rb.LAYOUT):
+        keys = {("card", old): new, ("color", old): new, ("color", "card:" + old): new and "card:" + new}
+        rows = layout_rows(f)
+        if any((r["kind"], r["key"]) in keys for r in rows):
+            write_layout(f, [r if (r["kind"], r["key"]) not in keys else {**r, "key": keys[r["kind"], r["key"]]} for r in rows
+                             if (r["kind"], r["key"]) not in keys or keys[r["kind"], r["key"]]])
+    root = f.root / "context/comments"
+    if new and root.is_dir() and any(old in p.read_text() for p in root.glob("*.jsonl")):  # comments are append-only: record the move
+        f.write(MOVES, (f.read(MOVES) or "") + json.dumps({"moves": old, "to": new, "ts": time.time()}) + "\n")
+
+
+def set_behavior(f, id, field, value):
+    """The rule's words and its edge to a method. Evidence (sensor, log) is not editable here: it is what proves the rule."""
+    value = str(value).strip()
+    if field not in ("outcome", "when", "then", "method"):
+        raise Refused("field is outcome, when, then or method")
+    if "\n" in value or len(value) > 200 or (field != "method" and not value):
+        raise Refused("one short line")
+    if field == "method" and value:
+        find_method(f, value)
+    rows, head = behavior_rows(f)
+    row = next((r for r in rows if r["id"] == id), None)
+    if row is None:
+        raise Refused(f"no editable behavior {id}")
+    row[field] = value
+    write_behaviors(f, rows, head)
+
+
+# the graph's tables: the column that names a row, and the columns a person or agent may write
+TABLES = {"behaviors": ("id", ("outcome", "when", "then", "method")), "domains": ("craft", ("sector", "craft", "convention", "manifests")),
+          "team": ("role", ("label", "under", "place", "rules")), "blocks": ("id", ("name", "kind", "text", "to"))}
+BLOCKS = ("entity", "noul", "spec", "gate")
+
+
+def table_rows(f, table):
+    if table not in TABLES:
+        raise Refused("table is behaviors, domains, team or blocks")
+    reader = csv.DictReader(io.StringIO(f.read(f"context/{table}.csv") or ""))
+    return list(reader), reader.fieldnames
+
+
+def write_table(f, table, rows, head):
+    out = io.StringIO()
+    w = csv.DictWriter(out, head, lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    f.write(f"context/{table}.csv", out.getvalue())
+
+
+def one_line(value):
+    value = str(value).strip()
+    if "\n" in value or "\r" in value or len(value) > 200:
+        raise Refused("one short line")
+    return value
+
+
+def edit_row(f, table, key, field, value):
+    if table == "behaviors":
+        return set_behavior(f, key, field, value)
+    rows, head = table_rows(f, table)
+    name, editable = TABLES[table]
+    row = next((r for r in rows if r[name] == key), None)
+    if row is None or field not in editable:
+        raise Refused("no such row or field")
+    value = one_line(value)
+    if field == name and (not value or any(r[name] == value for r in rows if r is not row)):
+        raise Refused("that name is empty or taken")
+    row[field] = value
+    if field not in head:
+        head = [head[0], field, *head[1:]]
+    write_table(f, table, rows, head)
+    if table == "domains" and field == "craft":
+        rekey(f, "domain:" + key, "domain:" + value)
+    if table == "domains" and field == "sector":
+        drop_empty_groups(f)
+
+
+def drop_empty_groups(f):
+    """A heading nothing belongs to leaves no home line, place or color behind; a new one gets its home line."""
+    import behaviors
+    used, homes = set(behaviors.KIT_GROUPS), {}
+    for table, column in (("behaviors", "group"), ("domains", "sector")):
+        used |= {r[column] for r in csv.DictReader(io.StringIO(f.read(f"context/{table}.csv") or ""))}
+    reader = csv.DictReader(io.StringIO(f.read("context/architecture.csv") or ""))
+    rows = list(reader)
+    if not rows:
+        return
+    homes = {r["group"]: r["home"] for r in rows}
+    gone = [r["group"] for r in rows if r["group"] != "Team" and r["group"] not in used]
+    domains = {r["sector"] for r in csv.DictReader(io.StringIO(f.read("context/domains.csv") or ""))}
+    new = [{"group": g, "home": next((homes[s] for s in domains if s in homes), "Kit") if g in domains else "Fix"} for g in sorted(used - set(homes))]
+    if gone or new:
+        write_table(f, "architecture", [r for r in rows if r["group"] not in gone] + new, reader.fieldnames)
+    for g in gone:
+        rekey(f, g, "")
+        rekey(f, "card:" + g, "")
+
+
+def add_row(f, table, key, group=""):
+    rows, head = table_rows(f, table)
+    name, _ = TABLES[table]
+    key = one_line(key)
+    if not head or not key or any(r[name] == key for r in rows):
+        raise Refused("that name is empty or taken")
+    row = dict.fromkeys(head, "") | {name: key}
+    if table == "behaviors":
+        row |= {"group": group or "Behavioral learning", "outcome": key.replace("-", "_"), "when": "when_this", "then": "do_that"}
+    if table == "domains":
+        row["sector"] = group or "Research"
+    if table == "team":
+        row |= {"under": "CTO", "place": "main"}
+    write_table(f, table, rows + [row], head)
+
+
+def delete_row(f, table, key):
+    rows, head = table_rows(f, table)
+    keep = [r for r in rows if r[TABLES[table][0]] != key]
+    if len(keep) == len(rows):
+        raise Refused("no such row")
+    write_table(f, table, keep, head)
+    if table == "blocks":  # its wires, place and color go with it
+        rekey(f, "block:" + key, "")
+    else:
+        drop_empty_groups(f)
+
+
+def add_block(f, id, kind, x, y):
+    """An empty flow block and where it was dropped, as one undo step."""
+    rows, head = table_rows(f, "blocks")
+    if kind not in BLOCKS or not re.match(r"^[\w-]{1,40}$", str(id)) or any(r["id"] == id for r in rows):
+        raise Refused("a block is an entity, noul, spec or gate")
+    write_table(f, "blocks", rows + [{"id": id, "kind": kind, "name": f"New {kind}", "text": "", "to": ""}], head or ["id", "kind", "name", "text", "to"])
+    place_card(f, "block:" + id, x, y)
+
+
+def wire(f, id, to):
+    """Connect a block to a block or a method; wiring the same pair again removes it."""
+    rows, head = table_rows(f, "blocks")
+    row = next((r for r in rows if r["id"] == id), None)
+    if row is None or id == to:
+        raise Refused("no such block")
+    if "--" in to:
+        find_method(f, to)
+    elif not any(r["id"] == to for r in rows):
+        raise Refused("a block connects to a block or a method")
+    have = row["to"].split()
+    row["to"] = " ".join([t for t in have if t != to] if to in have else have + [to])
+    write_table(f, "blocks", rows, head)
+
+
+STYLES = "rail/styles.csv"
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def style_rows(f):
+    return list(csv.DictReader(io.StringIO(f.read(STYLES) or "")))
+
+
+def set_color(f, target, value):
+    """A style name, a free #rrggbb, or empty for none. Board only."""
+    target, value = one_line(target), one_line(value)
+    if value and not HEX.match(value) and not any(r["name"] == value for r in style_rows(f)):
+        raise Refused("a color is a style name or #rrggbb")
+    rows = [r for r in layout_rows(f) if not (r["kind"] == "color" and r["key"] == target)]
+    if value:
+        rows.append({"kind": "color", "key": target, "label": value})
+    write_layout(f, rows)
+
+
+def set_style(f, name, value):
+    if not re.match(r"^[\w -]{1,30}$", str(name)) or not HEX.match(str(value)):
+        raise Refused("a style is a short name and #rrggbb")
+    rows = [r for r in style_rows(f) if r["name"] != name]
+    at = next((i for i, r in enumerate(style_rows(f)) if r["name"] == name), len(rows))
+    rows.insert(at, {"name": name, "value": value.lower()})
+    out = io.StringIO()
+    w = csv.DictWriter(out, ["name", "value"], lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    f.write(STYLES, out.getvalue())
+
+
+def prune(f):
+    """Drop board rows that point at nothing (left by older deletes)."""
+    import refs
+    gone = [d for d in refs.dangling(f.root) if d.startswith(("position of ", "color of "))]
+    keys = {("card" if d.startswith("position") else "color", d.split(" of ", 1)[1]) for d in gone}
+    write_layout(f, [r for r in layout_rows(f) if (r["kind"], r["key"]) not in keys])
+
+
+def apply_cast(f, cast):
+    """Rename the team from one column of context/casts.csv. Identities, rules and gates do not change."""
+    names = {r["role"]: r.get(cast) for r in csv.DictReader(io.StringIO(f.read("context/casts.csv") or ""))}
+    rows, head = table_rows(f, "team")
+    if not names or all(v is None for v in names.values()):
+        raise Refused("no such cast")
+    write_table(f, "team", [{**r, "label": names.get(r["role"]) or ""} for r in rows], head)
+
+
+def arrange(f, sections=(), runbooks=(), cards=(), shapes=()):
+    """A whole new arrangement of the board, as one undo step."""
+    for s in sections:
+        resize_section(f, s["id"], s["x"], s["y"], s["w"], s["h"])
+    if runbooks:
+        place(f, list(runbooks))
+    for c in cards:
+        place_card(f, c["card"], c["x"], c.get("y", 0))
+    for s in shapes:
+        put_shape(f, **s)
+
+
+def batch(f, steps):
+    """Several commands planned together: all of them or none, and one Undo."""
+    if not steps or len(steps) > 200:
+        raise Refused("a batch is 1 to 200 commands")
+    for name, args in steps:
+        if name == "batch" or name not in COMMANDS:
+            raise Refused(f"unknown command {name}")
+        COMMANDS[name](f, **args)
+
+
+def section_row(f, id):
+    row = next((r for r in layout_rows(f) if r["kind"] == "section" and r["key"] == id), None)
+    if row is None:
+        raise Refused("no such section")
+    return row
+
+
+def resize_section(f, id, x, y, w, h, pins=()):
+    """A new box for a section, and the places of the cards it held, so they do not shift: one undo step."""
+    put_shape(f, id, "section", x, y, w, h, section_row(f, id)["label"])
+    for p in pins:
+        place_card(f, p["card"], p["x"], p["y"])
+
+
+def rename_section(f, id, label):
+    """A section's name is also the home its cards look for."""
+    row, label = section_row(f, id), one_line(label)
+    if not label:
+        raise Refused("a section needs a name")
+    put_shape(f, id, "section", row["x"], row["y"], row["w"], row["h"], label)
+    reader = csv.DictReader(io.StringIO(f.read("context/architecture.csv") or ""))
+    rows = list(reader)
+    if any(r["home"] == row["label"] for r in rows):
+        write_table(f, "architecture", [{**r, "home": label} if r["home"] == row["label"] else r for r in rows], reader.fieldnames)
+
+
+def rename_group(f, group, name):
+    """A card heading: the sector of its crafts or the group of its behaviors, and its home line. The `Fix pits: ` prefix stays."""
+    name = one_line(name)
+    if not name:
+        raise Refused("a heading needs a name")
+    new = group[:group.index(": ") + 2] + name if ": " in group else name
+    found = False
+    for table, column in (("behaviors", "group"), ("domains", "sector"), ("architecture", "group")):
+        reader = csv.DictReader(io.StringIO(f.read(f"context/{table}.csv") or ""))
+        rows = list(reader)
+        if any(r[column] == group for r in rows):
+            found = True
+            write_table(f, table, [{**r, column: new} if r[column] == group else r for r in rows], reader.fieldnames)
+    if not found:
+        raise Refused("no such heading")
+    rekey(f, group, new)
+
+
+def place_card(f, card, x, y=0):
+    """Board only: where a derived card sits. x None puts it back in its computed place."""
+    card = one_line(card)
+    rows = [r for r in layout_rows(f) if not (r["kind"] == "card" and r["key"] == card)]
+    if x is not None:
+        rows.append({"kind": "card", "key": card, "x": int(x), "y": int(y)})
+    write_layout(f, rows)
 
 
 COMMANDS = {c.__name__: c for c in (create_runbook, rename_runbook, delete_runbook, create_method, rename_method, delete_method,
-                                    move_method, set_noul, set_section, link, unlink, retarget, place, put_shape, delete_shape)}
+                                    move_method, set_noul, set_section, link, unlink, retarget, place, put_shape, delete_shape, set_behavior, edit_row, add_row, delete_row, place_card, rename_group, add_block, wire, resize_section, rename_section, set_color, set_style, prune, apply_cast, arrange, batch)}
 
 
-def history(root):
+def undo_file(root, actor):
+    return Path(root) / (UNDO if actor == "owner" else UNDO.replace(".json", f"-{actor}.json"))
+
+
+def history(root, actor="owner"):
     try:
-        return json.loads((Path(root) / UNDO).read_text())
+        return json.loads(undo_file(root, actor).read_text())
     except (OSError, ValueError):
         return {"undo": [], "redo": []}
 
@@ -443,7 +767,7 @@ def plan(root, name, args, h):
     return {rel: (disk.read(rel), new) for rel, new in f.plan.items() if disk.read(rel) != new}
 
 
-def run(root, name, args=None, base=None):
+def run(root, name, args=None, base=None, actor="owner"):
     """{ok, reason, diff, undo, redo}. `base` maps a file to the rev the caller read; a touched file on another rev refuses.
 
     Only the files an edit touches are locked, so edits to different runbooks never wait for each other.
@@ -451,7 +775,7 @@ def run(root, name, args=None, base=None):
     root, args = Path(root), args or {}
     try:
         for _ in range(5):
-            changes = plan(root, name, args, history(root))
+            changes = plan(root, name, args, history(root, actor))
             with rb.locked(root, changes):
                 now = Files(root)
                 if any(now.read(rel) != old for rel, (old, _) in changes.items()):
@@ -459,20 +783,20 @@ def run(root, name, args=None, base=None):
                 if any(rel in changes and rb.rev(root / rel) != want for rel, want in (base or {}).items()):
                     raise Refused("stale: reread")
                 commit(root, changes)
-                with rb.locked(root, ["undo-history"]):  # the one shared file; held only to record the step
-                    h = history(root)
+                with rb.locked(root, [f"undo-history-{actor}"]):  # two tabs are one actor
+                    h = history(root, actor)
                     if name in ("undo", "redo"):
                         h["redo" if name == "undo" else "undo"].append(h[name].pop())
                     elif changes:
                         h["undo"] = (h["undo"] + [changes])[-50:]
                         h["redo"] = []
-                    (root / UNDO).parent.mkdir(parents=True, exist_ok=True)
-                    rb.atomic_write(root / UNDO, json.dumps(h))
+                    undo_file(root, actor).parent.mkdir(parents=True, exist_ok=True)
+                    rb.atomic_write(undo_file(root, actor), json.dumps(h))
             break
         else:
             raise Refused("busy: try again")
     except Refused as e:
-        h = history(root)
+        h = history(root, actor)
         return {"ok": False, "reason": str(e), "diff": "", "undo": len(h["undo"]), "redo": len(h["redo"])}
     diff = "".join("".join(difflib.unified_diff((old or "").splitlines(True), (new or "").splitlines(True), rel, rel))
                    for rel, (old, new) in changes.items())

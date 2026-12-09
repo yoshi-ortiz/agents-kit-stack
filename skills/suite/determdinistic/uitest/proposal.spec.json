@@ -1,0 +1,7 @@
+{"checks": [
+ {"name": "After shows the proposal hint and the tick and trash", "view": "after", "js": "[/^Proposed/.test(document.querySelector('#review-hint').textContent), ['#accept','#reject'].every(s => { const e = document.querySelector(s); return !!e && !e.hidden && e.getBoundingClientRect().width > 0; })]", "equals": [true, true]},
+ {"name": "After: one Master on the board, not two", "view": "after", "js": "[...document.querySelectorAll('#map .mc')].filter(g => g.dataset.card === 'role:Owner' || g.dataset.block === 'bmxf80239').length", "equals": 1},
+ {"name": "After: the Domain sketch is gone and Repo (filesystem) holds a Domain method", "view": "after", "js": "[!document.querySelector('[data-block=bmxfbgq5y]'), [...document.querySelectorAll('[data-r=repo-filesystem] .pill')].length > 0]", "equals": [true, true]},
+ {"name": "After: Facepalms and Transcripts are on the board", "view": "after", "js": "[!!document.querySelector('[data-r=facepalms]'), !!document.querySelector('[data-r=transcripts]')]", "equals": [true, true]},
+ {"name": "Before is still your board: Facepalms is not there until you tick", "view": "before", "js": "!document.querySelector('[data-r=facepalms]')", "equals": true}
+]}
