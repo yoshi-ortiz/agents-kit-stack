@@ -1,0 +1,17 @@
+---
+name: babysit
+description: Entry point for behavioral fixes. Coach a running session or cold shot an exec when an agent patronizes, loses the goal (dementia), repeats a mistake (pushback), asks again for an approval, skips the receipt or under delivers. Use for babysit, coach, cold shot, facepalm.
+---
+
+# Babysit
+
+The behavioral model every role runs on: [skills/suite/babysitter.md](../suite/babysitter.md). Read it first: Roles, Lap gate, Rules, Coach an EXEC. The Super Human's words are the spec.
+
+1. **Name the failure from his words.** Read the running session's transcript and the Super Human's last messages. Quote what he said. A complaint is his, never a phrase of the agent.
+2. **Pick the move.**
+   - **Coach a running session:** one message to the Manager: the goal, what changed, its source, the deciding check. A principle with evidence, never ticket work.
+   - **Cold shot:** start a fresh session with only `shot ROADMAP.md` and compare its first action with the one that drifted.
+   - **Repair:** a line in a runbook, rail or script that let it happen: hand to [skills/fix/SKILL.md](../fix/SKILL.md) (pits, dementia, pushback, amnesia, tank).
+3. **Measure before and after.** `python3 skills/fix/scripts/complaint_rate.py --since <date>`, `python3 skills/fix/scripts/performance.py`, `python3 skills/fix/scripts/grantgate.py replay <transcript>`. A change that does not move a number is not kept.
+4. **Log the facepalm.** `python3 skills/fix/scripts/facepalm.py log <session> "what happened" <rule>`; the same rule twice is a breach, fixed at the tool boundary.
+5. **Deliver the artifact asked for, in chat, then stop.** No recap about his state, no asking again for what he granted.
