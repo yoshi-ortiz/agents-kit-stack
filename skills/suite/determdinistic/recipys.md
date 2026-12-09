@@ -34,6 +34,7 @@ early exits. The model plays the interpreter; nothing runs. Say so in one line.
 - Order is the argument: cheap and fatal checks first, judgment last.
 - Name gates for what they protect (`has_source`, `within_scope`), not for steps.
 - Keep rules that need no branch out of the code. Prose says why; code says when.
+- PSEUDOgate checks every gate: `python3 skills/fix/scripts/pseudogate.py lint` fails a gate that lacks a trigger, an exit or a named hand-off, and compiles one in its dialect into a hook.
 
 ## Structure in CSV
 

@@ -62,7 +62,7 @@ term:Obsolete context,term,Obsolete context,observer,none,,obsolete,LOGIC-10 unb
 term:Learning,term,Learning,observer,audit,skills/fix/scripts/rsi.py::propose_learnings,,
 term:Cooking,term,Cooking,other,audit,skills/fix/scripts/cooking.py::check,,
 term:Prompts ontology,term,Prompts ontology,other,none,,,
-term:pseudoCODER,term,pseudoCODER,other,none,,pseudocoder,
+term:PSEUDOgate,term,PSEUDOgate,other,none,,pseudogate,
 term:Transcript,term,Transcript,observer,none,,,LOGIC-3 unbuilt
 term:Runbook tag,term,Runbook tag,other,none,,runbook tag,
 term:Observable audit,term,Observable audit,observer,none,,,AUDIT-2 unbuilt

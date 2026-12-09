@@ -14,7 +14,7 @@ Status: decided, not built. Every line below is either checked by a named test o
 
 **Status:** advisory, as of 2026-12-07.
 
-**Replacement:** a gate compiled from its own fence by the pseudoCODER generator, with an observable audit line.
+**Replacement:** a gate compiled from its own fence by the PSEUDOgate generator, with an observable audit line.
 
 **Removal condition:** zero fences carry the marker `# Interpret as instructions; do not execute`. `determdinistic` then fails any fence that does.
 

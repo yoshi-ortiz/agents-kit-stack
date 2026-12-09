@@ -14,7 +14,7 @@ Specs, one file per topic. Read a file when its line applies.
 - [learnings](learnings.md): cooked pushback learnings, detectors and tool-boundary gates (auto-loaded by Claude)
 - [dementia gate](dementia-gate.md): aligned five-pillar dementia gate spec (auto-cure, 85/89/95 tanks, 15m reports, autonomy, persona vs proof)
 - [quantum jump](quantum-jump.md): the working dementia cure, v0.0.5 spec: trigger, actor, handoff, success
-- [prompts ontology](prompts-ontology.md): behavioral spec of the runbook map, pseudoCODER, transcript, pushback and RSI
+- [prompts ontology](prompts-ontology.md): behavioral spec of the runbook map, PSEUDOgate, transcript, pushback and RSI
 - [observable audits](observable-audits.md): the v0.0.8 spec that replaces prose gates with audits a third party can read
 - [coverage](coverage.md): every behavior mapped to its observable, the unobserved ones ranked by pushbacks times burn, and experiment 1
 - [worktrees](worktrees.md): the worktree convergence goal, what we took from the OpenAI Git article, and its proof

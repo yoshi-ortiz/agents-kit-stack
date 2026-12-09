@@ -377,10 +377,10 @@ The typed map of every **runbook**, **method**, gate and hand-off, edited on `ra
 its only source of truth. Spec: [prompts ontology](context/prompts-ontology.md).
 _Avoid_: schema (it is more than a schema), knowledge graph
 
-**pseudoCODER**:
+**PSEUDOgate**:
 The gate dialect of **reciPYs**. A gate fence has a trigger, an exit and a named hand-off. A linter checks it and a
 generator compiles it into runnable hooks, so a gate cannot stay prose.
-_Avoid_: pseudo-code (pseudoCODER runs)
+_Avoid_: pseudo-code (PSEUDOgate runs)
 
 **Transcript**:
 The saved record of one agent session, found by the `transcript` skill. The skill returns its metadata and a

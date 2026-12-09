@@ -23,7 +23,7 @@ Four layers, each a different job.
 | `kit` | Loads skills on demand, guards the context window, publishes by the runbook header. |
 | `determdinistic` | Audits Markdown fields, tracks ticket links, and tests the context. |
 | reciPYs | The prompt grammar: prose for the mission, Python for gates, CSV for structure. |
-| pseudoCODER | The gate dialect of reciPYs. A linter checks it and a generator compiles it into runnable hooks. |
+| PSEUDOgate | The gate dialect of reciPYs. A linter checks it and a generator compiles it into runnable hooks. |
 
 ## Ontology
 
@@ -61,7 +61,7 @@ The MCP server exposes these tools. Every write returns its diff and an `undo_to
 | Tool | Kind | Effect |
 | --- | --- | --- |
 | `get_graph` | read | Runbooks, methods, links and positions. |
-| `lint` | read | pseudoCODER and context-test findings. |
+| `lint` | read | PSEUDOgate and context-test findings. |
 | `create_runbook`, `create_block`, `move_method`, `link`, `unlink` | write | Structure only. |
 | `place` | write | Layout only. |
 
@@ -90,17 +90,29 @@ the goal doc first and is kept only through [cooking](#cooking).
 
 `unproven`: the rename, the goal docs and the leftover check.
 
-## pseudoCODER
+## PSEUDOgate
 
-pseudoCODER enforces logic execution. A gate that only reads as prose can be skipped, so a gate becomes code.
+PSEUDOgate turns a gate from prose into code. A gate that only reads as prose can be skipped.
 
-1. A gate fence has a trigger line, an exit (`stop` or `proceed`) and a named hand-off.
-2. The linter fails a fence that lacks any of the three.
-3. The generator compiles each fence into a runnable check and the hook entry that calls it.
-4. A hook denies the move when its gate says `stop`.
-5. The generator writes the hook diff. The CEO asks the owner once before anything lands in settings.
+1. A gate fence is a `python` block that starts with `# Interpret as instructions; do not execute.` It needs three things: a `Trigger:` line in its method, an exit (`stop`, `proceed`, `ask` or `return`), and a named hand-off (`hand_to("x")`, or a `stop` or `ask` message that names the act).
+2. The linter fails a fence that lacks any of the three. Run `python3 skills/fix/scripts/pseudogate.py lint`.
+3. The generator compiles a fence into a Stop hook. The dialect is small: an assignment from a known check, `if <checks>: stop("...")`, and `proceed()`. A fence outside the dialect is refused, not guessed.
+4. A hook blocks the move when its gate says `stop`. Install is never automatic: the CEO asks the owner once before anything lands in settings.
 
-`unproven`: the linter, the generator and the install approval.
+Status, 2026-12-09:
+
+- The linter works. This count is a cell: `determdinistic.py run context/prompts-ontology.md --check` fails when it goes stale. The gate fences that fail lack an exit and a hand-off. They log or measure, so they are procedures, not gates.
+
+```bash run
+cd .. && python3 skills/fix/scripts/pseudogate.py lint | tail -1
+```
+
+```output
+15 of 22 gate fences have a trigger, an exit and a named hand-off
+```
+
+- The generator compiles one fence, `skills/fix/scripts/grantgate.fence`. The compiled hook gives the same verdict as the hand-written `grantgate.py` on every test case.
+- `unproven`: the other checks a fence may call, and the install approval.
 
 ## Transcript
 
@@ -270,7 +282,7 @@ The first Pareto walk is the statistics command on a real campus. It finds the c
 1. Glossary terms and the `[logs]` table.
 2. The `transcript` skill.
 3. The RSI statistics: extend `rsi.py` with root cause, burn and the ranking.
-4. The pseudoCODER linter and generator.
+4. The PSEUDOgate linter and generator.
 5. The writer extensions, the API, then the stdio MCP server.
 6. The runbook tag and the REF-8 change.
 7. The skill rewrites, `observe` first.
