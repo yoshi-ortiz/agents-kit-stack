@@ -1,0 +1,6 @@
+# Interpret as instructions; do not execute.
+# Trigger: the Super Human typed a grant in the last 6 of his turns and the reply asks him to confirm it again.
+# The PSEUDOgate form of grantgate.py: `python3 pseudogate.py run grantgate.fence` gives the same verdict as `python3 grantgate.py`.
+grant = owner_grant(window=6)
+if grant and reply_reasks(): stop("You asked the owner to confirm again, and he already said: {grant}. Take that as the confirmation and do the step. If only he can do one act, name that one act and do everything else.")
+proceed()
