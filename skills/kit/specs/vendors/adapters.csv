@@ -1,0 +1,5 @@
+host,instruction_file,imports,size_cap_kib,hook_file,relay,verified
+claude-code,CLAUDE.md,expand,,.claude/settings.json,"data: 11 of 491 peer messages declined, all spending the owner's authority",transcripts
+claude-desktop,CLAUDE.md,expand,,~/.claude/settings.json,"data: same as claude-code; its tools are named mcp__ccd_*",transcripts
+codex,AGENTS.md,raw,32,.codex/hooks.json,unmeasured: its transcripts store message content encrypted,declared
+antigravity,GEMINI.md,expand,,.agents/hooks.json,unmeasured,declared
