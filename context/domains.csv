@@ -1,0 +1,10 @@
+sector,craft,convention,manifests
+Information Technology,web sites,astro.config.* vite.config.* next.config.*,astro
+Information Technology,native apps,Package.swift *.xcodeproj,
+Information Technology,devices and firmware,platformio.ini CMakeLists.txt,
+Media,books and docs,book.toml manuscript *.md.book,book
+Media,design and brand,*.fig DESIGN.md,
+Manufacture,fabrication and print,*.dxf *.svg.cut *.icc,cad
+Social Economics,fleet operations,Taskfile.yml ansible.cfg,sysadmin
+Social Economics,workstation,Brewfile mise.toml,darwin
+Intelligence,prototypes and briefs,BRIEF.md SKETCH.md,sketch

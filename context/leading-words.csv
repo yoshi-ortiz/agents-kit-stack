@@ -76,3 +76,8 @@ context/coverage.md,head:4,coverage,pretrained
 context/coverage.md,head:4,observable audit,term
 context/ora.md,head:4,owner,term
 skills/ora/SKILL.md,description,translate,pretrained
+skills/suite/personalities.md,head:4,persona,pretrained
+skills/suite/stacks.md,head:4,stacks,pretrained
+skills/suite/repo-filesystem.md,head:4,Repo,pretrained
+skills/suite/transcripts.md,head:4,transcripts,pretrained
+skills/suite/facepalms.md,head:4,facepalms,pretrained

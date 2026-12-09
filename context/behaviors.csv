@@ -1,0 +1,27 @@
+id,group,outcome,when,then,sensor,log,method
+ceo-keeps-goal,EXEC babysitting,goal_survives_shot,"role(ceo), turn_starts",refuse_if(lost_goal),skills/fix/scripts/drift_gate.py::evaluate,,babysitter--lap-gate
+asks-owner-once,EXEC babysitting,owner_asked_once,"role(ceo), brief_has_decided_ask",refuse_brief,skills/fix/scripts/railgate.py::brief,~/.claude/gates/railgate-brief/*.jsonl,babysitter--rules
+claims-have-receipt,EXEC babysitting,claim_is_proven,brief_claims(delivered),require_screenshot,skills/fix/scripts/receiptgate.py::check,~/.claude/gates/receiptgate/*.jsonl,babysitter--persona-vs-proof
+only-ceo-nests,EXEC babysitting,hierarchy_kept,session_detach_or_message,refuse_if(breaks_tree),skills/fix/scripts/railgate.py::session,~/.claude/gates/railgate-session/*.jsonl,babysitter--roles
+dementia-jump,Fix pits: simptoms,dementia_cured,"context_over_ceiling, ticket_open",jump_to_fresh_shot,skills/fix/scripts/quantum_hook.py::handle,~/.claude/jumps.jsonl,babysitter--dementia
+dementia-audit,Fix pits: simptoms,harness_remembers,campus_audit,check_five_pillars,skills/fix/scripts/dementia_gate.py::evaluate,,babysitter--root-causes-of-dementia
+version-hygiene,Fix pits: worktree and head,names_stay_clean,commit_or_tag,refuse_slop,skills/fix/scripts/versiongate.py::check_commit_msg,.bigbang/gates/versiongate/*.jsonl,worktrees--rules
+one-writer,Fix pits: worktree and head,one_writer_per_worktree,second_session_on_checkout,report_double,skills/kit/bigbang/loop.py::doubles,.bigbang/sessions.jsonl,worktrees--railed
+no-strays,Fix pits: worktree and head,upgrades_converge_on_base,splendor_audit,report_strays,skills/kit/bigbang/splendor.py::strays,,worktrees--converge
+tank-log,Fix pits: tank and context,tank_is_logged,usage_read,append_ledger,skills/fix/scripts/tankgate.py::atomic_append,~/.claude/tank-ledger.jsonl,fix-helper--pits
+tank-stop,Fix pits: tank and context,no_spend_past_limit,"tank_critical, agent_spawn",refuse_spawn,skills/fix/scripts/tankgate.py::critical,~/.claude/gates/tankgate/*.jsonl,fix-helper--pits
+token-pits,Fix pits: tank and context,waste_is_ranked,session_measured,append_pits,skills/fix/scripts/pits.py::measure,.bigbang/pits.jsonl,fix-helper--pits
+pushback-learned,Behavioral learning,repeat_mistake_becomes_rule,rule_seen(sessions >= 2),propose_learning,skills/fix/scripts/rsi.py::propose_learnings,.bigbang/pushback.jsonl,babysitter--breach
+cooked-changes,Behavioral learning,only_better_methods_stay,method_changed,require_cooking_record,skills/fix/scripts/cooking.py::check,.bigbang/gates/cooking/*.jsonl,babysitter--cooking
+verdicts,Behavioral learning,upgrades_get_verdict,upgrade_listed,keep_revert_or_inconclusive,skills/fix/scripts/conclude.py::verdict,rail/evals/conclusive/upgrades.csv,observe--measure-the-lap
+coach-visit,Behavioral learning,ceo_gets_one_decision,lab_visits_campus,state_goal_change_source_check,skills/fix/scripts/coach.py::decision,.bigbang/gates/coach/*.jsonl,babysitter--coach-an-exec
+pushback-per-session,Behavioral learning,pushback_is_measured,pits_runs_on_a_session,write_own_file_find_repeats,skills/fix/scripts/watch.py::escalate,.bigbang/pushback/*.jsonl,fix-helper--pits
+no-litigation,Behavioral learning,decided_steps_are_not_argued,step_is_decided,act_or_ask_the_owner_once,,,babysitter--rules
+context-cap,Fix pits: simptoms,context_past_cap_hands_off,call_input_over_cap,write_handoff_start_fresh_shot,skills/fix/scripts/pits.py::breaches,.bigbang/pits/*.jsonl,babysitter--dementia
+closing-ask-rate,Behavioral learning,replies_end_on_the_result,reply_ends,log_ask_rate_per_session,skills/fix/scripts/askgate.py::record,~/.claude/ask-log/*.json,babysitter--rules
+handoff-written,Fix pits: capabilities amnesia,session_leaves_a_handoff,"session_ends, context_past_cap",write_handoff_with_next_action,,,fix-helper--amnesia
+fresh-start-recovers,Fix pits: capabilities amnesia,fresh_shot_knows_the_goal,fresh_session_starts,recover_from_backlog_ledger_git,skills/fix/scripts/quantum_hook.py::handle,~/.claude/jumps.jsonl,fix-helper--amnesia
+reread-cost,Fix pits: capabilities amnesia,missing_handoff_cost_is_measured,session_measured,report_context_reread_per_call,skills/fix/scripts/pits.py::measure,.bigbang/pits.jsonl,fix-helper--amnesia
+transcript-logged,Behavioral learning,every_session_has_its_own_transcript_file,session_stops,write_one_line_per_turn,,,transcripts--log
+facepalm-counted,Behavioral learning,every_facepalm_is_logged_and_counted,owner_names_a_mistake,log_it_count_repeats,,,facepalms--log
+master-zero-tolerance,EXEC babysitting,zero_dementia_tolerance_never_patronized_or_litigated,super_human_decides_or_corrects,act_plainly_never_argue,,,babysitter--persona-vs-proof
