@@ -17,6 +17,7 @@ For Markdown operations, run `determdinistic.py` beside this skill using its abs
   columns (`--tabs`: tab-separated) and fenced `mermaid` blocks drawn as box diagrams (`--ascii`: plain ASCII); a `.csv`
   file works too. It never rewrites the source: CSV padding is data, so the stored file stays compact. Diagrams need
   node and `npm install --prefix ~/.cache/determdinistic beautiful-mermaid@1.1.3`; without them the source stays.
+- Run: `python3 SCRIPT run FILE.md` runs each fence that ends its info string with `run` (```python run, ```bash run) and compares its stdout with the ```output fence after it. It exits 1 when an output is missing or stale, or a cell fails. Add `--write` to record the outputs. A cell runs alone, in the file's folder, with `TZ=UTC`, `LC_ALL=C` and a 20-second timeout. A fence that starts with `# Interpret as instructions; do not execute` never runs.
 - For totals, ordered list counts, or table analytics, read `--help` or
   `query --help`.
 - Tickets: `python3 SCRIPT tickets FILE.md... --pattern REGEX` indexes every

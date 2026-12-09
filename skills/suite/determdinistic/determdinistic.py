@@ -803,6 +803,9 @@ def main():
         return query_main()
     if sys.argv[1:2] == ["tickets"]:
         return tickets_main()
+    if sys.argv[1:2] == ["run"]:
+        import cells
+        return cells.main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path, help="UTF-8 Markdown document")
     mode = parser.add_mutually_exclusive_group()
