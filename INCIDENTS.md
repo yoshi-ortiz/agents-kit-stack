@@ -2,6 +2,14 @@
 
 Record of product value breaches where Kit failed its core promise (skills callable across every configured agent without preloading the catalog), traced to root causes and structural fixes.
 
+## 2026-12-09: A nested campus session was launched as the Manager
+
+Source: the loklik-icraft sessions (`95ae2994` "FACEPALM") and the LAB messages sent to "the loklik Manager". Status is `fixed`, `detector` (a check fails it now) or `owed`.
+
+| # | Symptom | Root cause | Repair | Status |
+| --- | --- | --- | --- | --- |
+| 1 | The session working inside the nested campus `loklik-icraft` ran as the Manager (CEO) and was coached as one, though a Manager belongs on the root campus and is hands-on only in a heavy backlog. | Nothing ties a role to where its session starts: `shot` names no campus depth, the LAB messages say "Manager", and `rail_check.py` does not read the role. | Quick fix, text and a patch: AGENTS.md, the babysit skill and `skills/babysit/MODEL.md` say the Manager is launched on the root campus and a nested campus is led by the Architect; `campus_rail.py` prints the lead and `coachmsg.py build ... <lead>` addresses it. Nothing enforces where a session starts. | `owed` |
+
 ## 2026-12-01: Session ledger, LAB v2 lap on homelab-infra (every incident)
 
 Source: the whole LAB session transcript, the CEO and CTO transcripts, `.bigbang/pits.jsonl` and `git log` on homelab `dev`.
