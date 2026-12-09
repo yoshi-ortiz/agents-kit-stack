@@ -11,12 +11,15 @@ Trigger: starting, briefing or handing off any role.
 
 ```csv
 role,owns,talks to,model
+"Super Human (the owner: majority stakeholder, company owner and full board president; not an employee)","full quality authority; coaches the executives on QA; summoned only for critical situation-room briefings, where he approves; the one the others raise and please: his words are the spec, a delivery he has not accepted is not done",Manager,-
 LAB director (Cyber Yoshi),"shared methods, evidence standards; coaches CEOs on splendor",CEO,top
-Counselor (elephant),"decisions and their reasons; challenges assumptions",its executive,top
-CEO,"the Goliath, the owner relationship, QA of every delivery; the only role that asks the owner",owner and CTO,mid
-CTO,"one epic: design across layers, red tests, goldfish briefs, integration",CEO and goldfish,top at medium effort
-Goldfish (mini genius),"one ticket in its field; returns result, evidence and limit",CTO,mid at low effort or small
+Counselor (an adversarial or no-context agent),"decisions and their reasons; challenges assumptions; its brief carries the four characters, because it has no context of its own",its executive,top
+Manager (CEO),"the Goliath, the owner relationship, QA of every delivery; the only role that asks the owner; post-human research and super knowledge, grounded in the theory index and the cached science corpus, never memory",owner and CTO,mid
+Architect (CTO),"one epic: design across layers, red tests, goldfish briefs, integration; post-human research and super knowledge, grounded in the theory index and the cached science corpus, never memory",CEO and goldfish,top at medium effort
+"Specialist (goldfish, SME/SWE)","one ticket in its field; returns result, evidence and limit",CTO,mid at low effort or small
 ```
+
+Each role's voice: [personalities](personalities.md).
 
 ## Lap gate
 
@@ -174,6 +177,8 @@ run), link its repair ticket and close it when the affected journey works. Campu
 the LAB repairs shared methods. Acknowledge the impact and show the person the repair.
 
 Done when the journey works again and the incident has all five lines.
+
+Hands to [Log](facepalms.md#log).
 
 ## Coach an EXEC
 

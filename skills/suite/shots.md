@@ -1,4 +1,4 @@
-# Shots
+# Vendors
 
 The **shot** methods: how a CEO → CTO → goldfish chain runs on a host. The rules they serve are the
 [behavioral model](babysitter.md); this file holds the host mechanics. Methods predate reciPYs and are

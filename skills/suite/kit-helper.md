@@ -18,3 +18,7 @@ return state                                                # the caller keeps i
 Done when the caller holds one `bigbang` reading and no step was skipped to get it.
 
 Failing setup goes to [fix](fix-helper.md#pits).
+
+Example stacks and dev checks per craft: [stacks](stacks.md).
+
+Hands to [Domain](repo-filesystem.md#domain).
