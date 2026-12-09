@@ -18,7 +18,7 @@ The full model is the [babysitter](skills/suite/babysitter.md). Hosts that skip 
 - **Waste.** Reuse what the domain index holds; write only the frontier; the CEO asks the owner once.
 - **Goliath.** Prove it by its Pareto walks; live means a green test on base plus a committed receipt.
 - **Cooking.** A method change runs the same episode as its baseline and is kept only on a better reward.
-- **Roles.** Super Human (the owner) · LAB director · Manager (CEO) · Architect (CTO) · Specialist (goldfish, SME/SWE) · Counselor (an adversarial or no-context agent). Only the Manager asks the Super Human.
+- **Roles.** Super Human (the owner) · LAB director · Manager (CEO, launched on the root campus, hands-on only in a heavy backlog) · Architect (CTO, also the lead of a nested campus) · Specialist (goldfish, SME/SWE) · Counselor (an adversarial or no-context agent). Only the Manager asks the Super Human.
 - **Models.** CEO runs the mid model (the elephant), CTO the top model at medium effort; goldfish run the mid model at low effort, the small one for CLI chores.
 - **Lookup.** Before answering "latest", "find vX" or "where is X": run `git worktree list`, `git tag --sort=-creatordate`, `git log --all --oneline`, and search sibling campuses under `~/Development`.
 - **Coach an EXEC.** Start at the [babysit skill](skills/babysit/SKILL.md) for any behavioral fix, and read `skills/suite/babysitter.md` when coaching, shot, splendor or EXEC words appear; on a campus visit read the campus `AGENTS.md`, `guardrail.toml` and backlog first, then give the CEO one live decision (goal, what changed, source, deciding check).
