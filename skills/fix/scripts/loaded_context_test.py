@@ -82,6 +82,20 @@ class LoadedContext(unittest.TestCase):
             for phrase in (r"Ivy League", r"years of experience", r"no empty promises", r"never under[- ]?deliver", r"Japanese[^.]{0,80}without"):
                 self.assertRegex(text, "(?i)" + phrase, f"{host}: missing {phrase}")
 
+    def test_LOAD_10_every_host_is_pointed_at_the_babysit_skill_as_the_entrance_to_behavioral_fixes(self):
+        for host, files in HOSTS.items():
+            self.assertIn("skills/babysit/SKILL.md", loaded(files), host)
+
+    def test_LOAD_11_the_babysit_skill_routes_coaching_a_running_session_a_cold_shot_and_a_repair(self):
+        text = (ROOT / "skills/babysit/SKILL.md").read_text()
+        head = text.split("---")[1]
+        self.assertRegex(head, r"(?m)^name: babysit$")
+        for word in ("coach", "cold shot", "dementia", "pushback", "facepalm"):
+            self.assertIn(word, head.lower(), f"the description lacks {word}")
+        for target in ("skills/suite/babysitter.md", "shot ROADMAP.md", "skills/fix/SKILL.md", "performance.py", "facepalm.py"):
+            self.assertIn(target, text, f"the skill never points at {target}")
+        self.assertLess(len(text.splitlines()), 40)
+
 
 if __name__ == "__main__":
     unittest.main()
