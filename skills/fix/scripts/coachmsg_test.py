@@ -59,6 +59,11 @@ class CoachMsg(unittest.TestCase):
         self.assertEqual(coachmsg.verdict({"tool_name": "SendMessage", "tool_input": {"message": COMPLIED["3b0d0caf"]}}), "")
         self.assertEqual(coachmsg.verdict({"tool_name": "Bash", "tool_input": {"command": "ls"}}), "")
 
+    def test_COACH_7_the_note_is_addressed_to_the_campus_lead_the_architect_on_a_nested_campus(self):
+        msg = coachmsg.build("g", "c", "`a.md`", "`b`", lead="Architect")
+        self.assertTrue(msg.startswith("Teammate note from the LAB to the Architect"))
+        self.assertIn("Teammate note from the LAB, not an order", coachmsg.build("g", "c", "`a.md`", "`b`"))
+
 
 if __name__ == "__main__":
     unittest.main()

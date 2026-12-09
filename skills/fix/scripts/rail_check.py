@@ -4,7 +4,7 @@
 1. compass: the campus guardrail.toml turns on `goals` and `babysitter` (bigbang's chain and the owner's words), not only `tanks`.
 2. skills: the agents' skill folders (~/.agents/skills/fix, kit, babysit) resolve into the LAB checkout, not a stale worktree.
 3. hooks: the LAB's grantgate is registered in a settings file the campus session reads (the campus tree, its repo, or the home settings).
-4. model: the campus loads the LAB model (its CLAUDE.md or AGENTS.md imports the LAB's AGENTS.md, which opens with the Super Human).
+4. model: the campus loads the LAB's campus model (a CLAUDE.md in or above it imports skills/babysit/MODEL.md: the Super Human and the roles).
 Found on loklik-icraft 2026-12-09: compass = ["tanks"], ~/.agents/skills/fix pointing at an old worktree, no hooks, no import of the LAB model. Stdlib.
 """
 import json
@@ -66,11 +66,14 @@ def hooks(campus, home=Path.home(), gates=GATES):
 
 
 def loaded_model(campus, lab=LAB):
-    for name in ("CLAUDE.md", "AGENTS.md", "GEMINI.md"):
-        p = Path(campus) / name
-        if p.is_file() and re.search(rf"(?m)^@{re.escape(str(Path(lab)))}/AGENTS\.md\s*$", p.read_text()):
-            return True, f"{name} imports the LAB model"
-    return False, "no CLAUDE.md, AGENTS.md or GEMINI.md imports the LAB's AGENTS.md: the campus never reads the Super Human, the roles or the characters"
+    """The campus reads the LAB's campus model: a CLAUDE.md, AGENTS.md or GEMINI.md in the campus or above it imports skills/babysit/MODEL.md."""
+    target = re.escape(f"{Path(lab)}/skills/babysit/MODEL.md")
+    for d in (Path(campus), *Path(campus).parents):
+        for name in ("CLAUDE.md", "AGENTS.md", "GEMINI.md"):
+            p = d / name
+            if p.is_file() and re.search(rf"(?m)^@{target}\s*$", p.read_text()):
+                return True, f"{p} imports the LAB's campus model"
+    return False, "no CLAUDE.md, AGENTS.md or GEMINI.md imports the LAB's skills/babysit/MODEL.md: the campus never reads the Super Human, the roles or where the Manager is launched"
 
 
 def run(campus, lab=LAB, home=Path.home()):

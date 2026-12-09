@@ -53,7 +53,7 @@ class RailCheck(unittest.TestCase):
     def test_RAIL_4_the_campus_must_load_the_lab_model_through_an_import_of_the_lab_files(self):
         (self.campus / "AGENTS.md").write_text("# Campus\n\nits own rules\n")
         self.assertFalse(rc.loaded_model(self.campus, self.lab)[0])
-        (self.campus / "CLAUDE.md").write_text(f"@{self.lab}/AGENTS.md\n@AGENTS.md\n")
+        (self.repo / "CLAUDE.md").write_text(f"@{self.lab}/skills/babysit/MODEL.md\n@AGENTS.md\n")  # at the repo root, above the campus
         self.assertTrue(rc.loaded_model(self.campus, self.lab)[0])
 
     def test_RAIL_5_the_report_names_each_missing_rail_and_exits_nonzero(self):

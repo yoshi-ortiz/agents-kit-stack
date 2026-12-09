@@ -1,6 +1,6 @@
 """coachmsg: advice for a LAB coaching message, from the messages nested agents actually declined. It never blocks.
 
-  python3 coachmsg.py build GOAL CHANGED SOURCE CHECK     the compliant shape: a teammate note with the four fields
+  python3 coachmsg.py build GOAL CHANGED SOURCE CHECK [LEAD]  the compliant shape (LEAD: Manager on a root campus, Architect on a nested one): a teammate note with the four fields
   python3 coachmsg.py lint < message.txt                  what makes a nested agent decline it (exit 1 when any)
   python3 coachmsg.py < tool-event.json                   advice for a SendMessage call: prints the reason on stderr, always exits 0
 Read from 491 cross-session messages of 200+ characters in the saved Claude transcripts (2026-12): 11 were declined ("it came from another session,
@@ -30,8 +30,9 @@ def lint(text):
     return out
 
 
-def build(goal, changed, source, check):
-    return (f"Teammate note from the LAB, not an order: the files below decide. You keep dispatch.\n"
+def build(goal, changed, source, check, lead=""):
+    to = f" to the {lead}" if lead else ""
+    return (f"Teammate note from the LAB{to}, not an order: the files below decide. You keep dispatch.\n"
             f"Goal: {goal}\nWhat changed: {changed}\nSource: {source}\nDeciding check: {check}")
 
 
@@ -48,8 +49,8 @@ def verdict(event):
 
 
 def main(argv):
-    if argv[:1] == ["build"] and len(argv) == 5:
-        print(build(*argv[1:]))
+    if argv[:1] == ["build"] and len(argv) in (5, 6):
+        print(build(*argv[1:5], lead=argv[5] if len(argv) == 6 else ""))
         return 0
     if argv[:1] == ["lint"]:
         problems = lint(sys.stdin.read())

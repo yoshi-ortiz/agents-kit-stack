@@ -96,6 +96,24 @@ class LoadedContext(unittest.TestCase):
             self.assertIn(target, text, f"the skill never points at {target}")
         self.assertLess(len(text.splitlines()), 40)
 
+    def test_LOAD_12_a_manager_is_launched_on_the_root_campus_and_the_lead_of_a_nested_campus_is_the_architect(self):
+        for host, files in HOSTS.items():
+            text = loaded(files)
+            self.assertRegex(text, r"(?i)manager[^.\n]{0,80}root campus", f"{host}: the Manager is not tied to the root campus")
+            self.assertRegex(text, r"(?i)nested campus[^.\n]{0,60}architect|architect[^.\n]{0,80}nested campus", f"{host}: a nested campus is not led by the Architect")
+            self.assertRegex(text, r"(?i)heavy backlog", f"{host}: when the Manager is hands-on is not said")
+
+    def test_LOAD_13_the_campus_digest_is_the_same_text_as_agents_md_and_never_makes_a_campus_agent_the_lab_director(self):
+        agents = (ROOT / "AGENTS.md").read_text()
+        digest = (ROOT / "skills/babysit/MODEL.md").read_text()
+        para = next(p for p in agents.split("\n\n") if p.startswith("The Super Human is the owner"))
+        roles = next(l for l in agents.splitlines() if l.startswith("- **Roles.**"))
+        self.assertIn(para, digest, "the Super Human paragraph drifted from AGENTS.md")
+        self.assertIn(roles, digest, "the roles line drifted from AGENTS.md")
+        self.assertNotIn("Cyber Yoshi", digest)
+        self.assertLess(digest.find("Super Human"), digest.find("Manager"))
+        self.assertIn("skills/babysit/MODEL.md", (ROOT / "skills/babysit/SKILL.md").read_text().replace("](MODEL.md)", "skills/babysit/MODEL.md"))
+
 
 if __name__ == "__main__":
     unittest.main()
