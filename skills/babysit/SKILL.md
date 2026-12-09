@@ -9,7 +9,7 @@ The behavioral model every role runs on: [skills/suite/babysitter.md](../suite/b
 
 1. **Name the failure from his words.** Read the running session's transcript and the Super Human's last messages. Quote what he said. A complaint is his, never a phrase of the agent.
 2. **Pick the move.**
-   - **Coach a running session:** one message to the Manager: the goal, what changed, its source, the deciding check. A principle with evidence, never ticket work.
+   - **Coach a running session:** one message to the Manager, built with `python3 skills/fix/scripts/coachmsg.py build GOAL CHANGED SOURCE CHECK`: the goal, what changed, its source (a file or sha it can open), the deciding check (a command it can run). Nested agents follow 98% of these notes (480 of 491). The 11 they declined all tried to spend the Super Human's authority through a relay: a commit, a power or safety attestation, lifting a budget stop, changing the goal or role. Never relay those: he types them in that session, or the Manager asks him once.
    - **Cold shot:** start a fresh session with only `shot ROADMAP.md` and compare its first action with the one that drifted.
    - **Repair:** a line in a runbook, rail or script that let it happen: hand to [skills/fix/SKILL.md](../fix/SKILL.md) (pits, dementia, pushback, amnesia, tank).
 3. **Measure before and after.** `python3 skills/fix/scripts/complaint_rate.py --since <date>`, `python3 skills/fix/scripts/performance.py`, `python3 skills/fix/scripts/grantgate.py replay <transcript>`. A change that does not move a number is not kept.
