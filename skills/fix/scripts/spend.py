@@ -5,6 +5,8 @@ burndown probe fails a campus over its `[budget]` before the next dispatch. Numb
 never an estimate.
 """
 import json
+import re
+import time
 import os
 from datetime import datetime
 from pathlib import Path
@@ -12,36 +14,42 @@ from pathlib import Path
 LEDGER = ".bigbang/pits.jsonl"
 
 
+DIR = ".bigbang/pits"  # one file per session, one for the tank: no two writers share a file
+
+
 def record(root, row):
-    path = Path(root) / LEDGER
+    """A session row goes in that session's own file; a reading with no session goes in the tank's."""
+    name = re.sub(r"[^\w.-]", "-", str(row.get("session") or "tank"))[:80]
+    path = Path(root) / DIR / f"{name}.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as stream:
-        stream.write(json.dumps(row, sort_keys=True) + "\n")
+        stream.write(json.dumps({**row, "seq": time.time_ns()}, sort_keys=True) + "\n")  # seq orders writers who share a second
+
+
+def rows(root):
+    """Every ledger row from every writer, oldest first: the old single file, then each own file."""
+    out = []
+    for path in [Path(root) / LEDGER, *sorted((Path(root) / DIR).glob("*.jsonl"))]:
+        if path.is_file():
+            for text in path.read_text().splitlines():
+                try:
+                    row = json.loads(text)
+                except ValueError:
+                    continue
+                if isinstance(row, dict):
+                    out.append(row)
+    return sorted(out, key=lambda r: (str(r.get("ts") or ""), r.get("seq", 0)))
 
 
 def sessions(root):
     """{session: its latest row}: a replayed transcript replaces its earlier measurement."""
-    path, latest = Path(root) / LEDGER, {}
-    if path.is_file():
-        for text in path.read_text().splitlines():
-            try:
-                row = json.loads(text)
-            except ValueError:
-                continue
-            if isinstance(row, dict) and row.get("session"):
-                latest[row["session"]] = row
-    return latest
+    return {row["session"]: row for row in rows(root) if row.get("session")}
 
 
 def previous(root, key, **where):
     """`key` from the latest ledger row matching `where` (before this run appends), or None."""
-    path = Path(root) / LEDGER
-    for text in reversed(path.read_text().splitlines() if path.is_file() else []):
-        try:
-            row = json.loads(text)
-        except ValueError:
-            continue
-        if isinstance(row, dict) and key in row and all(row.get(k) == v for k, v in where.items()):
+    for row in reversed(rows(root)):
+        if key in row and all(row.get(k) == v for k, v in where.items()):
             return row[key]
     return None
 
@@ -67,15 +75,7 @@ def record_tank(root, plan, five, week, five_resets=None, week_resets=None, extr
 
 
 def tanks(root):
-    path, rows = Path(root) / LEDGER, []
-    for text in path.read_text().splitlines() if path.is_file() else []:
-        try:
-            row = json.loads(text)
-        except ValueError:
-            continue
-        if isinstance(row, dict) and row.get("kind") == "tank":
-            rows.append(row)
-    return rows
+    return [row for row in rows(root) if row.get("kind") == "tank"]
 
 
 TANK_FRESH_MINUTES = 60

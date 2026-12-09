@@ -24,7 +24,7 @@ import threading
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cooking  # noqa: E402
 
-PUSHBACK_LEDGER = ".bigbang/pushback.jsonl"
+PUSHBACK_LEDGER = ".bigbang/pushback"  # a folder: one file per session
 LEARNINGS_PATH = "context/learnings.md"
 CSV_BLOCK = re.compile(r"(```csv\n)(.*?)(```)", re.S)
 
@@ -105,17 +105,10 @@ def _normalize_rule(raw_rule):
 
 def propose_learnings(ledger_path, learnings_path, min_sessions=2):
     """Find rules hit across >= `min_sessions` distinct sessions that are absent from `context/learnings.md`."""
+    import watch
     p = Path(ledger_path)
-    if not p.is_file():
-        return ()
     by_rule = {}
-    for line in p.read_text().splitlines():
-        if not line.strip():
-            continue
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
+    for row in watch.history_rows(p):
         sid = str(row.get("session") or "")
         for raw in row.get("rules") or ():
             rule = _normalize_rule(str(raw))

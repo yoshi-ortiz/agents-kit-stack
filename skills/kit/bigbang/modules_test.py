@@ -1195,7 +1195,9 @@ class PitsTests(unittest.TestCase):
             self.assertIn("pits: abcdef12 · 3 calls · input 5.0k · output 0.0k", lines)
             self.assertIn("pits: pareto 1. startup context × calls 3.0k (60%)", lines)
             self.assertTrue(any("child 1 turns 4.0k (80%)" in l for l in lines), lines)
-            row = json.loads((Path(home) / ".bigbang/pits.jsonl").read_text())
+            ledger = sorted((Path(home) / ".bigbang/pits").glob("*.jsonl"))  # one file per session: no two writers share one
+            self.assertEqual([f.stem for f in ledger], ["abcdef12-x"])
+            row = json.loads(ledger[0].read_text())
             self.assertEqual((row["calls"], row["startup"]), (3, 1000))
 
 

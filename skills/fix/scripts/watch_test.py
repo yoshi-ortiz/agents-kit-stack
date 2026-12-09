@@ -668,12 +668,12 @@ class PushbackHealingTests(unittest.TestCase):
                 # Fact 1: first-session pushback logs stub + JSONL row with exit 0 (no false failure on existing callers)
                 self.assertEqual(pits.main([str(s1)], out=out1.append), 0, out1)
                 self.assertTrue(any("pits: stub (pushback" in l for l in out1), out1)
-                ledger = Path(d, ".bigbang/pushback.jsonl")
-                self.assertEqual(len(ledger.read_text().splitlines()), 1)
+                ledger = Path(d, ".bigbang/pushback")  # a folder: one file per session
+                self.assertEqual(len(watch.history_rows(ledger)), 1)
                 # Idempotent rerun on same session: still 1 ledger row and still exit 0
                 out_idem = []
                 self.assertEqual(pits.main([str(s1)], out=out_idem.append), 0, out_idem)
-                self.assertEqual(len(ledger.read_text().splitlines()), 1)
+                self.assertEqual(len(watch.history_rows(ledger)), 1)
                 # Second session repeating the mistake escalates to FAIL (exit 1)
                 out2 = []
                 self.assertEqual(pits.main([str(s2)], out=out2.append), 1, out2)

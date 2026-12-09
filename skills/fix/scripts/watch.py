@@ -52,14 +52,26 @@ def cooking_stub(finding):
             "HALLUCINATIONS.md row if a false fact caused it; context/learnings.md CSV row + rail ticket")
 
 
+def history_rows(path):
+    """Rule hits from every writer: one file, or a folder holding one file per session."""
+    path = Path(path)
+    folder = path.suffix != ".jsonl"
+    files = [*sorted(path.glob("*.jsonl")), path.with_suffix(".jsonl")] if folder else [path]  # a folder also reads the old single file
+    out = []
+    for f in files:
+        try:
+            out += [json.loads(l) for l in f.read_text().splitlines() if l.strip()]
+        except (OSError, ValueError):
+            continue
+    return out
+
+
 def escalate(found, history_path, session_id):
-    """Record this session's rule hits atomically in `history_path` (idempotent per session) and escalate repeats to `breach`."""
+    """Record this session's rule hits in `history_path` (idempotent per session) and escalate repeats to `breach`.
+
+    A path without `.jsonl` is a folder: each session writes only its own file there, and repeats are found by reading all of them."""
     path = Path(history_path)
-    rows = []
-    try:
-        rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
-    except (OSError, ValueError):
-        rows = []
+    rows = history_rows(path)
     earlier, recorded = {}, set()
     for row in rows:
         sid = str(row.get("session") or "")
@@ -80,8 +92,9 @@ def escalate(found, history_path, session_id):
                              "line": f"repeat of {key} (first seen in {earlier[key]}): {f['line']}"})
     unrecorded = [k for k in keys if k not in recorded]
     if unrecorded:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_append(path, json.dumps({"session": session_id, "rules": unrecorded}) + "\n")
+        own = path / (re.sub(r"[^\w.-]", "-", session_id)[:80] + ".jsonl") if path.suffix != ".jsonl" else path
+        own.parent.mkdir(parents=True, exist_ok=True)
+        atomic_append(own, json.dumps({"session": session_id, "rules": unrecorded}) + "\n")
     return breaches + list(found)
 
 

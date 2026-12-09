@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import threading
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -83,6 +84,13 @@ class Editor(unittest.TestCase):
             line = r.fp.readline()
         self.assertNotEqual(json.loads(line[6:])["data"], first["data"])
         c.close()
+
+
+class Stamp(unittest.TestCase):
+    def test_a_restarted_server_gives_the_same_stamp_for_the_same_files(self):
+        code = f"import sys; sys.path.insert(0, {str(HERE)!r}); import editor, pathlib; print(editor.stamp([pathlib.Path({str(HERE / 'editor.py')!r})]))"
+        runs = {subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, check=True).stdout for _ in range(2)}
+        self.assertEqual(len(runs), 1)
 
 
 if __name__ == "__main__":

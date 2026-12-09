@@ -192,4 +192,8 @@ def main(argv, out=print):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    import firing
+    code = main(sys.argv[1:])
+    if sys.argv[1:2] in (["--staged"],):
+        firing.log("cooking", code, None, base=".bigbang/gates")
+    raise SystemExit(code)

@@ -18,7 +18,7 @@ import spend  # noqa: E402  the ledger this script appends to
 import watch  # noqa: E402  automatic session pushback and repeat-breach logging
 
 LEDGER = spend.LEDGER
-PUSHBACK_LEDGER = ".bigbang/pushback.jsonl"
+PUSHBACK_LEDGER = ".bigbang/pushback"  # a folder: one file per session
 
 
 CONTEXT_CAP = contracts.context_cap("cto")  # the role spec's cap; contracts.py reads it per role

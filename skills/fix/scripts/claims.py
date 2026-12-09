@@ -294,7 +294,8 @@ def probe_owner_repeats():
 
 
 def probe_flat_waste():
-    rows = [json.loads(l) for l in (ROOT / ".bigbang" / "pits.jsonl").open()]
+    import spend
+    rows = [r for r in spend.rows(ROOT) if "input" in r and r.get("session")]
     tot = sum(r["input"] for r in rows)
     flat = sum(r["input"] for r in rows if (r.get("derail") or 0) >= 0.5)
     return (1 if flat else 0), f"pits.jsonl (derived ledger): {flat} of {tot} input tokens ({100 * flat / tot:.0f}%) in sessions with derail >= 0.5"

@@ -191,4 +191,15 @@ def main(argv, stdin=sys.stdin):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    if sys.argv[1:2] != ["gate"]:
+        raise SystemExit(main(sys.argv[1:]))
+    import io, firing
+    raw = sys.stdin.read()
+    code = main(sys.argv[1:], stdin=io.StringIO(raw))
+    try:
+        session = json.loads(raw).get("session_id")
+    except (ValueError, AttributeError):
+        session = None
+    if session:
+        firing.log("tankgate", code, session)
+    raise SystemExit(code)

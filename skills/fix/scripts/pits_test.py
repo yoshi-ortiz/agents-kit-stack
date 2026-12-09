@@ -5,10 +5,17 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import shutil
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "fix/scripts/pits.py"
 KIT = ROOT / "kit/packages.py"
+
+
+def spend_rows(root):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import spend
+    return spend.rows(root)
 
 
 class PitsTests(unittest.TestCase):
@@ -191,7 +198,7 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(current.returncode, 0, current.stderr)
             self.assertEqual(legacy.returncode, 0, legacy.stderr)
             self.assertEqual(current.stdout, legacy.stdout)
-            rows = [json.loads(line) for line in (root / ".bigbang/pits.jsonl").read_text().splitlines()]
+            rows = spend_rows(root)
             self.assertEqual(len(rows), 2)
             self.assertTrue(all((r["calls"], r["input"], r["startup"]) == (3, 5000, 1000) for r in rows))
 
@@ -207,7 +214,7 @@ class PitsTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn("FAIL: pits:", result.stdout)
                 self.assertNotIn("Traceback", result.stderr)
-                self.assertFalse((root / ".bigbang/pits.jsonl").exists())
+                self.assertEqual(spend_rows(root), [])
             self.assertEqual(self.run_cli(root, root / "missing.jsonl").returncode, 1)
             self.assertEqual(self.run_cli(root).returncode, 1)
 
@@ -223,7 +230,7 @@ class PitsTests(unittest.TestCase):
                 for tokens, output in ((1000, 10), (1000, 10), (2500, 30))) + "\n")
             result = self.run_cli(root, source)
             self.assertEqual(result.returncode, 0, result.stderr)
-            row = json.loads((root / ".bigbang/pits.jsonl").read_text())
+            row = spend_rows(root)[0]
             self.assertEqual((row["calls"], row["input"], row["output"], row["startup"]), (2, 2500, 30, 1000))
 
     def test_codex_response_records_exclude_resume_history_other_threads_and_duplicates(self):
@@ -241,13 +248,13 @@ class PitsTests(unittest.TestCase):
             source.write_text("\n".join(json.dumps(r) for r in rows))
             result = self.run_cli(root, source)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            row = json.loads((root / ".bigbang/pits.jsonl").read_text())
+            row = spend_rows(root)[0]
             self.assertEqual((row["calls"], row["input"], row["output"]), (2, 2000, 20))
-            (root / ".bigbang/pits.jsonl").unlink()
+            shutil.rmtree(root / ".bigbang/pits")
             repeated = self.run_cli(root, source, source)
             self.assertEqual(repeated.returncode, 0, repeated.stdout + repeated.stderr)
             self.assertIn("already counted; skipped", repeated.stdout)
-            self.assertEqual(len((root / ".bigbang/pits.jsonl").read_text().splitlines()), 1)
+            self.assertEqual(len(spend_rows(root)), 1)
 
     def test_codex_resumed_cumulative_opening_balance_is_not_a_call(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -258,7 +265,7 @@ class PitsTests(unittest.TestCase):
             source.write_text(json.dumps({"type": "event_msg", "payload": {"type": "token_count", "info": info}}))
             result = self.run_cli(root, source)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            row = json.loads((root / ".bigbang/pits.jsonl").read_text())
+            row = spend_rows(root)[0]
             self.assertEqual((row["calls"], row["input"], row["output"]), (1, 1000, 10))
             del info["last_token_usage"]
             source.write_text(json.dumps({"type": "event_msg", "payload": {"type": "token_count", "info": info}}))
@@ -474,7 +481,7 @@ class PitsTests(unittest.TestCase):
             self.assertIn("pits: end state restated in 1/4 turns · derail 50%", run.stdout)
             self.assertIn("FAIL: pits: dementia: derail 50% rose from 0% in the previous unknown-role pits row", run.stdout)
             self.assertNotIn("dementia:", self.run_cli(root, root / "again.jsonl").stdout)  # flat: no breach
-            row = json.loads((root / ".bigbang/pits.jsonl").read_text().splitlines()[-1])
+            row = spend_rows(root)[-1]
             self.assertEqual((row["turns"], row["unstated"], row["derail"]), (4, 3, 0.5))
 
     def test_RAILS_11_declared_tools_report_and_unused_tool_owner_question_fails(self):
@@ -978,6 +985,49 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(delivery.main(["--now", "2026-12-02T05:53:00Z"], stdin=io.StringIO(json.dumps(young)), out=lines.append), 0)
         self.assertEqual(lines, ["recheck: 181 s"])
         self.assertEqual(delivery.main(["--bogus"], stdin=io.StringIO("[]"), out=lines.append), 2)
+
+
+class Firing(unittest.TestCase):
+    def test_a_gate_firing_is_one_line_in_its_sessions_own_log(self):
+        import tempfile
+        import firing
+        with tempfile.TemporaryDirectory() as tmp:
+            firing.log("g", 2, "s/1", base=tmp)
+            self.assertIn('"refuse"', (Path(tmp) / "g/s-1.jsonl").read_text())
+
+
+class SeparateLedgers(unittest.TestCase):
+    """Each session writes its own file; the ledger is merged only when read."""
+
+    def test_every_session_and_tank_reading_has_its_own_file_and_old_rows_still_read(self):
+        import spend
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".bigbang").mkdir()
+            (root / spend.LEDGER).write_text(json.dumps({"ts": "2026-01-01T00:00:00Z", "session": "old", "input": 5}) + "\n")
+            spend.record(root, {"ts": "2026-02-01T00:00:00Z", "session": "a/1", "input": 1, "derail": 0.1})
+            spend.record(root, {"ts": "2026-03-01T00:00:00Z", "session": "b", "input": 2})
+            spend.record(root, {"ts": "2026-03-02T00:00:00Z", "session": "a/1", "input": 9, "derail": 0.7})
+            spend.record_tank(root, "pro", 10, 20)
+            files = sorted(p.name for p in (root / spend.DIR).iterdir())
+            self.assertEqual(files, ["a-1.jsonl", "b.jsonl", "tank.jsonl"])
+            self.assertEqual({k: v["input"] for k, v in spend.sessions(root).items()}, {"old": 5, "a/1": 9, "b": 2})
+            self.assertEqual(spend.previous(root, "derail", session="a/1"), 0.7)
+            self.assertEqual(len(spend.tanks(root)), 1)
+            self.assertEqual((root / spend.LEDGER).read_text().count("\n"), 1)  # the old file is only read, never written again
+
+
+class SeparatePushback(unittest.TestCase):
+    def test_each_session_logs_to_its_own_file_and_a_repeat_is_still_found(self):
+        import watch
+        found = [{"kind": "sabotage", "turn": 1, "line": "want me to?", "rule": "closing-ask"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "pushback"
+            first = watch.escalate(found, folder, "s/1")
+            second = watch.escalate(found, folder, "s2")
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), ["s-1.jsonl", "s2.jsonl"])
+            self.assertFalse(any(f["kind"] == "breach" for f in first))
+            self.assertTrue(any(f["kind"] == "breach" for f in second))
 
 
 if __name__ == "__main__":
