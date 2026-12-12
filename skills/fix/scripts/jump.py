@@ -7,7 +7,7 @@
                 hour): do not start anything. The careful tank does not block it: one replacement CEO starts no extra work
   jump: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`, from the calling campus CTO (never the
                 stalled CEO), never detached (the new CEO nests under its starter)   exit 1
-  breach: <CEO> is top-level, not under the LAB   printed first, for the campus's newest CEO when it was detached
+  breach: <CEO> is top-level after a jump   printed first, for the campus's newest CEO when it was detached
   stranded: N live session(s) under the replaced CEO(s): …   the CTOs and goldfish to hand to the new CEO, by message
 The chain is every live session in CAMPUS. It is stalled when none of them is working and the newest turn ended
 `--idle` minutes ago (default 10). `--open` is the open-ticket count the LAB reads from `bigbang burndown`. The fresh
@@ -187,10 +187,14 @@ def nesting_breaches(sessions, cwd=None, jumps=()):
 def role(session):
     """ceo, cto, lab or swe (a goldfish) from the title; None for anything else."""
     title = str(session.get("title", "")).upper()
+    if title.startswith("BABYSITTER LAB"):
+        return "lab"
+    if title.startswith("ARCHITECT"):
+        return "cto"
     for name in ("CEO", "CTO", "LAB"):
         if title.startswith(name):
             return name.lower()
-    return "swe" if "GOLDFISH" in title else None
+    return "swe" if "GOLDFISH" in title or title.startswith("GENIUS") else None
 
 
 def tree_breaches(sessions, cwd):

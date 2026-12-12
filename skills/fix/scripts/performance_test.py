@@ -47,6 +47,29 @@ class Performance(unittest.TestCase):
         self.assertIn("unproven", table)
         self.assertIn("do y", table)
 
+    def test_codex_briefs_measure_final_answers_and_exclude_annotation_context_from_grants(self):
+        path = self.root / "codex.jsonl"
+        messages = [
+            ("user", None, "# AGENTS.md instructions"),
+            ("user", None, "WTF, wrong model"),
+            ("user", None, "Go ahead"),
+            ("assistant", "commentary", "A progress update from the assistant."),
+            ("assistant", "final_answer", "Checked.\n\nTLDR: Revisado."),
+            ("user", None, "# Response annotations:\nQuoted text: approval"),
+            ("assistant", "final_answer", "Should I go ahead?"),
+        ]
+        rows = [{"type": "response_item", "payload": {"type": "message", "role": role, "phase": phase,
+                 "content": [{"type": "input_text" if role == "user" else "output_text", "text": text}]}}
+                for role, phase, text in messages]
+        path.write_text("\n".join(json.dumps(row) for row in rows))
+        self.assertEqual(performance.codex_briefs([path]), {
+            "transcripts": 1, "final_replies": 2, "median_reply_words": 3.5,
+            "replies_ending_in_tldr": 1, "possible_reasks_in_last_reply": 1,
+            "complaints": {"turns": 2, "complaints": 1, "per_100": 50.0},
+        })
+        path.write_text("\n".join(json.dumps(row) for row in rows[-2:]))
+        self.assertEqual(performance.codex_briefs([path])["possible_reasks_in_last_reply"], 0)
+
     def test_PERF_1_a_vendor_with_no_docs_or_model_source_is_not_asked_for_a_cache(self):
         verdict, why, _ = performance.vendors({"max_age_days": 3, "cursor": {"agents": ["cursor"]}}, self.home)
         self.assertEqual(verdict, "unproven")  # nothing to check proves nothing

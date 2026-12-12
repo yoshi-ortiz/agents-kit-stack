@@ -115,5 +115,15 @@ class LoadedContext(unittest.TestCase):
         self.assertIn("skills/babysit/MODEL.md", (ROOT / "skills/babysit/SKILL.md").read_text().replace("](MODEL.md)", "skills/babysit/MODEL.md"))
 
 
+class LabHoldsTheSeat(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[3]
+
+    def test_LOAD_14_with_no_manager_the_lab_is_the_first_line_of_command_and_a_manager_is_promoted_only_by_a_test(self):
+        for f in ("AGENTS.md", "skills/babysit/MODEL.md"):
+            text = (self.ROOT / f).read_text()
+            self.assertIn("With no Manager, the LAB holds the Manager's seat", text, f)
+            self.assertIn("promoted only by a test", text, f)
+
+
 if __name__ == "__main__":
     unittest.main()

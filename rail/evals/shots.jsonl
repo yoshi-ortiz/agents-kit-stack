@@ -1,0 +1,4 @@
+{"file": "3364b094", "role": "ceo", "reward": [0.0, 0.0, -14.3, -2774070], "missing_skills": ["bigbang"], "skills": 2, "subagents": 2, "nested": 0, "commits": 6, "reviews": 0, "owner": 7, "complaints": 1, "tokens": 16644425, "peak": 297083}
+{"file": "e4d5865c", "role": "cto", "reward": [0.0, 0.0, -0.0, -2850146], "missing_skills": ["ponytail"], "skills": 2, "subagents": 1, "nested": 1, "commits": 17, "reviews": 0, "owner": 3, "complaints": 0, "tokens": 48452497, "peak": 411077}
+{"file": "62701e7c", "role": "cto", "reward": [0.0, 1.0, -0.0, -7978287], "missing_skills": [], "skills": 3, "subagents": 5, "nested": 1, "commits": 10, "reviews": 0, "owner": 0, "complaints": 0, "tokens": 79782879, "peak": 521992}
+{"file": "00cb5a5a", "role": "lab", "reward": [1, 1.0, -0.0, -22834958], "missing_skills": [], "skills": 9, "subagents": 0, "nested": 1, "commits": 3, "reviews": 14, "owner": 15, "complaints": 0, "tokens": 68504876, "peak": 549596}

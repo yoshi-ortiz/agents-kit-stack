@@ -29,8 +29,8 @@ ALERTS = Path(os.environ.get("TANK_ALERTS", Path.home() / ".claude/tank-alerts.l
 DEFAULT_LEVELS = (85, 89, 95)
 NAMES = ("alert", "careful", "critical")
 ADVICE = {"alert": "brief the owner once and prefer finishing open tickets to opening new ones",
-          "careful": "new sessions and subagents are refused; finish the open ticket, save the handoff and brief the reset time",
-          "critical": "hard stop on all new dispatch; commit immediately, save handoff and brief reset time"}
+          "careful": "new sessions and subagents are refused; finish the open ticket, save the handoff and brief the reset time. Still do inline, before stopping: learnings, docs and roadmap updates, and the QA note on what landed.",
+          "critical": "hard stop on all new dispatch; commit immediately, save handoff and brief reset time. Still do inline, before stopping: learnings, docs and roadmap updates, and the QA note on what landed."}
 FRESH = 3600
 ASK_EVERY = 600
 
@@ -196,6 +196,12 @@ if __name__ == "__main__":
     import io, firing
     raw = sys.stdin.read()
     code = main(sys.argv[1:], stdin=io.StringIO(raw))
+    if code == 0:  # the one hook already registered on both start_session and Agent also holds the nesting depth
+        try:
+            import railgate
+            code = railgate.nesting(json.loads(raw))
+        except Exception:  # noqa: BLE001 - a broken nesting read never freezes a session
+            code = 0
     try:
         session = json.loads(raw).get("session_id")
     except (ValueError, AttributeError):

@@ -1,6 +1,8 @@
 """The agent context spec: the persona and the method words must stay defined and translatable."""
+import csv
 import pathlib
 import re
+import tomllib
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -12,7 +14,8 @@ class PersonaTest(unittest.TestCase):
         agents = (ROOT / "AGENTS.md").read_text()
         glossary = (ROOT / "GLOSSARY.md").read_text()
         self.assertIn("Cyber Yoshi", agents)
-        self.assertIn("Rotten food blocks", agents)
+        self.assertIn("repeated breach is rotten food", agents)
+        self.assertIn('if change.breach: revert("rotten food")', (ROOT / "skills/suite/babysitter.md").read_text())
         self.assertIn("campus visit", agents)
         for word in WORDS:
             entry = re.search(rf"^\*\*{re.escape(word)}\*\*.*?\n(?=\n\*\*|\n##|\Z)", glossary, re.S | re.M)
@@ -26,16 +29,17 @@ class PersonaTest(unittest.TestCase):
         """Antigravity injects AGENTS.md but never follows its links: the digest must name every runbook role."""
         agents = (ROOT / "AGENTS.md").read_text()
         runbook = (ROOT / "skills/suite/babysitter.md").read_text()
-        model = runbook.split("## Behavioural model", 1)[1].split("\n## ", 1)[0]
-        roles = re.findall(r"^\| ([A-Z][^|]*?) \| (?!---)", model, re.M)
-        self.assertGreaterEqual(len(roles), 5)
+        table = runbook.split("## Roles\n", 1)[1].split("```csv\n", 1)[1].split("```", 1)[0]
+        roles = [row["role"] for row in csv.DictReader(table.splitlines())]
+        self.assertGreaterEqual(len(roles), 6)
         for role in roles:
-            if role != "Role":
-                self.assertIn(role.split(" (")[0], agents, f"AGENTS.md digest lacks the role {role}")
+            self.assertIn(role.split(" (")[0], agents, f"AGENTS.md digest lacks the role {role}")
         self.assertIn("**Coach an EXEC.**", agents)
-        for name in ("Gemini 4 Neon", "Gemini 4 Carbon", "Gemini 3.8 Flash"):
-            self.assertIn(name, agents)
-            self.assertIn(name, runbook)
+        shots = (ROOT / "skills/suite/shots.md").read_text()
+        vendors = tomllib.loads((ROOT / "skills/kit/bigbang/vendors.toml").read_text())
+        for names in vendors["google"]["names"].values():
+            for name in names:
+                self.assertIn(name, shots)
 
 
 if __name__ == "__main__":

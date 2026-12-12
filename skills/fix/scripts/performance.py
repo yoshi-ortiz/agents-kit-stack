@@ -1,6 +1,7 @@
 """performance: one verdict per behavior the owner named, read from real files and logs, never from a claim.
 
   python3 performance.py        a table: area, verdict, evidence, what is missing  (exit 1 when an area is broken)
+  python3 performance.py --codex FILE...   read-only comparison measures for a set of saved Codex transcripts
 Verdicts follow the repo's own ladder: proven = a check ran on real data and passed; structural = the files are sound but nothing ran on
 real work yet; unproven = nothing here shows it. Conclusive (a kept cooking verdict beating the noise floor) is not claimed here. Stdlib.
 """
@@ -13,6 +14,7 @@ import sys
 import time
 import tomllib
 from pathlib import Path
+from statistics import median
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -140,5 +142,26 @@ def main(root=ROOT):
     return 1 if any(r[1] == "broken" for r in rows) else 0
 
 
+def codex_briefs(paths):
+    from complaint_rate import rate
+    from grantgate import codex_turns, repeated_ask
+
+    sequences = [codex_turns(path) for path in paths]
+    replies = [text for seq in sequences for role, text in seq if role == "agent"]
+    return {
+        "transcripts": len(paths),
+        "final_replies": len(replies),
+        "median_reply_words": median(len(reply.split()) for reply in replies) if replies else None,
+        "replies_ending_in_tldr": sum(reply.splitlines()[-1].startswith("TLDR:") for reply in replies),
+        "possible_reasks_in_last_reply": sum(bool(repeated_ask(seq)) for seq in sequences),
+        "complaints": rate(paths),
+    }
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--codex"]:
+        if len(sys.argv) < 3:
+            sys.exit("usage: performance.py --codex FILE...")
+        print(json.dumps(codex_briefs(sys.argv[2:])))
+        sys.exit(0)
     sys.exit(main())

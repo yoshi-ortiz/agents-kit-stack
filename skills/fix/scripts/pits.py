@@ -84,6 +84,9 @@ def command_text(command):
     return " ".join(command)
 
 
+CODEX_THREAD_TOOLS = ("create_thread", "wait_threads", "list_threads")
+
+
 def transcript_rows(rows):
     """Adapt Codex response items to the shared message/tool reader; usage stays separate."""
     messages = any(r.get("type") == "response_item" and r.get("payload", {}).get("type") == "message"
@@ -133,7 +136,7 @@ def transcript_rows(rows):
             if kind == "CommandExecution":
                 command = command_text(item.get("command"))
                 yield {"type": "assistant", "message": {"id": ident, "content": [{"type": "tool_use", "id": ident, "name": "Bash", "input": {"command": command}}]}}
-            elif kind == "McpToolCall" and item.get("server") == "codex_app" and item.get("tool") in ("create_thread", "wait_threads"):
+            elif kind == "McpToolCall" and item.get("server") == "codex_app" and item.get("tool") in CODEX_THREAD_TOOLS:
                 yield {"type": "assistant", "message": {"id": ident, "content": [{"type": "tool_use", "id": ident, "name": item["tool"], "input": item.get("arguments") or {}}]}}
                 yield {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": ident, "content": item.get("result") or {}}]}}
             elif kind == "SubAgentActivity" and item.get("kind") == "started":
@@ -207,7 +210,7 @@ def transcript_rows(rows):
                 if match is not None:
                     matched_lifecycle.add(match)
                     continue
-            elif name.endswith(("create_thread", "wait_threads")):
+            elif name.rsplit("__", 1)[-1] in CODEX_THREAD_TOOLS:
                 tool = name.rsplit("__", 1)[-1]
                 match = next((j for j, x in enumerate(lifecycle) if j not in matched_lifecycle and x.get("type") == "McpToolCall" and x.get("server") == "codex_app" and x.get("tool") == tool and ((x.get("id") and x.get("id") in (p.get("call_id"), p.get("id"))) or x.get("arguments") == given)), None)
                 if match is not None:
@@ -217,7 +220,7 @@ def transcript_rows(rows):
                 continue  # the started activity is the authoritative occurrence
             if name.endswith("exec_command"):
                 name, given = "Bash", {"command": command_text(given.get("cmd", given.get("command")))}
-            elif name.endswith(("create_thread", "wait_threads")):
+            elif name.rsplit("__", 1)[-1] in CODEX_THREAD_TOOLS:
                 name = name.rsplit("__", 1)[-1]
             yield {"type": "assistant", "message": {"id": p.get("id") or f"codex-{number}",
                    "content": [{"type": "tool_use", "id": p.get("call_id") or p.get("id"),
@@ -238,6 +241,7 @@ def measure(path, response_ids=None, end_ids=None, include_rows=False):
     role, built, loads, loaded, chain, armed, briefs, shots = None, [], set(), set(), 0, 0, "", set()
     chains = set()  # start_session calls, by tool id
     codex_children, codex_wakes, handled_results, message_results, native_children = set(), set(), set(), set(), set()
+    waiting_threads, previous_poll, repeated_polls = set(), None, 0
     bg, tasks, services = {}, {}, []  # background Bash by tool id, by task id; ones that outlived 2+ wakes
     sub, asks_up = False, []  # a session another one started; owner asks it raised in the app's box
     n_briefs, shown, owner_asks, owner_texts = 0, 0, [], []  # wrap_up briefs, SendUserFile attachments, the asks a role put to the owner
@@ -279,11 +283,13 @@ def measure(path, response_ids=None, end_ids=None, include_rows=False):
                 output += produced
             continue
         if row.get("type") == "codex_wake":
+            previous_poll = None
             wake = row["wake"]
             wakes[wake] += 1
             turns.append([0, False])
             continue
         if row.get("type") == "event_msg" and payload.get("type") == "user_message":
+            previous_poll = None
             wake = trigger(payload.get("message") or "")
             wakes[wake] += 1
             turns.append([0, False])
@@ -294,6 +300,7 @@ def measure(path, response_ids=None, end_ids=None, include_rows=False):
             text = " ".join(p if isinstance(p, str) else p.get("text", "") for p in parts
                             if isinstance(p, str) or p.get("type") == "text")
             if text.strip():
+                previous_poll = None
                 if not role:
                     sub = text.lstrip().startswith("Background (from the session that started this one)")
                     said = TAGS.sub(" ", text).lower()
@@ -334,6 +341,7 @@ def measure(path, response_ids=None, end_ids=None, include_rows=False):
                     if incoming and isinstance(body, str) and body.startswith("<codex_delegation>"):
                         source = re.search(r"<source_thread_id>([^<]+)</source_thread_id>", body)
                         wake = "child" if source and source.group(1) in codex_children else "peer"
+                        previous_poll = None
                         wakes[wake] += 1
                         turns.append([0, False])
                         delegation = re.search(r"<input>(.*?)</input>", body, re.S)
@@ -342,6 +350,14 @@ def measure(path, response_ids=None, end_ids=None, include_rows=False):
                         if explicit and not role:
                             role = explicit.group(1).lower()
                     decoded = codex_result(body)
+                    if names.get(result_id) == "list_threads":
+                        # Activity in unrelated sidebar chats is not a child wake.
+                        snapshot = {ident: row for result in decoded
+                                    for row in (result.get("threads") or []) if isinstance(row, dict)
+                                    if isinstance(ident := row.get("id", row.get("threadId")), str)
+                                    and ident in waiting_threads and row.get("status") in ("active", "running")}
+                        repeated_polls += bool(snapshot) and snapshot == previous_poll
+                        previous_poll = snapshot
                     if names.get(result_id, "").endswith("spawn_agent"):
                         for result in decoded:
                             path = result.get("task_name")
@@ -357,6 +373,7 @@ def measure(path, response_ids=None, end_ids=None, include_rows=False):
                             event = result.get("wake")
                             if isinstance(event, dict) and event.get("reason") == "turnCompleted" and event.get("threadId") in codex_children and isinstance(event.get("turnId"), str) and event["turnId"] not in codex_wakes:
                                 codex_wakes.add(event["turnId"])
+                                waiting_threads.discard(event["threadId"])
                                 wake = "child"
                                 wakes[wake] += 1
                                 turns.append([0, False])
@@ -365,6 +382,7 @@ def measure(path, response_ids=None, end_ids=None, include_rows=False):
                         ids = [x.get("threadId") for x in decoded if isinstance(x.get("threadId"), str) and x["threadId"].strip()]
                         ids = [ident for ident in ids if ident not in codex_children]
                         codex_children.update(ids)
+                        waiting_threads.update(ids)
                         chain += len(ids)
                         if result_id in starts:
                             hosted += len(ids)
@@ -405,6 +423,8 @@ def measure(path, response_ids=None, end_ids=None, include_rows=False):
                     # shortcut: two shared words with the gate's failure mark a request for its evidence.
                     gate_asks += [(g, q) for g, why in sorted(gates.items()) if len(why & words(q)) >= 2]
                 if p.get("type") == "tool_use":
+                    if p["name"] != "list_threads":
+                        previous_poll = None
                     names[p["id"]] = p["name"]
                     tools[p["name"]] += 1
                     given = json.dumps(p.get("input") or {}).lower()
@@ -508,6 +528,7 @@ def measure(path, response_ids=None, end_ids=None, include_rows=False):
             "role": role or "", "built": built, "unloaded": sorted(s for r, s in loads if r in ("", role or "goldfish")  # another role's line is its own
                                and s not in loaded and s not in briefs),
             "unarmed": bool(role) and chain > 0 and not armed,
+            "repeated_polls": repeated_polls,
             "capped_role": role in ("cto", "goldfish") or sub,
             "owner_briefs": n_briefs, "shown": shown, "owner_texts": [] if (role in ("cto", "goldfish") or sub) else owner_texts, "owner_asks": owner_asks if not (role in ("cto", "goldfish") or sub) else [],
             "serial": idle if role == "cto" else 0, "cards": cards, "heavy": heavy, "asks_up": asks_up if sub or role in ("cto", "goldfish") else [],

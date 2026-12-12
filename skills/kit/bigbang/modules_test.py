@@ -1073,6 +1073,24 @@ class TaxonomyTests(Repo):
 
 
 class IndexTests(Repo):
+    def test_babysitter_compass_projects_shared_behavior_entry_to_every_host(self):
+        self.git("init", "-q", "-b", "main")
+        self.bigbang("web")
+        agents = self.root / "AGENTS.md"
+        self.assertNotIn("Behavior entry:", I.current_block(agents.read_text()))
+        rail = self.root / "guardrail.toml"
+        rail.write_text(rail.read_text().replace("compass = []", 'compass = ["babysitter"]'))
+        code, lines = self.bigbang()
+        self.assertEqual(code, 0, lines)
+        block = I.current_block(agents.read_text())
+        self.assertIn("Behavior entry:", block)
+        self.assertIn("installed `babysit` skill", block)
+        self.assertIn("`MODEL.md`", block)
+        for filename in ("CLAUDE.md", "GEMINI.md"):
+            self.assertTrue(I.imports_index(self.root / filename))
+        self.assertEqual(block.count("Behavior entry:"), 1)
+        self.assertFalse((self.root / "skills/babysit/MODEL.md").exists())
+
     def test_index_points_and_memory_files_import_it(self):
         self.git("init", "-q", "-b", "main")
         self.write("AGENTS.md", "# House rules\n\nKeep it short.\n")

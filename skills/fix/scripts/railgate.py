@@ -7,6 +7,7 @@
           goldfish (nesting), a message to a LAB session that does not open with `method:` (bubbling), and a `shot ROADMAP.md`
           start outside a campus folder (misplacement). It reads the tree snapshot `jump.py --record-tree` writes
           (`~/.claude/tree.json`, or TREE_FILE), so it needs no session listing at hook time.
+  codex-launch  read-only preflight for an explicit model on a pending Codex launch.
 Each rule is a function over the pending call, so a new rail is one entry here and one contract, never new prose.
 Installed at user level in ~/.claude/settings.json on the owner's machine (audit 2026-12-06). The `session` rules read the
 tree snapshot and pass every call when `~/.claude/tree.json` is missing, so they act only after `jump.py --record-tree` ran.
@@ -59,6 +60,59 @@ def lookup(snapshot, target):
     return next((v for i, v in snapshot.items() if len(target) >= 12 and (i == target or i.startswith(target) or target.startswith(i))), None)
 
 
+def from_lab(cwd):
+    lab = Path(__file__).resolve().parents[3]
+    return bool(cwd) and lab in (Path(cwd).resolve(), *Path(cwd).resolve().parents)
+
+
+def starts_manager(call):
+    prompt, title = str(call.get("prompt", "")), str(call.get("title", ""))
+    return bool(re.match(r"(?i)\s*shot\s+@?ROADMAP\.md\b", prompt) or re.search(r"(?i)\byou are (the |a |our )?(manager|ceo)\b", prompt)
+                or re.search(r"(?i)\bceo\b|^\s*manager\b", title))
+
+
+APP_SESSIONS = Path.home() / "Library/Application Support/Claude/claude-code-sessions"
+READ_ONLY_AGENTS = ("Explore", "Plan", "web-fetch", "claude-code-guide")
+
+
+def caller_title(session_id, root=APP_SESSIONS):
+    """The desktop app's title for a hook's session_id; '' when it cannot be read."""
+    for f in Path(root).glob("*/*/local_*.json") if session_id else ():
+        try:
+            text = f.read_text()
+            if session_id in text and (row := json.loads(text)).get("cliSessionId") == session_id:
+                return str(row.get("title", ""))
+        except (OSError, ValueError):
+            continue
+    return ""
+
+
+def nesting(payload, title=None, err=sys.stderr):
+    """Manager > Architect > Genius, and the Genius is the last level. Exit 2 refuses; an unknown caller passes."""
+    import jump
+    title = caller_title(payload.get("session_id")) if title is None else title
+    who, name, call = jump.role({"title": title}), str(payload.get("tool_name", "")), payload.get("tool_input") or {}
+    starts = name.endswith(("start_session", "hand_off_to_session"))
+    problem = None
+    if who == "swe" and (starts or name == "Agent"):
+        problem = "a Genius (goldfish) is the last nesting level: it starts no session and no subagent. Do the work, or report to your Architect"
+    elif who == "cto" and name == "Agent" and call.get("subagent_type") not in READ_ONLY_AGENTS:
+        problem = "a specialist is a nested session the owner can see, not a subagent: start_session with a title that opens `Genius:`"
+    elif (who == "cto" and starts and not starts_manager(call)
+          and not (call.get("proposal_id") or jump.role({"title": call.get("title", "")}) == "swe")):
+        problem = "name the specialist's session `Genius: <ticket>` so it is held as the last level"
+    if (not problem and starts and jump.role({"title": call.get("title", "")}) == "swe"
+            and call.get("initiation") != "offer" and not call.get("proposal_id")):
+        model, effort = str(call.get("model") or ""), call.get("effort")
+        if not re.search(r"sonnet|haiku", model) or effort != ("high" if "haiku" in model else "low"):
+            problem = "a Genius runs Sonnet at low effort or Haiku at high effort: pass model and effort"
+        elif not re.search(r"(?im)^\s*eval:\s*\S", str(call.get("prompt", ""))):
+            problem = "a Genius hill-climbs an eval: the brief needs an `Eval: <command and the number it prints>` line"
+    if problem:
+        print(f"rail gate: {problem}", file=err)
+    return 2 if problem else 0
+
+
 def session(payload, err=sys.stderr, snapshot=None):
     """Exit 2 for a call that breaks nesting, bubbling or placement; 0 otherwise (and for a target the snapshot does not know)."""
     snapshot = tree() if snapshot is None else snapshot
@@ -74,6 +128,9 @@ def session(payload, err=sys.stderr, snapshot=None):
         if who and who.get("role") == "lab" and not str(call.get("message", "")).lstrip().lower().startswith("method:"):
             problem = (f"{who.get('name')} is a LAB session, outside the delivery path: deliver to your parent, or to the owner "
                        "through the CEO's brief. A method fix the LAB must make opens with `method:`")
+    elif name.endswith(("start_session", "hand_off_to_session")) and from_lab(payload.get("cwd")) and starts_manager(call):
+        problem = ("a Manager is never nested under the LAB: do not start it from here. The Super Human opens it top-level in the campus "
+                   "folder; coach its Architect instead")
     elif name.endswith("start_session") and str(call.get("prompt", "")).strip() == "shot ROADMAP.md":
         folder = Path(str(call.get("cwd") or ""))
         if not call.get("cwd") or "/.claude/worktrees/" in str(folder) or not (folder / "guardrail.toml").is_file():
@@ -105,11 +162,35 @@ def brief(payload, err=sys.stderr):
     return 2 if problems else 0
 
 
+def codex_launch(payload, err=sys.stderr):
+    """Compare a proposed launch with the owner's choice and the host catalog."""
+    if not isinstance(payload, dict):
+        print("Codex launch held: expected a JSON object.", file=err)
+        return 2
+    model = payload.get("model")
+    requested = payload.get("requested_model")
+    available = payload.get("available_models")
+    if not isinstance(model, str) or not model.strip():
+        problem = "pass an explicit model"
+    elif requested and requested != model:
+        problem = f"use the requested model {requested}"
+    elif not isinstance(available, list) or model not in available:
+        problem = f"{model} is unavailable on this launch surface"
+    elif "astra" in model.casefold() and payload.get("approved_model") != model:
+        problem = f"obtain explicit owner approval for this launch on {model}"
+    else:
+        return 0
+    print(f"Codex launch held: {problem}.", file=err)
+    return 2
+
+
 def main(argv, stdin=sys.stdin):
     try:
         payload = json.load(stdin)
     except ValueError:
-        return 0
+        return codex_launch(None) if argv[:1] == ["codex-launch"] else 0
+    if argv[:1] == ["codex-launch"]:
+        return codex_launch(payload)
     if argv[:1] == ["session"]:
         return session(payload)
     return brief(payload) if argv[:1] == ["brief"] else 0

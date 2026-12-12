@@ -19,6 +19,36 @@ def spend_rows(root):
 
 
 class PitsTests(unittest.TestCase):
+    def test_RAILS_23_codex_repeated_status_poll_while_child_runs_is_waste(self):
+        def call(name, ident, arguments, result):
+            return {"type": "event_msg", "payload": {"type": "item_completed", "item": {
+                "type": "McpToolCall", "server": "codex_app", "tool": name, "id": ident,
+                "arguments": arguments, "result": result}}}
+
+        start = call("create_thread", "start", {}, {"threadId": "fish"})
+        status = {"threads": [{"id": "fish", "status": "active"}]}
+        first = call("list_threads", "first", {}, status)
+        second = call("list_threads", "second", {}, status)
+        idle = {"threads": [{"id": "fish", "status": "idle"}]}
+        wait = call("wait_threads", "wait", {"targets": [{"threadId": "fish"}]}, {
+            "wake": {"reason": "turnCompleted", "threadId": "fish", "turnId": "done"}})
+        usage = {"type": "event_msg", "payload": {"type": "token_count", "info": {
+            "total_token_usage": {"input_tokens": 1000}, "last_token_usage": {"input_tokens": 1000}}}}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "codex.jsonl"
+            for rows, expected in (
+                ([start, first, second, wait, usage], 1),
+                ([start, first, wait, second, usage], 0),
+                ([start, call("list_threads", "idle", {}, idle),
+                  call("list_threads", "idle-again", {}, idle), usage], 0),
+                ([first, second, usage], 0),
+            ):
+                source.write_text("\n".join(map(json.dumps, rows)))
+                result = self.run_cli(root, source)
+                self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+                self.assertEqual("use wait_threads" in result.stdout, bool(expected))
+
     def test_RAILS_22_codex_turns_tools_and_repeated_questions_are_visible(self):
         def message(role, text, ident):
             return {"type": "response_item", "payload": {"type": "message", "role": role,

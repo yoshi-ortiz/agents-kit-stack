@@ -231,7 +231,7 @@ class JumpHygieneTests(unittest.TestCase):
         jump.main(["--cwd", HOME, "--open", "2", "--now", "2026-12-03T05:00:00+00:00", "--tank", "/nope", "--log", "/nope"],
                   stdin=io.StringIO(json.dumps([LAB, CEO4, cto])), out=out.append)
         kinds_ = [l.split(":")[0] for l in out]
-        self.assertEqual(kinds_[0], "stranded")  # the CEO under the LAB is the right nesting: no breach line
+        self.assertEqual(kinds_[0], "stranded")  # no breach line for a CEO that was never detached (a historical tree)
 
 
     def test_REF_30_the_handoff_is_one_message_per_stranded_session_with_the_new_ceos_id(self):
@@ -360,6 +360,290 @@ class GateTreeTests(unittest.TestCase):
                 self.assertEqual(railgate.main(["session"], stdin=io.StringIO("not json")), 0)
             finally:
                 os.environ.pop("TREE_FILE", None)
+
+
+class ManagerNeverUnderLab(unittest.TestCase):
+    LAB_ROOT = str(Path(__file__).resolve().parents[3])
+
+    def test_REF_33_the_babysitter_lab_title_reads_as_the_lab(self):
+        self.assertEqual(jump.role({"title": "Babysitter LAB"}), "lab")
+
+    def test_REF_33_the_lab_cannot_start_a_manager_as_its_nested_session(self):
+        def start(caller, **call):
+            return railgate.session({"tool_name": "mcp__ccd_session__start_session", "tool_input": call, "cwd": caller}, err=io.StringIO(), snapshot={})
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "guardrail.toml").write_text('base = "main"\n')
+            self.assertEqual(start(self.LAB_ROOT, prompt="shot ROADMAP.md", cwd=d), 2)
+            self.assertEqual(start(self.LAB_ROOT + "/skills/fix", title="CEO: draw the grid", prompt="go"), 2)
+            self.assertEqual(start(self.LAB_ROOT, title="Manager for loklik", prompt="go"), 2)
+            self.assertEqual(start(self.LAB_ROOT, title="CTO: draw the grid", prompt="go"), 0)
+            self.assertEqual(start(d, prompt="shot ROADMAP.md", cwd=d), 0)   # a campus CTO's jump still starts its CEO
+            for call in ({"prompt": "shot @ROADMAP.md"}, {"prompt": "shot ROADMAP.md\nbe quick"}, {"title": "frimware CEO", "prompt": "go"},
+                         {"title": "grid work", "prompt": "You are the Manager of loklik."}):   # the CTO's bypasses, peer QA 2026-12-09
+                self.assertEqual(start(self.LAB_ROOT, **call), 2, call)
+            for call in ({"title": "CTO: fix the context manager", "prompt": "go"}, {"title": "Package manager audit", "prompt": "go"}):
+                self.assertEqual(start(self.LAB_ROOT, **call), 0, call)
+            handoff = {"tool_name": "mcp__ccd_session__hand_off_to_session", "tool_input": {"title": "CEO frimware"}, "cwd": self.LAB_ROOT}
+            self.assertEqual(railgate.session(handoff, err=io.StringIO(), snapshot={}), 2)
+
+
+class PeerQA(unittest.TestCase):
+    def setUp(self):
+        import subprocess
+        import peerqa
+        self.peerqa, self.sp = peerqa, subprocess
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.r = Path(tmp.name)
+        self.git("init", "-q")
+        self.git("config", "user.email", "t@t")
+        self.git("config", "user.name", "t")
+        self.base = self.commit("README.md", "x")
+
+    def git(self, *a):
+        return self.sp.run(["git", "-C", str(self.r), *a], capture_output=True, text=True, check=True).stdout.strip()
+
+    def commit(self, name, text):
+        (self.r / name).write_text(text)
+        self.git("add", name)
+        self.git("commit", "-qm", f"change {name}")
+        return self.git("rev-parse", "HEAD")
+
+    def test_QA_1_a_code_commit_counts_only_after_someone_else_ran_its_check(self):
+        sha = self.commit("a.py", "1")
+        self.assertEqual([c for c, _ in self.peerqa.unreviewed(self.r, self.base)], [sha])
+        self.peerqa.record(self.r, sha, author="cto", by="lab", ran="python3 a_test.py", result="pass")
+        self.assertEqual(self.peerqa.unreviewed(self.r, self.base), [])
+
+    def test_QA_2_the_author_cannot_review_itself_and_a_failed_check_does_not_count(self):
+        sha = self.commit("a.py", "1")
+        with self.assertRaises(ValueError):
+            self.peerqa.record(self.r, sha, author="cto", by="CTO", ran="x", result="pass")
+        self.peerqa.record(self.r, sha, author="cto", by="lab", ran="x", result="fail")
+        self.assertEqual(len(self.peerqa.unreviewed(self.r, self.base)), 1)
+
+    def test_QA_3_a_review_must_name_the_command_and_docs_alone_need_none(self):
+        sha = self.commit("a.py", "1")
+        with self.assertRaises(ValueError):
+            self.peerqa.record(self.r, sha, author="cto", by="lab", ran="  ", result="pass")
+        self.peerqa.record(self.r, sha, author="cto", by="lab", ran="x", result="pass")
+        self.commit("notes.md", "words")
+        self.assertEqual(self.peerqa.unreviewed(self.r, self.base), [])
+
+
+class GeniusIsTheLastLevel(unittest.TestCase):
+    def run_gate(self, caller, tool, **call):
+        return railgate.nesting({"tool_name": tool, "tool_input": call}, title=caller, err=io.StringIO())
+
+    def test_REF_33_an_architect_nests_its_specialist_instead_of_a_hidden_subagent(self):
+        cto = "CTO: draw the tuned grid"
+        self.assertEqual(self.run_gate("Architect: grid", "Agent"), 2)   # the same role by its other name
+        self.assertEqual(self.run_gate(cto, "Agent", subagent_type="general-purpose"), 2)
+        self.assertEqual(self.run_gate(cto, "Agent"), 2)
+        self.assertEqual(self.run_gate(cto, "Agent", subagent_type="Explore"), 0)   # a read-only search writes nothing
+        start = "mcp__ccd_session__start_session"
+        self.assertEqual(self.run_gate(cto, start, title="Genius: cross planner", prompt="Eval: x", model="claude-sonnet-5-5", effort="low"), 0)
+        self.assertEqual(self.run_gate(cto, start, title="cross planner", prompt="x"), 2)   # unnamed, it cannot be held as the last level
+        self.assertEqual(self.run_gate(cto, start, title="CEO", prompt="shot ROADMAP.md"), 0)   # the campus jump
+
+    def test_REF_33_a_specialist_starts_nothing(self):
+        for title in ("Genius: cross planner", "PC-4 goldfish: header"):
+            self.assertEqual(jump.role({"title": title}), "swe")
+            self.assertEqual(self.run_gate(title, "Agent", subagent_type="Explore"), 2)
+            self.assertEqual(self.run_gate(title, "mcp__ccd_session__start_session", title="Genius: more", prompt="x"), 2)
+        self.assertEqual(self.run_gate("Code review", "Agent"), 0)
+        self.assertEqual(self.run_gate("", "Agent"), 0)   # an unknown caller is never frozen
+
+    def test_REF_33_the_caller_is_read_from_the_apps_own_session_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "a", "b").mkdir(parents=True)
+            Path(d, "a", "b", "local_x.json").write_text(json.dumps({"cliSessionId": "abc-123", "title": "Genius: x"}))
+            self.assertEqual(railgate.caller_title("abc-123", Path(d)), "Genius: x")
+            self.assertEqual(railgate.caller_title("nope", Path(d)), "")
+
+
+class NoObsoleteHierarchy(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[3]
+    GONE = {"AGENTS.md": ["Specialist (goldfish"], "skills/babysit/MODEL.md": ["Specialist (goldfish"], "GLOSSARY.md": ["_Avoid_: manager", "mini-genius"],
+            "TODO.md": ["a CEO starts from the LAB session", "needs nesting under the LAB"], "context/contracts.md": ["LAB, CEO, CTO and goldfish nest"],
+            "skills/fix/scripts/jump.py": ["not under the LAB"]}
+
+    def test_REF_33_a_superseded_hierarchy_line_does_not_come_back(self):
+        found = [f"{f}: {phrase}" for f, phrases in self.GONE.items() for phrase in phrases if phrase in (self.ROOT / f).read_text()]
+        self.assertEqual(found, [])
+
+
+class DontBlockTheOwner(unittest.TestCase):
+    GRANT = "what the fuck, don't block on me, you can draw and tune already."
+
+    def test_GRANT_dont_block_me_is_a_grant_and_the_real_blocking_asks_are_reasks(self):
+        import grantgate
+        self.assertTrue(grantgate.is_grant(self.GRANT))
+        for reply in ("Nothing can be drawn until the limits change. Raise the Y limit to at most 297 mm, or keep the limits?",
+                      "\u00bfMueves la hoja y luego le avisas al CTO en su sesi\u00f3n?",
+                      "TLDR: Decide si ampl\u00edo el avance hasta 297 mil\u00edmetros."):
+            self.assertTrue(grantgate.REASK.search(reply), reply)
+        self.assertFalse(grantgate.REASK.search("The mat fed 40 mm and the first cross is drawn."))
+
+
+class ShotEvalAndCheapWork(unittest.TestCase):
+    def test_REF_36_a_tank_stop_still_names_the_cheap_work_that_must_land(self):
+        import tankgate
+        for level in ("careful", "critical"):
+            for word in ("learnings", "roadmap", "inline"):
+                self.assertIn(word, tankgate.ADVICE[level], level)
+
+    def test_REF_29_a_shot_scores_up_only_when_reviews_and_role_skills_climb(self):
+        import shot_eval
+        def use(name, **inp):
+            return json.dumps({"type": "assistant", "message": {"id": name + str(inp), "usage": {"input_tokens": 10}, "content": [{"type": "tool_use", "name": name, "input": inp}]}})
+        with tempfile.TemporaryDirectory() as d:
+            a, b, ledger = Path(d, "a.jsonl"), Path(d, "b.jsonl"), Path(d, "l.jsonl")
+            a.write_text(use("Bash", command="git commit -m x"))
+            b.write_text("\n".join([use("Skill", skill="ponytail:ponytail"), use("Bash", command="git commit -m x"), use("Bash", command="python3 peerqa.py record r s a b pass t")]))
+            first, second = (shot_eval.score("cto", shot_eval.measure(f)) for f in (a, b))
+            self.assertEqual((first["reward"][:2], first["missing_skills"]), ([0.0, 0.0], ["ponytail"]))
+            self.assertIsNone(shot_eval.climbed(first, ledger))
+            ledger.write_text(json.dumps(first) + "\n")
+            self.assertTrue(shot_eval.climbed(second, ledger))
+            self.assertFalse(shot_eval.climbed(first, ledger))
+
+
+class ModelsAndEvalPerRole(unittest.TestCase):
+    def start(self, **call):
+        return railgate.nesting({"tool_name": "mcp__ccd_session__start_session", "tool_input": call}, title="CTO: x", err=io.StringIO())
+
+    def test_codex_launch_respects_terra_availability_and_astra_approval(self):
+        terra, astra = "gpt-6.1-terra", "gpt-6.3-astra"
+        available = {"available_models": [terra, astra]}
+        cases = [
+            ({"model": terra, "requested_model": terra}, 0),
+            ({"model": astra, "requested_model": terra, "approved_model": astra}, 2),
+            ({"model": terra, "requested_model": terra, "available_models": [astra]}, 2),
+            ({"model": astra, "approved_model": True}, 2),
+            ({"model": astra, "approved_model": astra}, 0),
+            ({}, 2),
+        ]
+        for fields, expected in cases:
+            with self.subTest(fields=fields):
+                self.assertEqual(railgate.codex_launch({**available, **fields}, err=io.StringIO()), expected)
+
+    def test_REF_33_a_genius_runs_sonnet_at_low_effort_against_a_named_eval(self):
+        good = {"title": "Genius: t", "prompt": "do it\nEval: python3 t.py prints the score", "model": "claude-sonnet-5-5", "effort": "low"}
+        self.assertEqual(self.start(**good), 0)
+        self.assertEqual(self.start(**{**good, "model": "claude-haiku-5-5", "effort": "high"}), 0)   # owner: Haiku runs at high effort
+        self.assertEqual(self.start(**{**good, "model": "claude-haiku-5-5"}), 2)
+        for bad in ({"model": "claude-opus-5-5"}, {"model": None}, {"effort": "medium"}, {"effort": None}, {"prompt": "just do it"}):
+            self.assertEqual(self.start(**{**good, **bad}), 2, bad)
+        self.assertEqual(self.start(title="Genius: t", initiation="offer"), 0)   # a title-only offer carries no brief yet
+
+    def test_REF_33_the_vendor_spec_agrees_manager_and_goldfish_are_mid_and_the_architect_top(self):
+        import contracts
+        self.assertEqual([contracts.role_spec()[0][r]["tier"] for r in ("ceo", "cto", "goldfish")], ["mid", "top", "mid"])
+
+
+class NoGhostEvidence(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.r = Path(tmp.name)
+        (self.r / "docs" / "evidence").mkdir(parents=True)
+        (self.r / "docs" / "evidence" / "zero.json").write_text("{}")
+        import evidencegate
+        self.g = evidencegate
+
+    def test_REF_36_a_reply_that_cites_a_file_that_does_not_exist_is_named(self):
+        reply = "Passed: `docs/evidence/backlash.json` and [sheet](docs/evidence/annotated.jpg)."
+        self.assertEqual(self.g.ghosts(reply, self.r), ["docs/evidence/annotated.jpg", "docs/evidence/backlash.json"])
+
+    def test_REF_36_the_stop_hook_the_campus_already_runs_sends_the_ghost_back(self):
+        import subprocess
+        log = self.r / "t.jsonl"
+        log.write_text(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Receipt: `docs/evidence/none.json`"}]}}) + "\n")
+        script = Path(__file__).resolve().parent / "grantgate.py"
+        run = subprocess.run(["python3", "-B", str(script)], input=json.dumps({"transcript_path": str(log), "cwd": str(self.r)}), capture_output=True, text=True)
+        self.assertIn("Ghost evidence", run.stdout)
+
+    def test_REF_36_real_files_urls_commands_and_short_names_pass(self):
+        reply = ("See `docs/evidence/zero.json`, `zero.json`, `evidence/zero.json`, [x](https://a.b/c.md), `python3 -m a.b --out run/new.json`, "
+                 "`<out>/annotated.jpg`, `receipts/*.json` and `~/nowhere`.")
+        self.assertEqual(self.g.ghosts(reply, self.r), [])
+
+
+class BehaviorGates(unittest.TestCase):
+    def setUp(self):
+        import subprocess
+        import behavior
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.b, self.r, self.sp = behavior, Path(tmp.name), subprocess
+        for a in (("init", "-q", "-b", "main"), ("config", "user.email", "t@t"), ("config", "user.name", "t"), ("commit", "-q", "--allow-empty", "-m", "base")):
+            self.sp.run(["git", "-C", str(self.r), *a], check=True, capture_output=True)
+
+    def transcript(self, *blocks):
+        log = self.r.parent / (self.r.name + ".jsonl")
+        rows = [{"type": "user", "message": {"content": "go"}}] + [{"type": "assistant", "message": {"id": str(n), "content": [b]}} for n, b in enumerate(blocks)]
+        log.write_text("\n".join(json.dumps(x) for x in rows) + "\n")
+        self.addCleanup(log.unlink, missing_ok=True)
+        return str(log)
+
+    def test_REF_36_code_may_not_write_an_owner_approval_for_him(self):
+        (self.r / "release.py").write_text('doc = {"value": 1, "ownerAccepted": "figure it out"}\n')   # the CTO's real line, 2026-12-10
+        (self.r / "read.py").write_text('ok = owner and owner.get("approved_by") == "owner"\n')
+        (self.r / "x_test.py").write_text('doc = {"ownerAccepted": "yes"}\n')
+        self.assertEqual(self.b.forged_approvals(self.r), ["release.py"])
+        self.sp.run(["git", "-C", str(self.r), "checkout", "-qb", "work"], check=True)
+        self.sp.run(["git", "-C", str(self.r), "add", "-A"], check=True)
+        self.sp.run(["git", "-C", str(self.r), "commit", "-qm", "c"], check=True)
+        self.assertEqual(self.b.forged_approvals(self.r), ["release.py"])   # committed on a branch still counts
+
+    def test_REF_36_every_form_the_architect_slipped_past_the_pattern_is_caught_and_reads_are_not(self):
+        forged = ["d['owner_approved'] = True", "write(owner_accepted=True)", '{"ownerAccepted": true}', '{"approvedBy": "owner"}',
+                  'accepted_by_owner = "yes"', 'setattr(r, "owner_approved", True)', '{"ownerOk": "go"}', '"approved_by":"owner"', 'doc["ownerAccepted"] = words']
+        for line in forged:
+            self.assertTrue(self.b.APPROVAL.search(line), line)
+        for line in ['if owner_approved == True:', 'ok = owner.get("approved_by") == "owner"', 'accepted = bool(doc.get("ownerAccepted"))',
+                     'owner_approved: bool', 'if doc["ownerAccepted"] != words:']:
+            self.assertFalse(self.b.APPROVAL.search(line), line)
+
+    def test_REF_36_done_after_a_change_with_nothing_run_is_an_empty_promise(self):
+        edit = {"type": "tool_use", "name": "Edit", "input": {}}
+        run = {"type": "tool_use", "name": "Bash", "input": {"command": "python3 -m x"}}
+        done = {"type": "text", "text": "The reader is fixed."}
+        self.assertTrue(self.b.empty_promise(self.transcript(edit, done)))
+        self.assertEqual(self.b.empty_promise(self.transcript(edit, run, done)), "")
+        self.assertEqual(self.b.empty_promise(self.transcript(done)), "")                       # nothing was changed this turn
+        self.assertEqual(self.b.empty_promise(self.transcript(edit, {"type": "text", "text": "It is not fixed yet."})), "")
+
+    def test_REF_36_one_stop_verdict_names_the_first_breach_and_never_loops(self):
+        (self.r / "release.py").write_text('approved_by = "owner"\n')
+        event = {"cwd": str(self.r), "transcript_path": self.transcript({"type": "text", "text": "hi"})}
+        self.assertIn("owner approval", self.b.verdict(event))
+        self.assertEqual(self.b.verdict({**event, "stop_hook_active": True}), "")
+
+
+class PromoteAnAutonomousManager(unittest.TestCase):
+    GOOD = {"eval_before": 4, "eval_after": 5, "unreviewed": 0, "forged": 0, "rails_ok": 4, "healed": 1, "owner_turns": 20, "complaints": 0}
+
+    def test_PROMO_1_a_manager_is_promoted_only_when_every_measure_holds(self):
+        import promote
+        self.assertEqual(promote.verdict(self.GOOD), ("PROMOTE", []))
+        for key, value in (("eval_after", 4), ("unreviewed", 1), ("forged", 1), ("rails_ok", 3), ("healed", 0), ("complaints", 2), ("owner_turns", 3)):
+            word, why = promote.verdict({**self.GOOD, key: value})
+            self.assertEqual((word, len(why)), ("HOLD", 1), key)
+
+    def test_PROMO_2_an_unmeasured_fact_holds_and_is_named(self):
+        import promote
+        word, why = promote.verdict({k: v for k, v in self.GOOD.items() if k != "healed"})
+        self.assertEqual((word, why), ("HOLD", ["healed: unmeasured"]))
+
+    def test_PROMO_3_every_role_the_model_names_is_observed_by_real_code_or_stays_none(self):
+        import coverage
+        root = Path(__file__).resolve().parents[3]
+        roles = {r["name"].split(" (")[0]: r["observable"] for r in coverage.table(root) if r["kind"] == "role"}
+        for name in ("Super Human", "LAB director", "Manager", "Architect", "Specialist"):
+            self.assertNotEqual(roles[name], "none", name)
+        self.assertEqual(roles["Counselor"], "none")   # nothing reads it yet: say so
 
 
 class VerifyTests(unittest.TestCase):
