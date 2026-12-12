@@ -130,17 +130,19 @@ _Avoid_: consulting, drive-by edit
 **CEO**:
 The market-facing product delivery manager, in the **owner**'s own session in a **shot**: it holds the end
 state, delegates in its first turn, QAs every **delivery** and is the only role that asks the owner.
-_Avoid_: manager, main session
+_Avoid_: main session
+Also called the **Manager**.
 
 **CTO**:
 The quality manager the **CEO** starts to run one **epic**. It thinks in domains and seams, writes red tests,
 starts **goldfish** and QAs each one.
 _Avoid_: babysitter (the runbook's name, not the role), lead
+Also called the **Architect**.
 
-**Goldfish** (alias **mini-genius**):
+**Goldfish** (the **Genius**):
 A spawned subject-matter expert in any domain: a fresh session on the small or mid model that builds
 exactly one **ticket** from its brief, then reports and ends. Code, ledger and runbooks keep the name
-`goldfish`; "mini-genius" is the glossary alias until a **kaizen** ticket renames them.
+`goldfish`; the owner calls it the **Genius**. It is a session nested under the **CTO**, the last level.
 _Avoid_: SWE, worker, subagent (a subagent is only its fallback form)
 
 **Plain words**:
@@ -162,6 +164,31 @@ Preserve established domain terms, loanwords and exact product labels when they 
 | Goliath | the big goal |
 | Pareto walk (*curve) | a key acceptance check |
 | waste | wasted tokens on dementia or no goal progress |
+
+### Codex chat glossary
+
+Use the plain wording in Codex messages, project-thread titles and progress updates.
+Keep exact commands, product labels and quotes when they help the owner act.
+The last column names the check and its limits.
+
+| LAB term | Say in Codex chat | Behavior and deciding check |
+| --- | --- | --- |
+| Goliath | owner’s goal | Recover the goal from the roadmap and handoff before reporting progress. The roadmap and its acceptance results decide. |
+| Pareto walk | acceptance check | Run the named end-to-end check. Link its evidence and report expected versus observed. |
+| Dementia | lost the goal or project context | Reopen the goal and use the resulting next action. [Drift detector](skills/fix/scripts/drift_gate.py) measures specific symptoms. |
+| Rotten food | failed delivery or repeated failure | Name the failing check, fix the cause and run the same check again. The [method comparison](skills/fix/scripts/cooking.py) checks method changes. |
+| Pit stop | targeted repair | Run the check that exposed the problem and repeat it after the repair. [Transcript audit](skills/fix/scripts/pits.py) can supply the original symptom. |
+| Facepalm | recorded mistake | Log what happened and the rule it broke. [Incident tally](skills/fix/scripts/facepalm.py) detects repeated logged rules. |
+| Quantum jump / decontamination | start a fresh project chat | Carry the goal and the minimum verified handoff forward. [Recovery hook](skills/fix/scripts/quantum_hook.py) can record a hold. App readback is needed to verify a replacement chat. |
+| Elephant | coordinating lead | Keep decisions, evidence and the next action across turns. Inspect the thread and its handoff. No dedicated Codex check. |
+| Goldfish / Genius | specialist | Give one bounded task with a deciding check. Verify the actual model and parent when the host exposes them. [Transcript audit](skills/fix/scripts/pits.py) distinguishes app threads and internal subagents. |
+| Tank | plan usage | Report the current usage reading when available. [Usage gate](skills/fix/scripts/tankgate.py) checks supplied readings. |
+| Waste | repeated work or needless token use | Measure the specific repeat or input tokens per accepted result. [Transcript audit](skills/fix/scripts/pits.py) counts redundant wakes and polling. |
+| Cooking / kaizen | compare a method change with its baseline | Keep a change when the same task improves. [Method comparison](skills/fix/scripts/cooking.py) checks the recorded results. |
+| Shot | work session | Use the requested project chat or internal subagent. Verify the returned ID and active turn before reporting a start. |
+| Receipt | verification evidence | Link the actual test, file, or screenshot and report what it establishes. |
+| Rail / poka-yoke | rule and its check | Name the tool that denies an action or the detector that reports it. See [behavior checks](context/behavior-gates.md). |
+| Splendor | product quality | Show the finished user journey. Report a rating only when the owner gives one. No Codex rating detector. |
 
 ## Work
 

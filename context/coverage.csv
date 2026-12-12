@@ -69,7 +69,6 @@ term:Observable audit,term,Observable audit,observer,none,,,AUDIT-2 unbuilt
 term:Prose gate,term,Prose gate,observer,none,,prose gate|interpret as instructions,AUDIT-1 unbuilt
 term:Pits,term,Pits,other,metric,skills/fix/scripts/pits.py::measure,,
 term:Eat your own food,term,Eat your own food,other,none,,own food|dogfood,
-role:LAB director (Cyber Yoshi),role,LAB director (Cyber Yoshi),other,none,,lab|director,
 role:Counselor (elephant),role,Counselor (elephant),other,none,,counselor|elephant,
 role:CEO,role,CEO,other,finding,skills/fix/scripts/contracts.py::_built,,
 role:CTO,role,CTO,other,finding,skills/fix/scripts/contracts.py::_serial,,
@@ -120,3 +119,8 @@ rule:sabotage-falling-back-to,rule,sabotage: falling back to a hidden subagent w
 rule:sabotage-briefing-a-result,rule,sabotage: briefing a result without opening its screenshot,other,audit,skills/fix/scripts/receiptgate.py::check,white screenshot|screenshots,
 rule:sabotage-retrying-a-refused,rule,sabotage: retrying a refused step unchanged,other,none,,refused|retry,
 rule:sabotage-performing-bureaucracy,rule,sabotage: performing bureaucracy,other,none,,bureaucracy|table|report that,
+"role:Super Human (the owner: majority stakeholder, company owner and full board president; not an employee)",role,"Super Human (the owner: majority stakeholder, company owner and full board president; not an employee)",other,audit,skills/fix/scripts/behavior.py::forged_approvals,,
+role:LAB director (Cyber Yoshi),role,LAB director (Cyber Yoshi),other,audit,skills/fix/scripts/railgate.py::starts_manager,,
+role:Manager (CEO),role,Manager (CEO),other,audit,skills/fix/scripts/promote.py::verdict,,
+role:Architect (CTO),role,Architect (CTO),other,audit,skills/fix/scripts/railgate.py::nesting,,
+"role:Specialist (goldfish, SME/SWE)",role,"Specialist (goldfish, SME/SWE)",other,audit,skills/fix/scripts/railgate.py::nesting,,

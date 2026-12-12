@@ -1,0 +1,8 @@
+{"id": "4e0ae9d1", "target": "at:532,594", "text": "i've sketched this, needs block upgrade accomodation #agent", "ts": 1796772825.353487, "author": "owner"}
+{"id": "12508426", "target": "role:Owner", "text": "rename to master #agent", "at": [121, 32], "ts": 1796794548.944726, "author": "owner"}
+{"id": "c5157064", "target": "shape:smxf86jso", "text": "needs stacks examples and testing/linting dev environments, not hardcoded, just examples #agent", "at": [43, 25], "ts": 1796794604.793955, "author": "owner"}
+{"id": "7f4491be", "target": "personalities", "text": "personalities are mentioned below. are they detailed? #agent", "at": [120, 16], "ts": 1796794649.373301, "author": "owner"}
+{"id": "fa3cd422", "target": "shape:sec-pit-stop", "text": "missing capabilities amnesia #agent", "at": [34, 13], "ts": 1796794677.994499, "author": "owner"}
+{"id": "8480662e", "target": "role:Owner", "text": "cleaning also means not duplicating #agent", "at": [123, 27], "ts": 1796797677.657538, "author": "owner"}
+{"id": "90d7444b", "target": "repo-filesystem", "text": "need help upgrading integration #agent", "at": [230, 0], "also": ["stacks", "block:bmxfbgq5y"], "ts": 1796797734.474006, "author": "owner"}
+{"id": "0e7ecf99", "target": "block:bmxf8w9kb", "text": "dotted line is not reassuring #agent", "at": [106, 45], "ts": 1796797743.500915, "author": "owner"}

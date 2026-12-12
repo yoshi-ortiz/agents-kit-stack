@@ -3,6 +3,8 @@
 Specs, one file per topic. Read a file when its line applies.
 
 - [contracts](contracts.md): each rail with the check that enforces it
+- [behavior gates](behavior-gates.md): what of the behavior model a machine decides, and what it does not
+- [campus behavior entry](../skills/babysit/MODEL.md): LAB cooking, campus splendor, dementia recovery and building the lever; use the vendor route for host mechanics
 - [antipatterns](antipatterns.md): the nine classes check detects, as signals feeding the pillars
 - [requirements](requirements.md): the owner's words, verbatim and dated; the trace behind every decision
 - [grounded instinct](instinct.md): the agent's current reading of those words, with its sources; it leads decisions

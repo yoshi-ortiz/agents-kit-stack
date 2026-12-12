@@ -1,0 +1,10 @@
+{"id": "d1d3de75", "target": "at:532,594", "text": "Which upgrade? A) Domain docks inside the Repo (filesystem) card as one of its fields. B) Any block dropped on a card docks to it. C) Something else, say what.", "ts": 1796773693.9089751, "author": "agent"}
+{"resolves": "4e0ae9d1", "note": "Domain now docks under Repo (filesystem). It is a sketch only: nothing runs it.", "ts": 1796773859.425406, "author": "agent"}
+{"resolves": "d1d3de75", "note": "answered in chat", "ts": 1796773859.425633, "author": "agent"}
+{"resolves": "12508426", "note": "Owner now reads Master on the board.", "ts": 1796794733.028192, "author": "agent"}
+{"resolves": "c5157064", "note": "Domains now carry example stacks and test/lint checks (context/domains.csv columns, hover a domain). Examples only: nothing reads them to choose a tool.", "ts": 1796794733.02863, "author": "agent"}
+{"resolves": "7f4491be", "note": "They were one-line rules. Now each has when it is worn, voice, does, never, an example line and its detector.", "ts": 1796794733.028833, "author": "agent"}
+{"resolves": "fa3cd422", "note": "Added Amnesia to Pits: a fresh session with no usable handoff recovers from backlog, ledger and git.", "ts": 1796794733.029016, "author": "agent"}
+{"resolves": "8480662e", "note": "One Master, not two: in the proposal the Master entity's words become a rule row on the Owner card, and the duplicate block goes.", "ts": 1796797900.1447392, "author": "agent"}
+{"resolves": "90d7444b", "note": "In the proposal: the Domain sketch becomes Repo (filesystem)'s Domain method, hands to Stacks, and is linked from Kit. Repo now has its own leading word.", "ts": 1796797900.145728, "author": "agent"}
+{"resolves": "0e7ecf99", "note": "Dotted now means a sketch with nothing written. Golden Retriever and the other written specs are solid.", "ts": 1796797900.14592, "author": "agent"}

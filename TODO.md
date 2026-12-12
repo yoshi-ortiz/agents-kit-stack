@@ -4,6 +4,19 @@ The refactor's test spec. Each line is one test that must hold on `lab-v2`: `ent
 `visible:` is what passes. A line is done only when its tagged test (`_<tid>_`) is green on base; this page
 never says so itself. Steer by chat; edits land with `Owner-Approved: <owner>`.
 
+## Next · behavioral performance (owner, 2026-12-09)
+
+Baseline of today's shots, `rail/evals/shots.jsonl` (`python3 skills/fix/scripts/shot_eval.py <role> <transcript> --record rail/evals/shots.jsonl`):
+CEO 0 of 6 commits peer reviewed, `bigbang` not loaded; CTO 0 of 17 and 0 of 10 reviewed, one never loaded `ponytail`, context peaked at 411k and 522k against a 250k cap.
+A method change for a role is kept only when that role's next shot climbs. Owed: refuse at the tool (review before merge, role skill before first commit, handoff at the cap); the complaint detector misses plain complaints, so its zero proves nothing.
+
+## Epic: BEHAV-0 · the behavior model is decided by checks, not prose · benchmark: every line below has a green tagged test; spec [behavior gates](context/behavior-gates.md)
+Order: BEHAV-1, BEHAV-2, BEHAV-3, BEHAV-4
+- BEHAV-1 · entry: `promote.py` on one autonomous Manager shot in a campus with one seeded rail fault · visible: PROMOTE only with the eval up, no unreviewed code, four rails ok, the fault healed by it, no complaint
+- BEHAV-2 · entry: `coverage.py table` · visible: fence rows observed (today 1 of 29), starting with the gates behind the 2026-12-10 corrections
+- BEHAV-3 · entry: the campus verdict command · visible: each check shows projected and result, the projection written before the run
+- BEHAV-4 · entry: a campus reply that reports a score while its roadmap P0 names no eval · visible: the Stop hook refuses it
+
 ## Epic: LOGIC-0 · the behavioral observer reads every glossary term it owns · benchmark: every observer term is `detector` or `rail` in the coverage report, each with a green tagged test
 Order: LOGIC-1, LOGIC-2, LOGIC-3, LOGIC-4, LOGIC-5, LOGIC-6, LOGIC-7, LOGIC-8, LOGIC-9, LOGIC-10, LOGIC-11
 Cost: stdlib Python over saved transcripts, zero model tokens in the observer; cooking replays saved transcripts, never live episodes; build tasks run on the mid model at low effort; every ticket is S or M. Spec: [prompts ontology](context/prompts-ontology.md). Ids start at LOGIC because `REF_23` to `REF_38` already tag shipped tests.
@@ -112,5 +125,5 @@ Order: REF-1, REF-2, REF-3, REF-4, REF-5, REF-6, REF-7, REF-8, REF-9, REF-10, RE
 - **Jump:** `jump.py` said `wait` (ceo-demo4 asks the owner; week at 90%); the owner ordered it anyway. Old sessions stay alive, none archived.
 - **Spec and code, uncommitted on `lab-v2`:** `context/quantum-jump.md` (R15), `skills/fix/scripts/watch.py`, `watch_replay.py`, `watch_test.py`, the `jump.py --agent --transcript` flag, `skills/suite/ora-es.md`, `rail/evals/cooking/2026-12-03-quantum-jump-watch.md` (provisional, expires 2026-12-06). Replay: `kept`, six positives, two negatives, all frustration.
 - **Owed:** positives for dementia, pushback and sabotage; the adapters for the other PACK agents; `context/learnings`; the owner's read of the `ora-es.md` word choices; commit and cook the 17 earlier uncommitted files.
-- **Campus rule:** a CEO starts from the LAB session in its campus folder (`cwd` of the campus) and is never detached: LAB, CEO, CTO and goldfish nest as they start (owner, 2026-12-03: breaking the nesting is an awful antipattern). `ceo-demo5` was detached by mistake and needs nesting under the LAB (drag its row).
+- **Campus rule (superseded 2026-12-09):** the Manager is never nested under the LAB; see [R17](context/requirements.md).
 - **Delivery:** homelab-infra base is `dev` and hot.agents serves it; the owner's order is every working upgrade merged on `dev`. The push to `main` is the owner's one step (`git push refri-pc dev:main && task github:push -- dev main`).
