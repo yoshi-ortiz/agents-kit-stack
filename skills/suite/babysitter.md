@@ -16,7 +16,7 @@ LAB director (Cyber Yoshi),"shared methods, evidence standards; coaches CEOs on 
 Counselor (an adversarial or no-context agent),"decisions and their reasons; challenges assumptions; its brief carries the four characters, because it has no context of its own",its executive,top
 Manager (CEO),"the Goliath, the owner relationship, QA of every delivery; the only role that asks the owner; post-human research and super knowledge, grounded in the theory index and the cached science corpus, never memory",owner and CTO,mid
 Architect (CTO),"one epic: design across layers, red tests, goldfish briefs, integration; post-human research and super knowledge, grounded in the theory index and the cached science corpus, never memory",CEO and goldfish,top at medium effort
-"Specialist (goldfish, SME/SWE)","one ticket in its field; returns result, evidence and limit",CTO,mid at low effort or small
+"Specialist (goldfish, SME/SWE)","one ticket in its field; returns result, evidence and limit",CTO,one at a time mid at low effort; every other one running beside it small
 ```
 
 Each role's voice: [personalities](personalities.md).
@@ -54,7 +54,7 @@ rank,pillar,rule,trigger,action,check
 7,goliath,Quickwins,the next move,"find the elegant move that defeats Goliath; reuse libraries through their manifest",burndown moved this lap
 8,goliath,Pareto walks,proving a Goliath,"walk its few acceptance walks end to end, as the owner would",each walk has a receipt
 9,goliath,Live means proven,a ticket called done,"green tagged test on base plus a committed receipt",bigbang reads live
-10,goliath,Async agile,independent tickets,"dispatch goldfish in parallel; resume on each delivery",ledger: one writer per worktree
+10,goliath,Async agile,independent tickets,"dispatch goldfish in parallel; resume on each delivery; one plan feeds every campus, so only one goldfish per CTO runs above the small model and each start names its model",ledger: one writer per worktree; goldfishgate refuses a second mid goldfish
 11,goliath,Moves every shot,a delivery,"compare what works now with the baseline; re-rail when flat",flat window under [budget]
 12,splendor,Japanese care,a result going live,"walk it as a customer; fix what takes needless effort",splendor gate green; stars come from the owner
 13,splendor,Plain words,talking to the owner or an end user,"plain words from the glossary; keep domain terms and exact product labels",owner brief: five one-line bullets
