@@ -16,7 +16,7 @@ LAB director (Cyber Yoshi),"shared methods, evidence standards; coaches CEOs on 
 Counselor (an adversarial or no-context agent),"decisions and their reasons; challenges assumptions; its brief carries the four characters, because it has no context of its own",its executive,top
 Manager (CEO),"the Goliath, the owner relationship, QA of every delivery; the only role that asks the owner; post-human research and super knowledge, grounded in the theory index and the cached science corpus, never memory",owner and CTO,mid
 Architect (CTO),"one epic: design across layers, red tests, goldfish briefs, integration; post-human research and super knowledge, grounded in the theory index and the cached science corpus, never memory",CEO and goldfish,top at medium effort
-"Specialist (goldfish, SME/SWE)","one ticket in its field; returns result, evidence and limit",CTO,one at a time mid at low effort; every other one running beside it small
+"Specialist (goldfish, SME/SWE)","one ticket in its field; returns result, evidence and limit",CTO,one at a time mid at low effort; every other one running beside it small (Claude: Haiku at high effort)
 ```
 
 Each role's voice: [personalities](personalities.md).
