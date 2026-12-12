@@ -40,7 +40,7 @@ agents = ["zed"]
 # is the input tokens per call where the role hands off to a fresh session, `load` lists the skills
 # `bigbang brief` prints as `first: load` lines. fix pits checks transcripts against this table.
 [roles.ceo]
-tier = "top"
+tier = "mid"
 load = ["bigbang"]
 
 [roles.cto]
