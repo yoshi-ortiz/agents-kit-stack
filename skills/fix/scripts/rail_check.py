@@ -13,7 +13,19 @@ import sys
 import tomllib
 from pathlib import Path
 
-LAB = Path(__file__).resolve().parents[3]
+
+
+def lab_root(top):
+    """The LAB's main checkout, even from a linked worktree: a worktree path dies with its session, so no rail may point at one."""
+    dot = Path(top) / ".git"
+    if dot.is_file():
+        gitdir = Path(dot.read_text().removeprefix("gitdir:").strip())
+        if gitdir.parent.name == "worktrees" and gitdir.parent.parent.name == ".git":
+            return gitdir.parent.parent.parent
+    return Path(top)
+
+
+LAB = lab_root(Path(__file__).resolve().parents[3])
 NEED = ("goals", "babysitter")
 GATES = ("grantgate.py",)
 

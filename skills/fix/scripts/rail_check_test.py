@@ -69,6 +69,13 @@ class RailCheck(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("stale", why)
 
+    def test_RAIL_2_run_from_a_linked_worktree_the_lab_is_the_main_checkout(self):
+        wt = self.d / "wt"
+        wt.mkdir()
+        (wt / ".git").write_text(f"gitdir: {self.lab}/.git/worktrees/wt\n")
+        self.assertEqual(rc.lab_root(wt), self.lab)
+        self.assertEqual(rc.lab_root(self.lab), self.lab)
+
 
 if __name__ == "__main__":
     unittest.main()
