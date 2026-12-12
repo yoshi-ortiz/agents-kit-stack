@@ -2,6 +2,15 @@
 
 Record of product value breaches where Kit failed its core promise (skills callable across every configured agent without preloading the catalog), traced to root causes and structural fixes.
 
+## 2026-12-11: The Chief of staff built a second app beside the module that already existed
+
+Source: the loklik-icraft session `local_ddd2d6a2` "Chief of staff: Penpot-ready print & cut mini app" (CLI `c7cfbb5d`), the owner's audit of its path, and the LAB director's own messages. Status is `fixed`, `detector` or `owed`.
+
+| # | Symptom | Root cause | Repair | Status |
+| --- | --- | --- | --- | --- |
+| 1 | The campus built a standalone mini app (one page, own SVG input) beside the Penpot plugin, which already requests the board snapshot. Its checks passed while the Penpot-to-paper workflow stayed unfinished; the failed cut also assumed where the paper sat on the mat and dropped per-shape cut depth. | The handoff named the standalone mini app as the deliverable and deferred live Penpot, and the deciding checks were tests, typecheck and build. The campus root rule (the product is a cut sticker in the owner's hand) was in `AGENTS.md` and was not the finish line given. | Campus `AGENTS.md` now states the finish line, the one entry point, the proven transform and cut intent (campus commit `fe36211`). The handoff `context/handoffs/2026-12-11-codex-model-and-chief-of-staff.md` is corrected. | owed (nothing checks a brief's finish line against the campus product rule) |
+| 2 | The LAB director (this session) railed the campus and coached it on hooks and nesting only, repeated "mini app" in its own handoff, and did not read what the session was building. (Self.) | The babysit steps check the rail, not the product; the director trusted the title and the brief. | The director reads the campus product rule and the session's deliverable before coaching, and quotes the rule in the note. | owed |
+
 ## 2026-12-09: A nested campus session was launched as the Manager
 
 Source: the loklik-icraft sessions (`95ae2994` "FACEPALM") and the LAB messages sent to "the loklik Manager". Status is `fixed`, `detector` (a check fails it now) or `owed`.
