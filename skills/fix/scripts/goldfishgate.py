@@ -1,7 +1,7 @@
 """goldfishgate: a starter runs at most one goldfish above Haiku at a time (owner, 2026-12-11: the Pro plan is shared by every campus).
 
 PreToolUse hook on `mcp__ccd_session__start_session`. A goldfish is a start at effort low, or one titled Genius, Goldfish, SWE or SME.
-Exit 2 refuses it when it names no model (an inherited model is mid or higher), or when it is above Haiku and an earlier one is still open.
+Exit 2 refuses it when it names no model (an inherited model is mid or higher), when a Haiku one is below effort high (owner), or when it is above Haiku and an earlier one is still open.
 Open is read from the starter's own transcript, so no state is shared between sessions. It closes when its report arrives, when the
 starter stops or archives it or moves it to Haiku, or after STALE seconds. Any read error allows the call. Stdlib.
 """
@@ -70,7 +70,12 @@ def open_goldfish(lines, current=None, now=None):
 
 def gate(payload, err=sys.stderr, now=None):
     call = payload.get("tool_input") or {}
-    if not str(payload.get("tool_name", "")).endswith("start_session") or not goldfish(call) or small(call.get("model")):
+    if not str(payload.get("tool_name", "")).endswith("start_session") or not goldfish(call):
+        return 0
+    if "haiku" in str(call.get("model", "")).lower() and call.get("effort") != "high":
+        print("goldfish gate: a Haiku goldfish runs at effort high on this vendor.", file=err)
+        return 2
+    if small(call.get("model")):
         return 0
     if not call.get("model"):
         print("goldfish gate: name the model. An inherited model is mid or higher; use claude-haiku-5-5 unless this is your one Sonnet goldfish.", file=err)

@@ -27,7 +27,7 @@ class GoldfishGate(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
             f.write("".join(json.dumps(r) + "\n" for r in records))
         self.addCleanup(Path(f.name).unlink)
-        call = {"title": "Genius: next", "effort": "low", **({"model": model} if model else {}), **given}
+        call = {"title": "Genius: next", "effort": "high" if model == HAIKU else "low", **({"model": model} if model else {}), **given}
         return g.gate({"tool_name": START, "tool_input": call, "transcript_path": f.name, "tool_use_id": "t9"}, err=io.StringIO())
 
     def test_GF_1_the_first_sonnet_goldfish_and_any_haiku_one_pass(self):
@@ -50,6 +50,10 @@ class GoldfishGate(unittest.TestCase):
     def test_GF_5_a_listing_that_only_names_the_child_does_not_close_it(self):
         listing = {"type": "attachment", "attachment": {"text": "Linked sessions now: local_11 running"}}
         self.assertEqual(self.run_gate([use(1), done(1), listing]), 2)
+
+    def test_GF_7_a_haiku_goldfish_runs_at_effort_high(self):
+        self.assertEqual(self.run_gate([], model=HAIKU, effort="low"), 2)
+        self.assertEqual(self.run_gate([], model=HAIKU, effort="high"), 0)
 
     def test_GF_6_a_cto_start_is_not_a_goldfish(self):
         self.assertEqual(self.run_gate([use(1), done(1)], title="CTO: next epic", effort="medium"), 0)
