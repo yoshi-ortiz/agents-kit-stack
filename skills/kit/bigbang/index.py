@@ -13,6 +13,9 @@ from base import Fail, Module, git_out, read_rail, roadmap_file, runbooks_dir, t
 START, END = "<!-- bigbang:index -->", "<!-- /bigbang:index -->"
 FLOW = ("Flow: the `sketch` → `build` → `ship` → `check` skills, then repeat; `fix` for a pit stop, `kit` for setup. "
         "Every role runs the babysitter behavioral model the step skills link.")
+BEHAVIOR_ENTRY = ("Behavior entry: before a campus shot, coaching or recovery, open the installed `babysit` skill "
+                  "and read its `MODEL.md`. Then use the active host's shot route. If the skill cannot be resolved, "
+                  "report the missing context rail before dispatch.")
 INDEX = "AGENTS.md"
 IMPORT = "@AGENTS.md"
 MEMORY = {"claude-code": "CLAUDE.md", "antigravity": "GEMINI.md"}  # hosts that read a file other than AGENTS.md
@@ -58,6 +61,9 @@ def entries(root):
 def block(root):
     lines = [START, "## Index", "", "Read a file when its line applies; nothing here needs reading up front.", "",
              FLOW, ""]
+    compass = read_rail(root).get("compass")
+    if isinstance(compass, list) and "babysitter" in compass:
+        lines += [BEHAVIOR_ENTRY, ""]
     lines += [f"- [{p}]({p}) — {when}" for p, when in entries(root)]
     return "\n".join(lines + [END])
 
