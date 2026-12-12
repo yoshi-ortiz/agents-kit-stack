@@ -88,7 +88,7 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
 | Role | Model / effort (relative) | Runs | Ends its turn with |
 | --- | --- | --- | --- |
 | CEO: the owner's session, co-CEO with the owner | the elephant, always the vendor's mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon), never the top one (owner, 2026-12-01: "CEO must be a sonnet elephant and CTO opus medium") | `bigbang ledger start cto <name> <id>`, then one CTO with `cto:` at the top model; reviews each QA delivery against the burndown; owner-safe approvals; the only role that asks the owner for anything | a brief to the owner, and a question only for the owner's one step |
-| CTO | the vendor's top model (Claude: Opus; Codex: GPT-6.2 Sol or GPT-6.2 Astra; Gemini: Gemini 4 Neon), medium | steps 1–3 and 7–9; writes the red test of step 4; starts every goldfish; QA on each delivery | a QA delivery to the CEO: `bigbang brief`, test results, the receipt walk, screenshots attached |
+| CTO | the vendor's top model (Claude: Opus; Codex: GPT-6.2 Sol, or GPT-6.2 Astra with explicit owner approval; Gemini: Gemini 4 Neon), medium, subject to the owner's explicit model choice | steps 1–3 and 7–9; writes the red test of step 4; starts every goldfish; QA on each delivery | a QA delivery to the CEO: `bigbang brief`, test results, the receipt walk, screenshots attached |
 | Mini genius, fresh domain expert per ticket | design and code: the vendor's mid model (Claude: Sonnet; Codex: GPT-6.1 Terra; Gemini: Gemini 4 Carbon); boilerplate and CLI chores only: the small model (Claude: Haiku; Codex: GPT-6 Luna; Gemini: Gemini 3.8 Flash); low | step 4's `TODO(<id>)` skeleton against the CTO's red test, and steps 5–6 | its delivery to its CTO: sha, test result, receipt path, blockers |
 
 - Models: the CEO runs the mid model, the CTO the top model (Claude: Opus) at medium effort, goldfish the mid
@@ -287,13 +287,58 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
 
 Trigger: the host is Codex desktop.
 
-When the owner requests visible executive and specialist chats, use the app's
-thread tools. The CEO starts the CTO; the CTO starts bounded specialists. Carry
-the owner's authorization and report addresses in each brief. Reports stay in
-that campus chain. LAB coaches the CEO and repairs shared methods.
+Use the [Codex chat glossary](../../GLOSSARY.md#codex-chat-glossary) for project
+chat titles, progress updates and final replies. Lead with the result. Add the
+deciding command or a file link, then the one remaining decision if the owner
+needs to make it. Use the app's run status for routine activity. Write a progress
+message when evidence changes the plan or reveals a blocker. End the final
+reply with the translated `TLDR:` line.
 
-- An elephant preserves decisions, reasons and the acceptance walk across turns.
-  CEO and CTO hold that continuity; specialists get fresh, narrow context.
+Apply steering in the current thread. An inline annotation identifies the
+passage to revise. Use the owner's attached comment to decide the change and
+keep the rest of the task in scope. Read referenced threads before using their
+contents as evidence. Return an openable thread link for work the owner needs
+to inspect. See the [desktop release notes](https://learn.chatgpt.com/docs/changelog).
+
+Before calling a launch tool, verify that the requested model is available and
+pass it explicitly. If the Super Human chose Terra, pass Terra. If the tool
+cannot select the requested model, hold the launch and report the limitation.
+Every launch using Astra requires the Super Human's explicit approval for that
+launch, including via `collaboration.spawn_agent` and `create_thread`. A general
+dispatch approval applies to the role only. Apply the same model approval rule
+when retrying or delegating a launch.
+
+Check the proposed launch with `python3 skills/fix/scripts/railgate.py codex-launch`.
+Pass JSON on stdin with `model`, the launch tool's `available_models`, and
+`requested_model` when the owner chose one. Use the host's exact model IDs.
+Supply `approved_model` only when the owner's own message expressly grants
+that model for this launch. Exit 2 holds the launch. This preflight checks the
+inputs supplied to it. It cannot authenticate approvals or intercept app calls.
+
+Choose the surface before dispatch. A request to open or steer named roles as
+separate chats, to see them in a project's sidebar, or to recover missing
+sidebar chats is a **project chat** request. With the owner's authorization,
+resolve the exact campus project with `list_projects`, then use `create_thread`
+with that project, the requested model and the role's effort. A request for
+bounded subtasks within the current chat uses `collaboration.spawn_agent` when
+authorized. Those agents are inspected from the parent and are not entries in
+the project sidebar. If a request is ambiguous, preserve any established
+surface preference in the conversation and state the route before dispatch.
+
+The CEO starts the CTO; the CTO starts bounded specialists. Carry the owner's
+authorization and report addresses in each brief. A prior approval is carried
+forward for the same action. For project chats, record the role, project, real
+thread ID and model from the app readback. Record a parent ID only when the host
+returns one. Return an openable
+chat using the app tool's creation directive when it provides one. Before
+retrying or answering “where are they?”, look up the returned IDs, distinguish
+missing or pending chats from internal agents, and reuse any verified project
+chat. If the app thread tools are unavailable, report that limitation before
+using a different surface. Reports stay in that campus chain. LAB coaches the
+CEO and repairs shared methods.
+
+- The coordinating lead preserves decisions, reasons and acceptance checks across
+  turns. Give each specialist fresh context for one task.
 - Load named Kit skills with `kit use`, follow their instructions and apply them
   to the brief. Naming Sharpen or Pits without applying it is not execution.
 - Prefer a local coordinating chat. Its writers use isolated Git worktrees.
@@ -306,11 +351,26 @@ that campus chain. LAB coaches the CEO and repairs shared methods.
   than inheriting the host default. Never transplant another vendor's model names or claim a
   nested sidebar hierarchy when the app exposes peer chats. Independent
   specialists may run concurrently when their files do not overlap.
-- Use bounded `wait_threads` calls with cursors for real threads. Review existing
-  evidence; avoid repeated full transcript reads, list polling and idle wakes.
+- To collect reports in the current turn, put all outstanding project thread IDs
+  in one bounded `wait_threads` call. Carry each returned cursor as `afterCursor`
+  on the next wait, remove completed targets and act on a real change or a need
+  for attention. A timeout is not a delivery. Do not list or reread unchanged
+  chats to fill the wait. Internal agents use the collaboration wait instead.
+  The coordinator generates no model tokens while the wait is blocked. A resumed
+  model call and the workers' own turns still use tokens.
+- For a human handoff, end the coordinator turn and use desktop completion
+  notifications. If the coordinator itself must wake after ending its turn,
+  use an existing external completion listener, when available. Match the child
+  thread and turn IDs, deduplicate deliveries and wake the coordinator only when
+  it can act. A notification or a local Stop hook alone does not resume a peer chat.
 - At briefing time, read the active model row in the [vendor index](../../vendors/README.md).
   Give the frontier, the deciding receipt and the allowed fallback in the task prompt.
   Append corrections and new evidence to that prompt's chat as the shot progresses.
+- Compare comparable saved Codex sessions with `python3 skills/fix/scripts/performance.py --codex <transcript>...`.
+  Use the same measure before and after. Review complaint and repeated-approval
+  matches against the original turns before drawing conclusions. A replay can
+  report a symptom. A rule
+  can be called enforced only after a refusal is observed on its actual tool.
 
 ## On Antigravity (agy)
 
