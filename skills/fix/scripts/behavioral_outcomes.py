@@ -470,6 +470,11 @@ class HostAdapter(Protocol):
     def format_hook_response(self, report: OutcomeReport) -> dict[str, Any]: ...
 
 
+def _role(raw: dict[str, Any]) -> str:
+    """The payload has no role. YOSHI_ROLE names it; a checkout with none set is run by the campus director (transition manager)."""
+    return raw.get("role") or os.environ.get("YOSHI_ROLE") or "lab_director"
+
+
 _NOT_A_PROMPT = ("<", "Stop hook", "[Request", "Caveat:")  # injected user rows: reminders, hook feedback, interrupts
 
 
@@ -510,11 +515,10 @@ class ClaudeCodeAdapter:
 
     def parse_event(self, raw: dict[str, Any]) -> TurnEvent:
         seen = _claude_transcript(str(raw.get("transcript_path") or ""), str(raw.get("cwd") or ""))
-        # shortcut: the hook payload has no role, so it comes from YOSHI_ROLE; upgrade when Claude Code sends one
         return TurnEvent(
             host="claude",
             session_id=str(raw.get("session_id") or "claude"),
-            role=raw.get("role") or os.environ.get("YOSHI_ROLE") or "architect",
+            role=_role(raw),
             president_prompt=str(raw.get("user_prompt") or raw.get("president_prompt") or seen["prompt"]),
             draft_reply=str(raw.get("last_assistant_message") or raw.get("assistant_message") or raw.get("draft_reply") or ""),
             tokens_in=int(raw.get("tokens_in") or seen["tokens_in"]),
@@ -547,7 +551,7 @@ class AntigravityAdapter:
         return TurnEvent(
             host="antigravity",
             session_id=str(raw.get("conversationId") or raw.get("conversation_id") or raw.get("session_id") or "antigravity"),
-            role=raw.get("role", "architect"),
+            role=_role(raw),
             president_prompt=str(raw.get("lastUserInput") or raw.get("prompt") or raw.get("president_prompt") or ""),
             draft_reply=str(raw.get("response") or raw.get("draft_reply") or ""),
             tokens_in=int(raw.get("tokens_in") or usage.get("input_tokens") or 0),
@@ -600,7 +604,7 @@ class CodexAdapter:
         return TurnEvent(
             host="codex",
             session_id=str(raw.get("thread_id") or raw.get("session_id") or "codex"),
-            role=raw.get("role", "architect"),
+            role=_role(raw),
             president_prompt=str(raw.get("input") or raw.get("president_prompt") or ""),
             draft_reply=str(raw.get("last_assistant_message") or raw.get("output") or raw.get("draft_reply") or ""),
             tokens_in=int(raw.get("tokens_in") or usage.get("input_tokens") or 0),

@@ -223,11 +223,22 @@ class BehavioralOutcomesTests(unittest.TestCase):
             self.assertEqual(event.tokens_in, 150015)
             self.assertEqual(event.tokens_out, 7)
             self.assertEqual(len(event.gaps_closed), 1)
-            self.assertEqual(event.role, "architect")
+            self.assertEqual(event.role, "lab_director")
             explicit = bo.ClaudeCodeAdapter().parse_event({"session_id": "s", "transcript_path": str(path), "tokens_in": 5, "role": "ceo"})
             self.assertEqual((explicit.tokens_in, explicit.role), (5, "ceo"))
             missing = bo.ClaudeCodeAdapter().parse_event({"session_id": "s", "transcript_path": str(Path(d) / "nope.jsonl")})
             self.assertEqual((missing.tokens_in, missing.president_prompt), (0, ""))
+
+    def test_OUT_15_the_role_is_the_campus_director_unless_yoshi_role_or_the_payload_says_otherwise(self):
+        from unittest import mock
+        with mock.patch.dict("os.environ", {}, clear=False):
+            import os
+            os.environ.pop("YOSHI_ROLE", None)
+            for adapter in (bo.ClaudeCodeAdapter(), bo.AntigravityAdapter(), bo.CodexAdapter()):
+                self.assertEqual(adapter.parse_event({"session_id": "s"}).role, "lab_director")
+            os.environ["YOSHI_ROLE"] = "architect"
+            self.assertEqual(bo.ClaudeCodeAdapter().parse_event({"session_id": "s"}).role, "architect")
+            self.assertEqual(bo.CodexAdapter().parse_event({"session_id": "s", "role": "ceo"}).role, "ceo")
 
     def test_OUT_13_spec_stable_gate_blocks_delivery_claims_while_determdinistic_fails(self):
         with tempfile.TemporaryDirectory() as d:
