@@ -23,6 +23,8 @@ The [campus behavior entry](../skills/babysit/MODEL.md) is shared across agents.
 [host shot routes](../skills/suite/shots.md) for the effective model, context loading, launch, wait, transcript and
 hook support. Record proof for each host separately. A successful launch or imported file does not prove a gate ran.
 
+Per-host guard numbers (slang risk 0 to 1, and the input tokens a turn may use with no commit before flat-burn blocks it) are rows in [guards.csv](guards.csv). Every row is a hand-set default until a replay verifies it.
+
 Indexed vendors: [anthropic](anthropic.md), [cursor](cursor.md), [google](google.md), [openai](openai.md), [xai](xai.md).
 
 OKF v0.2 vendor behavior indexes (progressive disclosure): [google/behaviors](google/behaviors.md), [openai/behaviors](openai/behaviors.md).
