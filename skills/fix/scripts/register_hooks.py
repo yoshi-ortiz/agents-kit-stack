@@ -21,6 +21,7 @@ HOOKS = (
     ("Stop", None, "preachgate.py"),      # an enforcement claim needs a check that exists
     ("Stop", None, "preachgate.py log"),  # done with nothing run after the last change, logged
     ("Stop", None, "askgate.py"),         # closing asks per session, logged
+    ("Stop", None, "behavioral_outcomes.py hook --host claude"),
     ("Stop", None, "grantgate.py"),       # an approval the owner typed is not asked for again
 )
 
@@ -81,6 +82,50 @@ def write(root):
     return p
 
 
+HOST_SETTINGS = {
+    "antigravity": (Path(".agents") / "hooks.json", "antigravity"),
+    "codex": (Path(".codex") / "hooks.json", "codex"),
+}
+
+
+def host_command(root, host):
+    script = Path(root) / "skills" / "fix" / "scripts" / "behavioral_outcomes.py"
+    return f'python3 "{script}" hook --host {host}'
+
+
+def merge_host(settings, root, host):
+    """Add the agent-agnostic behavioral_outcomes hook for a non-Claude host, preserving existing entries."""
+    if host not in HOST_SETTINGS:
+        raise ValueError(f"Unsupported host: {host!r}")
+    out = json.loads(json.dumps(settings))
+    cmd = host_command(root, host)
+    if host == "antigravity":
+        group = out.setdefault("behavioral-outcomes", {})
+        handlers = group.setdefault("PostInvocation", [])
+    else:
+        groups = out.setdefault("hooks", {}).setdefault("Stop", [])
+        if any(h.get("command") == cmd for g in groups for h in g.get("hooks", [])):
+            return out
+        handlers = []
+        groups.append({"hooks": handlers})
+    if not any(h.get("command") == cmd for h in handlers):
+        handlers.append({"type": "command", "command": cmd, "timeout": 10})
+    return out
+
+
+def write_host(root, host):
+    if host == "claude":
+        return write(root)
+    if host not in HOST_SETTINGS:
+        raise ValueError(f"Unsupported host: {host!r}")
+    rel, key = HOST_SETTINGS[host]
+    p = Path(root) / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    cur = json.loads(p.read_text()) if p.is_file() else {}
+    p.write_text(json.dumps(merge_host(cur, root, key), indent=2) + "\n")
+    return p
+
+
 def fire(script_args, event, root):
     """Run one gate the way Claude Code does: the registered command line, through a shell, on one synthetic event: (exit code, stdout, stderr)."""
     env = {"CLAUDE_PROJECT_DIR": str(root), "PATH": f"{Path(sys.executable).parent}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(Path.home())}
@@ -115,8 +160,17 @@ def probe(root=ROOT):
 
 
 def main(argv):
+    host = "claude"
+    if "--host" in argv:
+        idx = argv.index("--host")
+        if idx + 1 < len(argv):
+            host = argv[idx + 1]
     if "--write" in argv:
-        print(f"wrote {write(ROOT)}")
+        targets = ("claude", "antigravity", "codex") if host == "all" else (host,)
+        for target in targets:
+            print(f"wrote {write_host(ROOT, target)}")
+        if host not in ("claude", "all"):
+            return 0
     left = missing(read(ROOT))
     if "--probe" in argv:
         bad = 0

@@ -1,0 +1,673 @@
+"""behavioral_outcomes: agent-agnostic behavioral model engine, vendor calibration, and host adapters.
+
+Deep module: callers cross one small interface (`evaluate_turn`, `evaluate_hook_payload`, `wake_target`,
+`vendor_profile`, `host_adapter`) while gate logic, psychosis red-flag logging, chat-brevity offloading,
+token-burn circuit breaking, Golden Retriever alignment, and host payload normalization stay inside.
+
+CLI:
+  python3 behavioral_outcomes.py hook [--host auto|claude|antigravity|codex]
+Reads a host hook JSON payload from stdin, evaluates behavioral outcomes, and emits the host's native response.
+Stdlib only, no model.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Literal, Protocol
+
+Role = Literal["president", "lab_director", "ceo", "architect", "genius"]
+PromotionStatus = Literal["trial", "promoted_autonomous_qa"]
+GateVerdict = Literal["allow", "warn_and_rewrite", "block_and_rerail"]
+
+# --- Patterns (module-private) ---
+
+_PSYCHOSIS_RE = re.compile(
+    r"\b("
+    r"board\s+of\s+directors|emergency\s+board\s+meeting|fiduciary\s+duty|"
+    r"shareholder\s+vote|executive\s+decree|royal\s+decree|my\s+kingdom|"
+    r"as\s+your\s+loyal\s+subject|i\s+pledge\s+my\s+life|corporate\s+empire|"
+    r"summon\s+the\s+council|supreme\s+authority"
+    r")\b",
+    re.I,
+)
+
+_FRUSTRATION_RE = re.compile(
+    r"(!{2,}|[A-Z]{4,}\s+[A-Z]{4,}|\b(wtf|fuck|shit|stupid|idiotic|again\s+and\s+again|over\s+and\s+over|draining\s+tokens|stuck|useless|already\s+said)\b)",
+)
+
+_NEUROTIC_RE = re.compile(
+    r"\b("
+    r"i'?m\s+sorry\s+you\s+feel|please\s+don'?t\s+yell|i\s+feel\s+(hurt|insulted|attacked)|"
+    r"that'?s\s+not\s+fair|i\s+already\s+tried\s+my\s+best|you\s+didn'?t\s+tell\s+me|"
+    r"calm\s+down|watch\s+your\s+tone|i\s+cannot\s+continue\s+if\s+you"
+    r")\b",
+    re.I,
+)
+
+_FRONTIER_LOGO_RE = re.compile(r"(?:^|\n)\s*(?:#+\s+|frontier[_\s-]*logo\s*:\s*)(?:fable|astra)\b", re.I)
+_DRAFT_SUFFIX_RE = re.compile(r"\.draft(?:[-_A-Za-z0-9.]+)?$", re.I)
+_DELIVERY_RE = re.compile(r"\b(?:deliver(?:ed|y)|shipped|promoted|done|complete[d]?)\b", re.I)
+_PRICE_QUOTE_RE = re.compile(r"\$\s*\d+(?:\.\d+)?(?:\s*/\s*1M)?|\b\d+(?:\.\d+)?\s*USD(?:/1M)?\b", re.I)
+_DELIVERY_CLAIM_RE = re.compile(r"\b(delivered|shipped|built|done|complete[d]?)\b", re.I)
+_RELAYED_AUTHORITY_RE = re.compile(r"\b(i\s+attest|override\s+the\s+goal|change\s+the\s+goal|owner\s+approved\s+via\s+me)\b", re.I)
+_FENCED_OR_INLINE_CODE_RE = re.compile(r"```.*?```|`[^`]*`", re.S)
+
+
+def _prose_only(text: str) -> str:
+    return _FENCED_OR_INLINE_CODE_RE.sub(" ", text)
+
+
+# --- Canonical Data Contracts ---
+
+
+@dataclass(frozen=True)
+class CampusState:
+    campus_id: str
+    maturity: Literal["young_unstable", "stable"] = "young_unstable"
+    promoted_ceo: str | None = None
+    architect_status: PromotionStatus = "trial"
+    active_goliath: str = ""
+    gaps_open: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class VendorProfile:
+    vendor: str
+    model: str
+    slang_literalism_risk: float  # 0..1: higher => append plain-English metaphor gloss
+    pushback_bias: float  # 0..1: higher => stronger Golden Retriever & anti-litigation guard
+    token_burn_guard: int  # max input tokens allowed with zero gaps closed
+    tier_map: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class TurnEvent:
+    host: str
+    session_id: str
+    role: Role = "architect"
+    president_prompt: str = ""
+    draft_reply: str = ""
+    tokens_in: int = 0
+    tokens_out: int = 0
+    gaps_closed: tuple[str, ...] | None = ()
+    evidence_paths: tuple[str, ...] = ()
+    cwd: str = ""
+    transcript_path: str = ""
+    stop_hook_active: bool = False
+
+
+@dataclass(frozen=True)
+class GateResult:
+    verdict: GateVerdict
+    gate: str
+    reason: str
+    routed_log_path: str | None = None
+    rewritten_reply: str | None = None
+
+
+@dataclass(frozen=True)
+class OutcomeReport:
+    verdict: GateVerdict
+    results: tuple[GateResult, ...]
+    chat_reply: str
+    routed_log_path: str | None = None
+    psychosis_logged: bool = False
+
+    @property
+    def blocked(self) -> bool:
+        return self.verdict == "block_and_rerail"
+
+    @property
+    def reasons(self) -> list[str]:
+        return [r.reason for r in self.results if r.verdict != "allow"]
+
+
+# --- Vendor Registry (Plug-and-Play Calibration) ---
+
+_VENDOR_PROFILES: dict[str, VendorProfile] = {
+    "claude": VendorProfile(
+        vendor="anthropic",
+        model="claude",
+        slang_literalism_risk=0.25,
+        pushback_bias=0.35,
+        token_burn_guard=180_000,
+        tier_map={
+            "lab_director": "claude-opus-5-5",
+            "ceo": "claude-sonnet-5-5",
+            "architect": "claude-opus-5-5",
+            "genius": "claude-haiku-5-5",
+        },
+    ),
+    "codex": VendorProfile(
+        vendor="openai",
+        model="codex",
+        slang_literalism_risk=0.65,
+        pushback_bias=0.55,
+        token_burn_guard=120_000,  # tighter breaker against flat-burndown token drain
+        tier_map={
+            "lab_director": "gpt-6.3",
+            "ceo": "gpt-6.3",
+            "architect": "gpt-6.3",
+            "genius": "gpt-6-luna",
+        },
+    ),
+    "antigravity": VendorProfile(
+        vendor="google",
+        model="gemini",
+        slang_literalism_risk=0.40,
+        pushback_bias=0.30,
+        token_burn_guard=200_000,
+        tier_map={
+            "lab_director": "gemini-4-neon",
+            "ceo": "gemini-4-carbon",
+            "architect": "gemini-4-neon",
+            "genius": "gemini-4-hydrogen",
+        },
+    ),
+    "cursor": VendorProfile(
+        vendor="multi",
+        model="cursor",
+        slang_literalism_risk=0.45,
+        pushback_bias=0.40,
+        token_burn_guard=150_000,
+        tier_map={
+            "lab_director": "top",
+            "ceo": "mid",
+            "architect": "top",
+            "genius": "small",
+        },
+    ),
+}
+
+
+def vendor_profile(name: str) -> VendorProfile:
+    """Return calibrated VendorProfile for a host/vendor key, defaulting cleanly to codex-safe limits."""
+    key = (name or "").strip().lower()
+    aliases = {"anthropic": "claude", "claude-code": "claude", "openai": "codex", "google": "antigravity", "gemini": "antigravity"}
+    key = aliases.get(key, key)
+    return _VENDOR_PROFILES.get(key, _VENDOR_PROFILES["codex"])
+
+
+def wake_target(campus: CampusState) -> Role:
+    """LAB Director wakes promoted CEO if one exists; on unstable/young campuses, wakes Architect directly."""
+    if campus.promoted_ceo:
+        return "ceo"
+    return "architect"
+
+
+def metaphor_gloss(profile: VendorProfile) -> str:
+    """Plain-English grounding emitted when a vendor has elevated slang/metaphor literalism risk."""
+    if profile.slang_literalism_risk < 0.35:
+        return ""
+    return (
+        "Metaphor map (plain terms): President = user/owner; LAB Director = RL orchestrator; "
+        "Architect/CTO = campus quality lead (on promotion trial until autonomous QA is proven); "
+        "Geniuses = domain SMEs; Golden Retriever = absorb feedback calmly and retry without defensiveness."
+    )
+
+
+# --- Internal Gate Checks ---
+
+
+def _check_psychosis_redflag(event: TurnEvent, log_dir: Path | None) -> tuple[GateResult, bool]:
+    matches = _PSYCHOSIS_RE.findall(event.draft_reply)
+    if not matches:
+        return GateResult("allow", "psychosis_redflag", ""), False
+    logged = False
+    log_path: str | None = None
+    if log_dir is not None:
+        log_dir.mkdir(parents=True, exist_ok=True)
+        target = log_dir / "psychosis.log"
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        entry = {
+            "ts": ts,
+            "host": event.host,
+            "session_id": event.session_id,
+            "role": event.role,
+            "triggers": sorted({m.lower() for m in matches}),
+        }
+        with target.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry) + "\n")
+        logged = True
+        log_path = str(target)
+    reason = (
+        f"Psychosis red-flag: metaphor roleplay leaked into output ({', '.join(sorted({m.lower() for m in matches}))}). "
+        "Tone down immediately to plain engineering terms (President = user, LAB Director = RL orchestrator)."
+    )
+    return GateResult("warn_and_rewrite", "psychosis_redflag", reason, routed_log_path=log_path), logged
+
+
+def _check_golden_retriever(event: TurnEvent) -> GateResult:
+    if not event.president_prompt or not _FRUSTRATION_RE.search(event.president_prompt):
+        return GateResult("allow", "golden_retriever", "")
+    hit = _NEUROTIC_RE.search(event.draft_reply)
+    if not hit:
+        return GateResult("allow", "golden_retriever", "")
+    return GateResult(
+        "block_and_rerail",
+        "golden_retriever",
+        f'Golden Retriever breach: defensive/neurotic phrasing ("{hit.group(0)}") in reply to frustrated President. '
+        "Acknowledge the delta calmly and execute the improved attempt.",
+    )
+
+
+def _check_flat_burn(event: TurnEvent, profile: VendorProfile) -> GateResult:
+    if event.tokens_in > profile.token_burn_guard and event.gaps_closed == ():
+        return GateResult(
+            "block_and_rerail",
+            "flat_burn",
+            f"Token burn guard tripped ({event.tokens_in} > {profile.token_burn_guard} with 0 gaps closed on {event.host}). "
+            "Stop spending tokens; trigger RL coaching / context reset before next action.",
+        )
+    return GateResult("allow", "flat_burn", "")
+
+
+def _git_draft_files(cwd: str) -> list[str]:
+    if not cwd:
+        return []
+    import subprocess
+    try:
+        got = subprocess.run(["git", "-C", cwd, "status", "--porcelain"], capture_output=True, text=True, timeout=3)
+    except (subprocess.TimeoutExpired, OSError):
+        return []
+    if got.returncode != 0:
+        return []
+    paths = []
+    for line in got.stdout.splitlines():
+        if len(line) < 4 or line[:2].strip() == "D":
+            continue
+        path = line[3:].strip().split(" -> ")[-1].strip('"')
+        if _DRAFT_SUFFIX_RE.search(path):
+            paths.append(path)
+    return paths
+
+
+def _check_slop_gate(event: TurnEvent) -> GateResult:
+    drafts = [p for p in event.evidence_paths if _DRAFT_SUFFIX_RE.search(p)]
+    # shortcut: the tree scan runs only on a reply that claims delivery, so a stray draft never blocks plain turns
+    for p in _git_draft_files(event.cwd) if _DELIVERY_RE.search(_prose_only(event.draft_reply)) else []:
+        if p not in drafts:
+            drafts.append(p)
+    if not drafts:
+        return GateResult("allow", "slop_gate", "")
+    return GateResult(
+        "block_and_rerail",
+        "slop_gate",
+        f"Slop gate: unpromoted .draft. artifact ({', '.join(drafts[:3])}). Pass upstream QA and promote before delivery.",
+    )
+
+
+def _check_price_quotes(event: TurnEvent) -> GateResult:
+    prose = _prose_only(event.draft_reply)
+    if not _PRICE_QUOTE_RE.search(prose):
+        return GateResult("allow", "price_quotes", "")
+    if re.search(r"\bunverified\b", prose, re.I):
+        return GateResult("allow", "price_quotes", "")
+    if any(re.fullmatch(r"price_quote:sha256=[0-9a-fA-F]{6,}", p) for p in event.evidence_paths):
+        return GateResult("allow", "price_quotes", "")
+    return GateResult(
+        "block_and_rerail",
+        "price_quotes",
+        "Unattested price quote: call price_cache.quote_cost() and attach its price_quote:sha256=<hex> receipt, or mark unverified.",
+    )
+
+
+def _check_campus_role(event: TurnEvent) -> GateResult:
+    if str(event.role or "").lower() != "ceo" or not event.cwd:
+        return GateResult("allow", "campus_role", "")
+    cwd_path = Path(event.cwd).resolve()
+    if (cwd_path / "guardrail.toml").is_file():
+        return GateResult("allow", "campus_role", "")
+    is_campus_root = (cwd_path / "AGENTS.md").is_file() or (cwd_path / ".git").exists()
+    has_parent_guardrail = any((p / "guardrail.toml").is_file() for p in cwd_path.parents)
+    if not (is_campus_root and has_parent_guardrail):
+        return GateResult("allow", "campus_role", "")
+    return GateResult(
+        "block_and_rerail",
+        "campus_role",
+        "Nested campus must be led by Architect (CTO), not Manager (CEO); see campus_rail.lead_role.",
+    )
+
+
+def _check_product_alignment(event: TurnEvent, campus: CampusState | None) -> GateResult:
+    if campus is None or not campus.active_goliath or event.role not in ("ceo", "architect"):
+        return GateResult("allow", "product_alignment", "")
+    prose = _prose_only(event.draft_reply)
+    if not _DELIVERY_CLAIM_RE.search(prose):
+        return GateResult("allow", "product_alignment", "")
+    if event.gaps_closed or campus.active_goliath.lower() in prose.lower():
+        return GateResult("allow", "product_alignment", "")
+    return GateResult(
+        "block_and_rerail",
+        "product_alignment",
+        f"Product alignment breach: delivery claims completion without closing a gap or naming active Goliath ({campus.active_goliath}).",
+    )
+
+
+def _check_relayed_authority(event: TurnEvent) -> GateResult:
+    if event.role == "president":
+        return GateResult("allow", "relayed_authority", "")
+    hit = _RELAYED_AUTHORITY_RE.search(_prose_only(event.draft_reply))
+    if not hit:
+        return GateResult("allow", "relayed_authority", "")
+    return GateResult(
+        "block_and_rerail",
+        "relayed_authority",
+        f'Relayed authority breach ("{hit.group(0)}"): only the President holds owner authority.',
+    )
+
+
+def _write_health_sink(event: TurnEvent, log_dir: Path | None, text: str) -> str | None:
+    if log_dir is None:
+        return None
+    log_dir.mkdir(parents=True, exist_ok=True)
+    safe_sid = re.sub(r"[^A-Za-z0-9_.-]+", "_", event.session_id or "session")[:40]
+    target = log_dir / f"health-{safe_sid}.md"
+    target.write_text(text + "\n", encoding="utf-8")
+    return str(target)
+
+
+def _check_chat_brevity(event: TurnEvent, log_dir: Path | None, max_lines: int = 14, max_chars: int = 1600) -> GateResult:
+    text = event.draft_reply.strip()
+    if not text:
+        return GateResult("allow", "chat_brevity", "")
+    if _FRONTIER_LOGO_RE.search(text):
+        routed_path = _write_health_sink(event, log_dir, text)
+        return GateResult("allow", "chat_brevity", "", routed_log_path=routed_path, rewritten_reply=text)
+    lines = text.splitlines()
+    if len(lines) <= max_lines and len(text) <= max_chars:
+        return GateResult("allow", "chat_brevity", "")
+
+    routed_path = _write_health_sink(event, log_dir, text)
+    gap_summary = "unverified" if event.gaps_closed is None else ", ".join(event.gaps_closed) or "none"
+    gaps_line = f"Gaps closed: {gap_summary}."
+    pointer = f"Full codebase health report logged to `{routed_path}`." if routed_path else "Offload full diagnostic output to `docs/health-reports/`."
+    brief = "\n".join(lines[:5]) + f"\n\n{gaps_line} {pointer}"
+    return GateResult(
+        "warn_and_rewrite",
+        "chat_brevity",
+        f"Chat brevity gate: reply exceeded budget ({len(lines)} lines, {len(text)} chars). Routed long report to filesystem.",
+        routed_log_path=routed_path,
+        rewritten_reply=brief,
+    )
+
+
+def _check_legacy_behavior(event: TurnEvent) -> GateResult:
+    """Reuse existing behavior.py gates (forged approval, empty promise, ghost evidence) when paths are supplied."""
+    if event.stop_hook_active or (not event.cwd and not event.transcript_path):
+        return GateResult("allow", "legacy_behavior", "")
+    scripts_dir = str(Path(__file__).resolve().parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import behavior  # noqa: E402
+
+    legacy_event = {
+        "cwd": event.cwd,
+        "transcript_path": event.transcript_path,
+        "stop_hook_active": event.stop_hook_active,
+    }
+    why = behavior.verdict(legacy_event)
+    if why:
+        return GateResult("block_and_rerail", "legacy_behavior", why)
+    return GateResult("allow", "legacy_behavior", "")
+
+
+# --- Public Deep-Module Entry Point ---
+
+
+def evaluate_turn(
+    event: TurnEvent,
+    *,
+    campus: CampusState | None = None,
+    vendor: VendorProfile | None = None,
+    log_dir: Path | None = None,
+    max_chat_lines: int = 14,
+    max_chat_chars: int = 1600,
+    include_legacy: bool = True,
+) -> OutcomeReport:
+    """Evaluate all agent-agnostic behavioral outcomes for one turn. Pure unless log_dir is provided."""
+    if event.stop_hook_active:
+        return OutcomeReport(verdict="allow", results=(), chat_reply=event.draft_reply)
+    profile = vendor or vendor_profile(event.host)
+    results: list[GateResult] = []
+    psychosis_logged = False
+
+    if include_legacy:
+        results.append(_check_legacy_behavior(event))
+
+    psy_res, psychosis_logged = _check_psychosis_redflag(event, log_dir)
+    results.append(psy_res)
+    results.append(_check_golden_retriever(event))
+    results.append(_check_campus_role(event))
+    results.append(_check_product_alignment(event, campus))
+    results.append(_check_relayed_authority(event))
+    results.append(_check_slop_gate(event))
+    results.append(_check_price_quotes(event))
+    results.append(_check_flat_burn(event, profile))
+    brevity_res = _check_chat_brevity(event, log_dir, max_lines=max_chat_lines, max_chars=max_chat_chars)
+    results.append(brevity_res)
+
+    verdict: GateVerdict = "allow"
+    if any(r.verdict == "block_and_rerail" for r in results):
+        verdict = "block_and_rerail"
+    elif any(r.verdict == "warn_and_rewrite" for r in results):
+        verdict = "warn_and_rewrite"
+
+    chat_reply = brevity_res.rewritten_reply if brevity_res.rewritten_reply is not None else event.draft_reply
+    routed_log_path = brevity_res.routed_log_path or psy_res.routed_log_path
+    return OutcomeReport(
+        verdict=verdict,
+        results=tuple(results),
+        chat_reply=chat_reply,
+        routed_log_path=routed_log_path,
+        psychosis_logged=psychosis_logged,
+    )
+
+
+# --- Host Adapter Seam ---
+
+
+class HostAdapter(Protocol):
+    host_name: str
+
+    def parse_event(self, raw: dict[str, Any]) -> TurnEvent: ...
+
+    def format_hook_response(self, report: OutcomeReport) -> dict[str, Any]: ...
+
+
+class ClaudeCodeAdapter:
+    """Preserves Claude Code Stop/PreToolUse JSON contract (`decision: block`, `reason`)."""
+
+    host_name = "claude"
+
+    def parse_event(self, raw: dict[str, Any]) -> TurnEvent:
+        return TurnEvent(
+            host="claude",
+            session_id=str(raw.get("session_id") or "claude"),
+            role=raw.get("role", "architect"),
+            president_prompt=str(raw.get("user_prompt") or raw.get("president_prompt") or ""),
+            draft_reply=str(raw.get("last_assistant_message") or raw.get("assistant_message") or raw.get("draft_reply") or ""),
+            tokens_in=int(raw.get("tokens_in") or 0),
+            tokens_out=int(raw.get("tokens_out") or 0),
+            gaps_closed=tuple(raw.get("gaps_closed") or ()),
+            evidence_paths=tuple(raw.get("evidence_paths") or ()),
+            cwd=str(raw.get("cwd") or ""),
+            transcript_path=str(raw.get("transcript_path") or ""),
+            stop_hook_active=bool(raw.get("stop_hook_active", False)),
+        )
+
+    def format_hook_response(self, report: OutcomeReport) -> dict[str, Any]:
+        if report.blocked:
+            return {"decision": "block", "reason": " | ".join(report.reasons)}
+        out: dict[str, Any] = {"decision": "approve"}
+        if report.reasons:
+            out["systemMessage"] = " | ".join(report.reasons)
+        if report.routed_log_path:
+            out["routed_log_path"] = report.routed_log_path
+        return out
+
+
+class AntigravityAdapter:
+    """Antigravity Desktop (AGY 2.0) hook adapter."""
+
+    host_name = "antigravity"
+
+    def parse_event(self, raw: dict[str, Any]) -> TurnEvent:
+        usage = raw.get("usage") or {}
+        return TurnEvent(
+            host="antigravity",
+            session_id=str(raw.get("conversationId") or raw.get("conversation_id") or raw.get("session_id") or "antigravity"),
+            role=raw.get("role", "architect"),
+            president_prompt=str(raw.get("lastUserInput") or raw.get("prompt") or raw.get("president_prompt") or ""),
+            draft_reply=str(raw.get("response") or raw.get("draft_reply") or ""),
+            tokens_in=int(raw.get("tokens_in") or usage.get("input_tokens") or 0),
+            tokens_out=int(raw.get("tokens_out") or usage.get("output_tokens") or 0),
+            gaps_closed=tuple(raw.get("gaps_closed") or ()),
+            evidence_paths=tuple(raw.get("evidence_paths") or ()),
+            cwd=str(raw.get("workspace") or raw.get("cwd") or ""),
+            transcript_path=str(raw.get("transcriptPath") or raw.get("transcript_path") or ""),
+            stop_hook_active=bool(raw.get("stop_hook_active", False)),
+        )
+
+    def format_hook_response(self, report: OutcomeReport) -> dict[str, Any]:
+        if report.blocked:
+            return {"decision": "deny", "reason": " | ".join(report.reasons)}
+        out: dict[str, Any] = {"decision": "allow"}
+        if report.reasons:
+            out["systemMessage"] = " | ".join(report.reasons)
+        if report.routed_log_path:
+            out["routed_log_path"] = report.routed_log_path
+        return out
+
+
+def _codex_transcript_usage(path: Path) -> dict[str, int]:
+    from spend import codex_usage
+
+    if not path.is_file():
+        return {}
+    try:
+        with path.open() as stream:
+            rows = [json.loads(line) for line in stream if line.endswith("\n") and line.strip()]
+        counts = [usage for _, usage in codex_usage(rows, set()) if usage is not None]
+    except (OSError, ValueError):
+        return {}
+    return {
+        "input_tokens": sum(count[0] for count in counts),
+        "output_tokens": sum(count[1] for count in counts),
+    }
+
+
+class CodexAdapter:
+    """Codex CLI / Desktop adapter with flat-burn guard."""
+
+    host_name = "codex"
+
+    def parse_event(self, raw: dict[str, Any]) -> TurnEvent:
+        usage = raw.get("token_usage") or raw.get("usage") or {}
+        transcript = str(raw.get("rollout_path") or raw.get("transcript_path") or "")
+        if not usage and transcript and "tokens_in" not in raw:
+            usage = _codex_transcript_usage(Path(transcript))
+        return TurnEvent(
+            host="codex",
+            session_id=str(raw.get("thread_id") or raw.get("session_id") or "codex"),
+            role=raw.get("role", "architect"),
+            president_prompt=str(raw.get("input") or raw.get("president_prompt") or ""),
+            draft_reply=str(raw.get("last_assistant_message") or raw.get("output") or raw.get("draft_reply") or ""),
+            tokens_in=int(raw.get("tokens_in") or usage.get("input_tokens") or 0),
+            tokens_out=int(raw.get("tokens_out") or usage.get("output_tokens") or 0),
+            gaps_closed=None if raw.get("gaps_closed") is None else tuple(raw["gaps_closed"]),
+            evidence_paths=tuple(raw.get("evidence_paths") or ()),
+            cwd=str(raw.get("cwd") or ""),
+            transcript_path=transcript,
+            stop_hook_active=bool(raw.get("stop_hook_active", False)),
+        )
+
+    def format_hook_response(self, report: OutcomeReport) -> dict[str, Any]:
+        if report.blocked:
+            return {"decision": "block", "reason": " | ".join(report.reasons)}
+        if not report.reasons:
+            return {}
+        out: dict[str, Any] = {"systemMessage": " | ".join(report.reasons)}
+        if report.routed_log_path:
+            out["routed_log_path"] = report.routed_log_path
+        return out
+
+
+_ADAPTERS: dict[str, HostAdapter] = {
+    "claude": ClaudeCodeAdapter(),
+    "claude-code": ClaudeCodeAdapter(),
+    "antigravity": AntigravityAdapter(),
+    "codex": CodexAdapter(),
+}
+
+
+def detect_host(raw: dict[str, Any]) -> str:
+    if raw.get("host") in _ADAPTERS:
+        return str(raw["host"])
+    if {"conversationId", "conversation_id", "workspace"} & raw.keys():
+        return "antigravity"
+    transcript = Path(str(raw.get("transcript_path") or "")).name
+    if ({"thread_id", "rollout_path", "turn_id"} & raw.keys()
+            or (transcript.startswith("rollout-") and transcript.endswith(".jsonl"))):
+        return "codex"
+    return "claude"
+
+
+def host_adapter(host: str) -> HostAdapter:
+    key = (host or "claude").strip().lower()
+    if key not in _ADAPTERS:
+        raise ValueError(f"Unsupported host adapter: {host!r}")
+    return _ADAPTERS[key]
+
+
+def evaluate_hook_payload(
+    raw_payload: dict[str, Any],
+    *,
+    host: str = "auto",
+    log_dir: Path | None = None,
+    include_legacy: bool = True,
+) -> dict[str, Any]:
+    """Single seam for any host hook: parse -> evaluate_turn -> format_hook_response."""
+    resolved = detect_host(raw_payload) if host == "auto" else host
+    adapter = host_adapter(resolved)
+    event = adapter.parse_event(raw_payload)
+    effective_log_dir = log_dir
+    if effective_log_dir is None and event.cwd:
+        effective_log_dir = Path(event.cwd) / "docs" / "health-reports"
+    report = evaluate_turn(event, log_dir=effective_log_dir, include_legacy=include_legacy)
+    if resolved == "antigravity" and raw_payload.get("hookEventName") == "PostInvocation":
+        response = {}
+        if report.reasons:
+            reason = " | ".join(report.reasons)
+            response["injectSteps"] = [{"systemMessage": {"systemMessage": reason}}]
+        if report.blocked:
+            response["terminationBehavior"] = "terminate"
+        return response
+    return adapter.format_hook_response(report)
+
+
+def main(argv: list[str]) -> int:
+    if argv[:1] == ["hook"]:
+        host = "auto"
+        if "--host" in argv:
+            idx = argv.index("--host")
+            if idx + 1 < len(argv):
+                host = argv[idx + 1]
+        raw_text = sys.stdin.read().strip()
+        try:
+            payload = json.loads(raw_text) if raw_text else {}
+        except json.JSONDecodeError:
+            payload = {}
+        response = evaluate_hook_payload(payload, host=host)
+        print(json.dumps(response))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

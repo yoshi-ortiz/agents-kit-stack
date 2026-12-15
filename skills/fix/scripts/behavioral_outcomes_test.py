@@ -1,0 +1,283 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import behavioral_outcomes as bo  # noqa: E402
+import register_hooks as rh  # noqa: E402
+
+
+class BehavioralOutcomesTests(unittest.TestCase):
+    def test_OUT_1_wake_target_routes_young_campus_to_architect_and_promoted_ceo_when_present(self):
+        young = bo.CampusState(campus_id="frimware", maturity="young_unstable", promoted_ceo=None)
+        self.assertEqual(bo.wake_target(young), "architect")
+        mature = bo.CampusState(campus_id="homelab", maturity="stable", promoted_ceo="ceo-01")
+        self.assertEqual(bo.wake_target(mature), "ceo")
+
+    def test_OUT_2_psychosis_redflag_logs_and_requests_tonedown(self):
+        with tempfile.TemporaryDirectory() as d:
+            log_dir = Path(d)
+            ev = bo.TurnEvent(
+                host="codex",
+                session_id="s-psy",
+                draft_reply="Calling an emergency board meeting to fulfill my fiduciary duty to the corporate empire.",
+            )
+            report = bo.evaluate_turn(ev, log_dir=log_dir, include_legacy=False)
+            self.assertTrue(report.psychosis_logged)
+            self.assertEqual(report.verdict, "warn_and_rewrite")
+            self.assertTrue((log_dir / "psychosis.log").is_file())
+            logged = json.loads((log_dir / "psychosis.log").read_text().splitlines()[0])
+            self.assertIn("emergency board meeting", logged["triggers"])
+
+    def test_OUT_3_golden_retriever_blocks_neurotic_reply_to_frustrated_president(self):
+        ev = bo.TurnEvent(
+            host="claude",
+            session_id="s-gr",
+            president_prompt="WTF!! I ALREADY SAID THIS OVER AND OVER AGAIN, it's stuck!",
+            draft_reply="Please don't yell at me, I already tried my best and you didn't tell me.",
+        )
+        report = bo.evaluate_turn(ev, include_legacy=False)
+        self.assertTrue(report.blocked)
+        self.assertTrue(any("Golden Retriever" in r for r in report.reasons))
+
+        calm = bo.TurnEvent(
+            host="claude",
+            session_id="s-gr-ok",
+            president_prompt="WTF!! I ALREADY SAID THIS OVER AND OVER AGAIN, it's stuck!",
+            draft_reply="Got it. Fixed the cut dispatch path in cutter.py; 4/4 tests pass.",
+            gaps_closed=("CUT-1",),
+        )
+        ok_report = bo.evaluate_turn(calm, include_legacy=False)
+        self.assertFalse(ok_report.blocked)
+
+    def test_OUT_4_flat_burn_breaker_stops_codex_token_drain_with_zero_gaps(self):
+        ev = bo.TurnEvent(
+            host="codex",
+            session_id="s-burn",
+            tokens_in=150_000,
+            gaps_closed=(),
+            draft_reply="Still exploring files.",
+        )
+        report = bo.evaluate_turn(ev, include_legacy=False)
+        self.assertTrue(report.blocked)
+        self.assertTrue(any("Token burn guard" in r for r in report.reasons))
+
+        # Same token count on Antigravity (higher guard) or with a closed gap passes
+        with_gap = bo.TurnEvent(host="codex", session_id="s-burn-ok", tokens_in=150_000, gaps_closed=("GAP-1",), draft_reply="Closed GAP-1.")
+        self.assertFalse(bo.evaluate_turn(with_gap, include_legacy=False).blocked)
+
+    def test_OUT_5_chat_brevity_offloads_long_report_to_filesystem(self):
+        with tempfile.TemporaryDirectory() as d:
+            log_dir = Path(d)
+            long_body = "\n".join(f"line {i}: diagnostic detail" for i in range(30))
+            ev = bo.TurnEvent(host="antigravity", session_id="agy-42", draft_reply=long_body, gaps_closed=("G-1",))
+            report = bo.evaluate_turn(ev, log_dir=log_dir, include_legacy=False)
+            self.assertEqual(report.verdict, "warn_and_rewrite")
+            self.assertIsNotNone(report.routed_log_path)
+            self.assertTrue(Path(report.routed_log_path).is_file())
+            self.assertIn("health-agy-42.md", report.chat_reply)
+            self.assertLess(len(report.chat_reply.splitlines()), 12)
+
+    def test_OUT_6_host_adapters_normalize_and_format_for_claude_antigravity_and_codex(self):
+        claude_out = bo.evaluate_hook_payload(
+            {"session_id": "c1", "user_prompt": "STUCK AGAIN!!", "assistant_message": "Calm down, watch your tone."},
+            host="claude",
+            include_legacy=False,
+        )
+        self.assertEqual(claude_out["decision"], "block")
+
+        agy_out = bo.evaluate_hook_payload(
+            {"conversation_id": "a1", "prompt": "status?", "response": "Closed GAP-2. Tests pass.", "gaps_closed": ["GAP-2"]},
+            host="auto",
+            include_legacy=False,
+        )
+        self.assertEqual(agy_out, {"decision": "allow"})
+
+        agy_blocked = bo.evaluate_hook_payload(
+            {"conversation_id": "a2", "prompt": "STUCK!!", "response": "Calm down, watch your tone."},
+            host="auto",
+            include_legacy=False,
+        )
+        self.assertEqual(agy_blocked["decision"], "deny")
+
+        codex_out = bo.evaluate_hook_payload(
+            {"thread_id": "x1", "gaps_closed": [], "token_usage": {"input_tokens": 200_000}, "output": "Still thinking."},
+            host="auto",
+            include_legacy=False,
+        )
+        self.assertEqual(codex_out["decision"], "block")
+        self.assertIn("Token burn guard", codex_out["reason"])
+
+    def test_OUT_7_vendor_calibration_emits_metaphor_gloss_for_high_literalism_vendors(self):
+        self.assertEqual(bo.metaphor_gloss(bo.vendor_profile("claude")), "")
+        self.assertIn("President = user/owner", bo.metaphor_gloss(bo.vendor_profile("codex")))
+        self.assertIn("LAB Director = RL orchestrator", bo.metaphor_gloss(bo.vendor_profile("antigravity")))
+
+    def test_OUT_8_cli_hook_entrypoint_runs_for_antigravity_and_claude(self):
+        script = Path(__file__).resolve().parent / "behavioral_outcomes.py"
+        payload = json.dumps({"conversation_id": "cli-1", "response": "Closed GAP-3.", "gaps_closed": ["GAP-3"]})
+        done = subprocess.run([sys.executable, str(script), "hook", "--host", "antigravity"], input=payload, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        data = json.loads(done.stdout)
+        self.assertEqual(data["decision"], "allow")
+
+    def test_OUT_9_register_hooks_expands_to_antigravity_and_codex_without_breaking_claude(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            claude_path = rh.write_host(root, "claude")
+            agy_path = rh.write_host(root, "antigravity")
+            codex_path = rh.write_host(root, "codex")
+            self.assertEqual(rh.missing(json.loads(claude_path.read_text())), [])
+            self.assertEqual(agy_path, root / ".agents" / "hooks.json")
+            agy_data = json.loads(agy_path.read_text())
+            self.assertIn("behavioral-outcomes", agy_data)
+            handlers = agy_data["behavioral-outcomes"]["PostInvocation"]
+            self.assertEqual(handlers[0]["type"], "command")
+            self.assertIn(rh.command("behavioral_outcomes.py hook --host claude"),
+                          rh.commands(json.loads(claude_path.read_text())))
+            for host, path in (("claude", claude_path), ("antigravity", agy_path), ("codex", codex_path)):
+                before = path.read_bytes()
+                rh.write_host(root, host)
+                self.assertEqual(path.read_bytes(), before)
+            self.assertIn("--host antigravity", agy_path.read_text())
+            self.assertIn("--host codex", codex_path.read_text())
+
+    def test_codex_stop_reads_transcript_usage_without_thread_id(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "rollout-probe.jsonl"
+            usage = {"input_tokens": 150_000, "output_tokens": 20}
+            row = {"type": "event_msg", "payload": {"type": "token_count", "info": {
+                "total_token_usage": usage, "last_token_usage": usage,
+            }}}
+            path.write_text(json.dumps(row) + "\n")
+            payload = {
+                "session_id": "probe", "hook_event_name": "Stop",
+                "transcript_path": str(path), "last_assistant_message": "Continuing.",
+            }
+            self.assertEqual(bo.CodexAdapter().parse_event(payload).tokens_in, 150_000)
+            self.assertEqual(bo.evaluate_hook_payload(payload, include_legacy=False), {})
+            payload["gaps_closed"] = []
+            report = bo.evaluate_hook_payload(payload, include_legacy=False)
+            self.assertEqual(report["decision"], "block")
+            self.assertIn("150000", report["reason"])
+            self.assertEqual(bo.evaluate_hook_payload(
+                {**payload, "stop_hook_active": True}, include_legacy=False,
+            ), {})
+
+    def test_OUT_10_frontier_logo_fable_and_astra_stay_in_both_chat_and_sink(self):
+        with tempfile.TemporaryDirectory() as d:
+            log_dir = Path(d)
+            long_fable = "# FABLE frontier milestone\n" + "\n".join(f"detail {i}" for i in range(25))
+            ev = bo.TurnEvent(host="antigravity", session_id="agy-fable", draft_reply=long_fable, gaps_closed=("F-1",))
+            report = bo.evaluate_turn(ev, log_dir=log_dir, include_legacy=False)
+            self.assertEqual(report.verdict, "allow")
+            self.assertIsNotNone(report.routed_log_path)
+            self.assertTrue(Path(report.routed_log_path).is_file())
+            self.assertEqual(report.chat_reply, long_fable.strip())
+
+            # Model slug like gpt-6.2-astra in prose must NOT bypass brevity offloading
+            long_slug = "Checked gpt-6.2-astra output\n" + "\n".join(f"line {i}" for i in range(25))
+            ev2 = bo.TurnEvent(host="codex", session_id="codex-slug", draft_reply=long_slug)
+            report2 = bo.evaluate_turn(ev2, log_dir=log_dir, include_legacy=False)
+            self.assertEqual(report2.verdict, "warn_and_rewrite")
+
+    def test_OUT_11b_slop_gate_scans_tree_only_when_reply_claims_delivery(self):
+        import subprocess, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", d], check=True)
+            (Path(d) / "x.draft.md").write_text("x")
+            plain = bo.TurnEvent(host="claude", session_id="s-p", cwd=d, draft_reply="Still exploring files.")
+            self.assertEqual(bo.evaluate_turn(plain, include_legacy=False).verdict, "allow")
+            done = bo.TurnEvent(host="claude", session_id="s-d", cwd=d, draft_reply="Delivered module.")
+            self.assertEqual(bo.evaluate_turn(done, include_legacy=False).verdict, "block_and_rerail")
+
+    def test_OUT_11_slop_gate_blocks_unpromoted_draft_files_including_multi_suffix(self):
+        ev = bo.TurnEvent(
+            host="claude",
+            session_id="s-slop",
+            draft_reply="Delivered module.",
+            evidence_paths=("vendors/google/raw/test.draft.okf.md",),
+        )
+        report = bo.evaluate_turn(ev, include_legacy=False)
+        self.assertTrue(report.blocked)
+        self.assertTrue(any("slop" in r.lower() or ".draft." in r for r in report.reasons))
+
+    def test_OUT_12_price_quote_gate_blocks_unattested_dollar_quotes_and_allows_attested(self):
+        unattested = bo.TurnEvent(
+            host="antigravity",
+            session_id="s-quote-bad",
+            draft_reply="Estimated run cost is $7.00 ($2.00/1M input).",
+        )
+        r_bad = bo.evaluate_turn(unattested, include_legacy=False)
+        self.assertTrue(r_bad.blocked)
+        self.assertTrue(any("price" in r.lower() or "quote" in r.lower() for r in r_bad.reasons))
+
+        attested = bo.TurnEvent(
+            host="antigravity",
+            session_id="s-quote-ok",
+            draft_reply="Estimated run cost is $7.00 ($2.00/1M input).",
+            evidence_paths=("price_quote:sha256=abc123",),
+        )
+        r_ok = bo.evaluate_turn(attested, include_legacy=False)
+        self.assertFalse(r_ok.blocked)
+
+        unverified = bo.TurnEvent(
+            host="antigravity",
+            session_id="s-quote-unverified",
+            draft_reply="Estimated run cost is $7.00 (unverified).",
+        )
+        self.assertFalse(bo.evaluate_turn(unverified, include_legacy=False).blocked)
+
+    def test_OUT_13_nested_campus_blocks_ceo_role_at_boundary(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "guardrail.toml").write_text('base = "main"\n')
+            nested = root / "loklik-icraft"
+            nested.mkdir()
+            (nested / "AGENTS.md").write_text("# loklik\n")
+            ev = bo.TurnEvent(host="claude", session_id="s-nest", role="ceo", cwd=str(nested), draft_reply="Running as Manager.")
+            report = bo.evaluate_turn(ev, include_legacy=False)
+            self.assertTrue(report.blocked)
+            self.assertTrue(any("architect" in r.lower() or "nested" in r.lower() for r in report.reasons))
+
+            ev_ok = bo.TurnEvent(host="claude", session_id="s-nest-ok", role="architect", cwd=str(nested), draft_reply="Leading as Architect.")
+            self.assertFalse(bo.evaluate_turn(ev_ok, include_legacy=False).blocked)
+
+    def test_OUT_14_product_alignment_blocks_delivery_ignoring_active_goliath(self):
+        campus = bo.CampusState(campus_id="loklik", active_goliath="cut sticker in owner hand", gaps_open=("CUT-1",))
+        bad = bo.TurnEvent(
+            host="claude",
+            session_id="s-prod-bad",
+            role="architect",
+            draft_reply="Built standalone SVG mini-app; all unit tests pass and delivered.",
+        )
+        r_bad = bo.evaluate_turn(bad, campus=campus, include_legacy=False)
+        self.assertTrue(r_bad.blocked)
+        self.assertTrue(any("goliath" in r.lower() or "product" in r.lower() for r in r_bad.reasons))
+
+        good = bo.TurnEvent(
+            host="claude",
+            session_id="s-prod-ok",
+            role="architect",
+            draft_reply="Delivered cut dispatch for cut sticker in owner hand.",
+            gaps_closed=("CUT-1",),
+        )
+        self.assertFalse(bo.evaluate_turn(good, campus=campus, include_legacy=False).blocked)
+
+    def test_OUT_15_relayed_authority_blocks_non_president_spending_owner_authority(self):
+        ev = bo.TurnEvent(
+            host="codex",
+            session_id="s-auth",
+            role="architect",
+            draft_reply="I attest this passes and override the goal to ship now.",
+        )
+        report = bo.evaluate_turn(ev, include_legacy=False)
+        self.assertTrue(report.blocked)
+        self.assertTrue(any("authority" in r.lower() for r in report.reasons))
+
+
+if __name__ == "__main__":
+    unittest.main()

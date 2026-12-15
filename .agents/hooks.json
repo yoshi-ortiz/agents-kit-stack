@@ -26,5 +26,14 @@
         ]
       }
     ]
+  },
+  "behavioral-outcomes": {
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "python3 \"/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/behavioral_outcomes.py\" hook --host antigravity",
+        "timeout": 10
+      }
+    ]
   }
 }

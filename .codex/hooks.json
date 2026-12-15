@@ -1,1 +1,36 @@
-{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/quantum_hook.py --root /Users/bebote-pro/Development/cyber-skills", "timeout": 20}]}], "PreToolUse": [{"matcher": "^(Bash|apply_patch|Agent|spawn_agent|mcp__.*__(figma_execute|start_session|create_thread))$", "hooks": [{"type": "command", "command": "/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/quantum_hook.py --root /Users/bebote-pro/Development/cyber-skills", "timeout": 20}]}]}}
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/quantum_hook.py --root /Users/bebote-pro/Development/cyber-skills",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/behavioral_outcomes.py\" hook --host codex",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch|Agent|spawn_agent|mcp__.*__(figma_execute|start_session|create_thread))$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/quantum_hook.py --root /Users/bebote-pro/Development/cyber-skills",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
