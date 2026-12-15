@@ -389,3 +389,24 @@ def route_model(candidates: list[dict], *, tank_pct: float) -> dict:
         costs[c["model_id"]] = round(float(c["api_cost_usd"]) * w_sub * m_tank, 6)
     selected = min(costs, key=costs.get) if costs else None
     return {"status": "alert" if tank_pct >= 85.0 else "ok", "selected": selected, "costs": costs}
+
+
+def main(argv: list[str], now: datetime | None = None) -> int:
+    """`price_cache.py quote <model> <tokens_in> <tokens_out> [--cache DIR]`: print the total and the receipt the price gate accepts."""
+    if len(argv) < 4 or argv[0] != "quote":
+        print(__doc__)
+        return 2
+    cache = Path(argv[argv.index("--cache") + 1]) if "--cache" in argv else Path(".bigbang/price-cache")
+    cache.mkdir(parents=True, exist_ok=True)
+    quote = quote_cost(argv[1], int(argv[2]), int(argv[3]), cache_dir=cache, now=now)
+    if quote.total_usd is None:
+        print(f"unverified: {quote.status} for {argv[1]}")
+        return 1
+    print(f"total_usd={quote.total_usd} price_quote:sha256={quote.receipt['sha256'][:12]}")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+
+    sys.exit(main(sys.argv[1:]))

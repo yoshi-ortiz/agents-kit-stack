@@ -46,6 +46,26 @@ class PriceCacheTests(unittest.TestCase):
             self.assertEqual(quote.receipt["source_url"], "https://openrouter.ai/api/v1/models")
             self.assertEqual(quote.receipt["sha256"], hashlib.sha256(raw_bytes).hexdigest())
 
+    def test_PRICE_9_cli_quote_prints_the_total_and_a_receipt_the_gate_accepts(self):
+        import io
+        from contextlib import redirect_stdout
+        with tempfile.TemporaryDirectory() as d:
+            now = datetime(2026, 12, 14, 16, 0, 0, tzinfo=timezone.utc)
+            raw = json.dumps({"m": {"input_per_1m_usd": 2.0, "output_per_1m_usd": 10.0, "cache_read_per_1m_usd": None, "context_window": 1}}).encode()
+            (Path(d) / "prices.json").write_bytes(raw)
+            (Path(d) / "meta.json").write_text(json.dumps({"fetched_at": now.isoformat().replace("+00:00", "Z"), "sha256": hashlib.sha256(raw).hexdigest()}))
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = pc.main(["quote", "m", "1000000", "500000", "--cache", d], now=now)
+            self.assertEqual(code, 0)
+            self.assertIn("total_usd=7.0", out.getvalue())
+            self.assertIn("price_quote:sha256=" + hashlib.sha256(raw).hexdigest()[:12], out.getvalue())
+            out2 = io.StringIO()
+            with redirect_stdout(out2):
+                code2 = pc.main(["quote", "nope", "1", "1", "--cache", d], now=now)
+            self.assertEqual(code2, 1)
+            self.assertIn("unverified", out2.getvalue())
+
     def test_PRICE_2_expired_cache_revalidates_304_200_and_fails_closed_offline(self):
         with tempfile.TemporaryDirectory() as d:
             cache_dir = Path(d)

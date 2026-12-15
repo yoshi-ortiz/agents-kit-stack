@@ -11,10 +11,14 @@ Stdlib only, no model.
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
+import os
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -80,9 +84,7 @@ class VendorProfile:
     vendor: str
     model: str
     slang_literalism_risk: float  # 0..1: higher => append plain-English metaphor gloss
-    pushback_bias: float  # 0..1: higher => stronger Golden Retriever & anti-litigation guard
     token_burn_guard: int  # max input tokens allowed with zero gaps closed
-    tier_map: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -129,60 +131,18 @@ class OutcomeReport:
 
 # --- Vendor Registry (Plug-and-Play Calibration) ---
 
-_VENDOR_PROFILES: dict[str, VendorProfile] = {
-    "claude": VendorProfile(
-        vendor="anthropic",
-        model="claude",
-        slang_literalism_risk=0.25,
-        pushback_bias=0.35,
-        token_burn_guard=180_000,
-        tier_map={
-            "lab_director": "claude-opus-5-5",
-            "ceo": "claude-sonnet-5-5",
-            "architect": "claude-opus-5-5",
-            "genius": "claude-haiku-5-5",
-        },
-    ),
-    "codex": VendorProfile(
-        vendor="openai",
-        model="codex",
-        slang_literalism_risk=0.65,
-        pushback_bias=0.55,
-        token_burn_guard=120_000,  # tighter breaker against flat-burndown token drain
-        tier_map={
-            "lab_director": "gpt-6.3",
-            "ceo": "gpt-6.3",
-            "architect": "gpt-6.3",
-            "genius": "gpt-6-luna",
-        },
-    ),
-    "antigravity": VendorProfile(
-        vendor="google",
-        model="gemini",
-        slang_literalism_risk=0.40,
-        pushback_bias=0.30,
-        token_burn_guard=200_000,
-        tier_map={
-            "lab_director": "gemini-4-neon",
-            "ceo": "gemini-4-carbon",
-            "architect": "gemini-4-neon",
-            "genius": "gemini-4-hydrogen",
-        },
-    ),
-    "cursor": VendorProfile(
-        vendor="multi",
-        model="cursor",
-        slang_literalism_risk=0.45,
-        pushback_bias=0.40,
-        token_burn_guard=150_000,
-        tier_map={
-            "lab_director": "top",
-            "ceo": "mid",
-            "architect": "top",
-            "genius": "small",
-        },
-    ),
-}
+_GUARDS = Path(__file__).resolve().parents[3] / "vendors" / "guards.csv"
+_FALLBACK = VendorProfile(vendor="openai", model="codex", slang_literalism_risk=0.65, token_burn_guard=120_000)
+
+
+@lru_cache(maxsize=1)
+def _vendor_profiles() -> dict[str, VendorProfile]:
+    """Load the per-host guard rows from vendors/guards.csv; a missing file leaves only the codex-safe fallback."""
+    try:
+        rows = list(csv.DictReader(io.StringIO(_GUARDS.read_text(encoding="utf-8"))))
+        return {r["host"]: VendorProfile(r["vendor"], r["host"], float(r["slang_literalism_risk"]), int(r["token_burn_guard"])) for r in rows}
+    except (OSError, ValueError, KeyError):
+        return {}
 
 
 def vendor_profile(name: str) -> VendorProfile:
@@ -190,7 +150,8 @@ def vendor_profile(name: str) -> VendorProfile:
     key = (name or "").strip().lower()
     aliases = {"anthropic": "claude", "claude-code": "claude", "openai": "codex", "google": "antigravity", "gemini": "antigravity"}
     key = aliases.get(key, key)
-    return _VENDOR_PROFILES.get(key, _VENDOR_PROFILES["codex"])
+    profiles = _vendor_profiles()
+    return profiles.get(key) or profiles.get("codex") or _FALLBACK
 
 
 def wake_target(campus: CampusState) -> Role:
@@ -509,21 +470,56 @@ class HostAdapter(Protocol):
     def format_hook_response(self, report: OutcomeReport) -> dict[str, Any]: ...
 
 
+_NOT_A_PROMPT = ("<", "Stop hook", "[Request", "Caveat:")  # injected user rows: reminders, hook feedback, interrupts
+
+
+def _claude_transcript(path: str, cwd: str) -> dict[str, Any]:
+    """Read what the Claude Stop payload omits: the last real owner prompt, the last call's context size, and commits made this session."""
+    out: dict[str, Any] = {"prompt": "", "tokens_in": 0, "tokens_out": 0, "gaps": ()}
+    try:
+        rows = [json.loads(ln) for ln in Path(path).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    except (OSError, ValueError):
+        return out
+    first_ts = ""
+    for row in rows:
+        msg = row.get("message") if isinstance(row.get("message"), dict) else {}
+        if row.get("type") == "user":
+            content = msg.get("content")
+            text = content if isinstance(content, str) else " ".join(c.get("text", "") for c in content or [] if c.get("type") == "text")
+            if text.strip() and not text.lstrip().startswith(_NOT_A_PROMPT):
+                out["prompt"] = text
+                first_ts = first_ts or str(row.get("timestamp") or "")
+        elif row.get("type") == "assistant" and isinstance(msg.get("usage"), dict):
+            u = msg["usage"]
+            out["tokens_in"] = sum(int(u.get(k) or 0) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+            out["tokens_out"] = int(u.get("output_tokens") or 0)
+    if first_ts and cwd:
+        import subprocess
+        try:
+            got = subprocess.run(["git", "-C", cwd, "log", f"--since={first_ts}", "--format=%h"], capture_output=True, text=True, timeout=3)
+            out["gaps"] = tuple(got.stdout.split()) if got.returncode == 0 else ()
+        except (subprocess.TimeoutExpired, OSError):
+            pass
+    return out
+
+
 class ClaudeCodeAdapter:
     """Preserves Claude Code Stop/PreToolUse JSON contract (`decision: block`, `reason`)."""
 
     host_name = "claude"
 
     def parse_event(self, raw: dict[str, Any]) -> TurnEvent:
+        seen = _claude_transcript(str(raw.get("transcript_path") or ""), str(raw.get("cwd") or ""))
+        # shortcut: the hook payload has no role, so it comes from YOSHI_ROLE; upgrade when Claude Code sends one
         return TurnEvent(
             host="claude",
             session_id=str(raw.get("session_id") or "claude"),
-            role=raw.get("role", "architect"),
-            president_prompt=str(raw.get("user_prompt") or raw.get("president_prompt") or ""),
+            role=raw.get("role") or os.environ.get("YOSHI_ROLE") or "architect",
+            president_prompt=str(raw.get("user_prompt") or raw.get("president_prompt") or seen["prompt"]),
             draft_reply=str(raw.get("last_assistant_message") or raw.get("assistant_message") or raw.get("draft_reply") or ""),
-            tokens_in=int(raw.get("tokens_in") or 0),
-            tokens_out=int(raw.get("tokens_out") or 0),
-            gaps_closed=tuple(raw.get("gaps_closed") or ()),
+            tokens_in=int(raw.get("tokens_in") or seen["tokens_in"]),
+            tokens_out=int(raw.get("tokens_out") or seen["tokens_out"]),
+            gaps_closed=tuple(raw.get("gaps_closed") or seen["gaps"]),
             evidence_paths=tuple(raw.get("evidence_paths") or ()),
             cwd=str(raw.get("cwd") or ""),
             transcript_path=str(raw.get("transcript_path") or ""),

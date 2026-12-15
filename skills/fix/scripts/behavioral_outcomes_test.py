@@ -205,6 +205,30 @@ class BehavioralOutcomesTests(unittest.TestCase):
         self.assertTrue(report.blocked)
         self.assertTrue(any("slop" in r.lower() or ".draft." in r for r in report.reasons))
 
+    def test_OUT_14_claude_adapter_reads_prompt_tokens_and_gaps_from_the_transcript(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q", d], check=True)
+            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+            rows = [
+                {"type": "user", "timestamp": "2020-01-01T00:00:00Z", "message": {"role": "user", "content": "do it WTF!! again and again"}},
+                {"type": "assistant", "message": {"role": "assistant", "content": [], "usage": {"input_tokens": 10, "cache_read_input_tokens": 150000, "cache_creation_input_tokens": 5, "output_tokens": 7}}},
+                {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "ok"}]}},
+                {"type": "user", "message": {"role": "user", "content": "<system-reminder>hook feedback</system-reminder>"}},
+                {"type": "user", "message": {"role": "user", "content": "Stop hook feedback: Ghost evidence"}},
+            ]
+            path = Path(d) / "t.jsonl"
+            path.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+            event = bo.ClaudeCodeAdapter().parse_event({"session_id": "s", "cwd": d, "transcript_path": str(path), "last_assistant_message": "ok"})
+            self.assertEqual(event.president_prompt, "do it WTF!! again and again")
+            self.assertEqual(event.tokens_in, 150015)
+            self.assertEqual(event.tokens_out, 7)
+            self.assertEqual(len(event.gaps_closed), 1)
+            self.assertEqual(event.role, "architect")
+            explicit = bo.ClaudeCodeAdapter().parse_event({"session_id": "s", "transcript_path": str(path), "tokens_in": 5, "role": "ceo"})
+            self.assertEqual((explicit.tokens_in, explicit.role), (5, "ceo"))
+            missing = bo.ClaudeCodeAdapter().parse_event({"session_id": "s", "transcript_path": str(Path(d) / "nope.jsonl")})
+            self.assertEqual((missing.tokens_in, missing.president_prompt), (0, ""))
+
     def test_OUT_13_spec_stable_gate_blocks_delivery_claims_while_determdinistic_fails(self):
         with tempfile.TemporaryDirectory() as d:
             script = Path(d) / "determdinistic.py"
