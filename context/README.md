@@ -27,6 +27,7 @@ Specs, one file per topic. Read a file when its line applies.
   roadmap, hygiene and prompt gates: `python3 determdinistic.py`
 - [root context economy](root-context-economy.md): primary-source patterns for keeping always-loaded startup context minimal across hosts
 - [prompt writing and structured CSV](prompt-writing-structured-csv.md): primary-source patterns for prompt boundaries, prefix anchoring, and CSV vs JSON/YAML/XML/TOON trade-offs
+- [reconciled spec](spec-reconciled.md): every rule in one place, each source conflict resolved, with the edit it owes
 - [residency characters](residency-characters.md): the splendor campus staff cast, the decision window and the president under stress; proposed
 - [Yoshi Stack premises](yoshi-stack-premises.md): every premise with its source and status (grounded, proposed or enforced), and which gates fire only in tests
 - [free pricing and benchmark cache](free-pricing-and-benchmark-cache.md): zero-cost pricing/benchmark feeds, two-layer OKF cache, and subscription/tank-aware relative cost routing
