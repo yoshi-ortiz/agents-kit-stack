@@ -113,4 +113,4 @@ Price receipt,gate matched text only,receipt must match the cache,done in behavi
 - The contradiction check and the per-ticket command check inside the spec-stable gate.
 - The decision-window and Andon detectors, and the Nippon gates other than spec stability.
 - The cold proof: a fresh checkout and a fresh session that receives only a ticket id.
-- The role. The Stop payload has none, so `YOSHI_ROLE` supplies it, with `architect` as the default.
+- A role sent by the host. The Stop payload has none, so `YOSHI_ROLE` supplies it; unset, it is the campus director (`lab_director`, the transition manager).

@@ -44,6 +44,6 @@ Quiet and short,keep the brief to the gaps and the progress,pad with context,_ch
 
 ## Not done
 
-- The Claude adapter now reads the president prompt and token counts from the transcript, so the stress and Golden Retriever rows fire live. The role comes from `YOSHI_ROLE`.
+- The Claude adapter now reads the president prompt and token counts from the transcript, so the stress and Golden Retriever rows fire live. The role comes from `YOSHI_ROLE`; unset, it is the campus director.
 - The decision window and Andon have no detector. A staff agent that argues after "decided" is read only by watch.py's pushback phrases.
 - Changing [personalities](../skills/suite/personalities.md) is a method change and needs a cooking record.

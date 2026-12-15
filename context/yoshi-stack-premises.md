@@ -133,7 +133,7 @@ models at session start (`REF_33`); `drift_gate.py` at PreToolUse past the derai
 Enforced live since the Claude adapter reads the transcript: `_check_golden_retriever` (last owner prompt),
 `_check_flat_burn` (last call's context size; commits since the session start count as gaps closed) and the stress rows
 of the residency cast. `_check_campus_role` needs a role, which the payload lacks: it reads `YOSHI_ROLE` and defaults to
-`architect`, so it fires only when that variable says `ceo`.
+`lab_director`, so it fires only when that variable says `ceo`.
 
 Reported, not refused: `promote.py`, `peerqa.py` and the `watch.py` pushback and patronizing phrases.
 
