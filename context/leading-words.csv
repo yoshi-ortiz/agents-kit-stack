@@ -54,8 +54,10 @@ docs/README.md,head:4,docs,pretrained
 vendors/openai.md,head:4,Codex,pretrained
 vendors/anthropic.md,head:4,Claude,pretrained
 vendors/cursor.md,head:4,Cursor,pretrained
+vendors/google.md,head:4,Gemini,pretrained
 vendors/xai.md,head:4,xAI,pretrained
 skills/suite/worktrees.md,head:4,worktree,pretrained
+skills/suite/tone.md,head:4,waste,term
 context/worktrees.md,head:4,worktree,pretrained
 context/observable-audits.md,head:4,audit,pretrained
 context/observable-audits.md,head:4,observable audit,term
@@ -84,3 +86,6 @@ skills/suite/facepalms.md,head:4,facepalms,pretrained
 skills/babysit/SKILL.md,description,coach,pretrained
 skills/babysit/MODEL.md,head:4,campus,pretrained
 context/behavior-gates.md,head:4,behavior,pretrained
+context/root-context-economy.md,head:4,waste,term
+context/prompt-writing-structured-csv.md,head:4,reciPYs,term
+context/free-pricing-and-benchmark-cache.md,head:4,waste,term

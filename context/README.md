@@ -9,6 +9,7 @@ Specs, one file per topic. Read a file when its line applies.
 - [requirements](requirements.md): the owner's words, verbatim and dated; the trace behind every decision
 - [grounded instinct](instinct.md): the agent's current reading of those words, with its sources; it leads decisions
 - [skills map](../skills/kit/specs/skills.md): the skill tiers and where each runbook lives
+- [quality knowledge](../knowledge/quality/index.md): primary sources and proposed gates for protecting slack, honesty, and autonomy in quality methods
 - [vendors](../vendors/README.md): the vendor index of model and harness docs, by model version
 - [docs](../docs/README.md): authoritative industry docs on skills, cloned; third-party text only
 - [design](../design/README.md): the MERCH STORE concept and its image corpus; proposed
@@ -24,3 +25,6 @@ Specs, one file per topic. Read a file when its line applies.
 - [leading words](leading-words.csv): the words each context file front-loads, tested by
   `python3 skills/suite/determdinistic/context.py`; the root [determdinistic.py](../determdinistic.py) runs it with the
   roadmap, hygiene and prompt gates: `python3 determdinistic.py`
+- [root context economy](root-context-economy.md): primary-source patterns for keeping always-loaded startup context minimal across hosts
+- [prompt writing and structured CSV](prompt-writing-structured-csv.md): primary-source patterns for prompt boundaries, prefix anchoring, and CSV vs JSON/YAML/XML/TOON trade-offs
+- [free pricing and benchmark cache](free-pricing-and-benchmark-cache.md): zero-cost pricing/benchmark feeds, two-layer OKF cache, and subscription/tank-aware relative cost routing
