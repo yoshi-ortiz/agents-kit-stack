@@ -56,7 +56,7 @@ Implementation turns are blocked while the spec is not stable. The spec is stabl
 2. No two sources give different values for one fact.
 3. Each ticket has a command that measures it.
 
-Spec turns always run. Implementation may burn down as an iterative graph. It must not produce output with no grounding in a goal, and no thread or transcript may contradict a goal. Proposed; `_check_flat_burn` still blocks on tokens alone.
+Spec turns always run. `_check_spec_stable` blocks a delivery claim while `determdinistic.py` fails. `_check_flat_burn` stays as the token breaker. Implementation may burn down as an iterative graph. It must not produce output with no grounding in a goal, and no thread or transcript may contradict a goal. Enforced for delivery claims in `behavioral_outcomes.py`; the contradiction and per-ticket-command checks are still proposed.
 
 ## Tank, chat and sink
 
@@ -73,7 +73,7 @@ Spec turns always run. Implementation may burn down as an iterative graph. It mu
 ## Prices and currency
 
 - A price keeps its original currency, or the user's, converted by the vendor doc or a conversion layer.
-- A dollar figure needs a `price_quote:sha256=` receipt that matches the cache, or the word `unverified`. Today the gate checks the text only.
+- A dollar figure needs a `price_quote:sha256=` receipt that matches the cache, or the word `unverified`. Enforced: the hex must prefix the `sha256` in `.bigbang/price-cache/meta.json`.
 - Exchange rates: at most three fetches a day (8:30, 13:00, 15:00, Mexico City time), at least one, always cached. Offline reads `unverified`. Proposed; `price_cache.py` uses a 24-hour TTL.
 - A subscription is routed only from a measured tank reading.
 
@@ -100,9 +100,9 @@ CEO model,vendors/anthropic.md said top; AGENTS.md and vendors.toml say mid,Sonn
 Specialist model,AGENTS.md says mid at low; VendorProfile maps every genius to Haiku or Luna,mid at low; small only for CLI chores,delete tier_map; VendorProfile has no reader for it
 Who asks the owner on a campus with no CEO,AGENTS.md says only the CEO; a nested campus has only an Architect,the Architect asks through the LAB director,AGENTS.md and babysitter.md
 Four characters,residency-characters.md said Snob and Subservient merge,four stay; both gain the proactive duty,done in residency-characters.md
-Flat burn,_check_flat_burn blocks on tokens alone; owner blocks on spec stability,spec stability,behavioral_outcomes.py
-Model versions,vendors/README.md prose and vendors.toml (GPT-6.2 names) disagree with vendors/openai.md (gpt-6.3),vendors/*.md rows own versions; prose names are deleted,vendors/README.md and vendors.toml
-Price receipt,gate matches text only,receipt must match the cache,behavioral_outcomes.py
+Flat burn,_check_flat_burn blocks on tokens alone; owner blocks on spec stability,both: the token breaker stays and _check_spec_stable blocks delivery claims,done in behavioral_outcomes.py
+Model versions,vendors/README.md prose and vendors.toml (GPT-6.2 names) disagree with vendors/openai.md (gpt-6.3),vendors/*.md rows own versions; prose names are deleted,README prose done; vendors.toml tier names unverified for gpt-6.3 and owed
+Price receipt,gate matched text only,receipt must match the cache,done in behavioral_outcomes.py
 ```
 
 ## Not built
