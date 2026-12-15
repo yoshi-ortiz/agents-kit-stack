@@ -1,8 +1,8 @@
 # Yoshi Stack premises
 
 Every premise of the Yoshi Stack, with its source file and a status. Two pillars rank every change: **waste** held at
-zero, then **Goliath** burndown. Most premises are grounded in prose. Fewer are enforced, and several enforced checks
-fire only in tests, because the live Claude Stop hook payload carries no president prompt, no token counts and no role.
+zero, then **Goliath** burndown. Most premises are grounded in prose. Fewer are enforced. The live Claude Stop payload
+carries no president prompt or token counts, so the Claude adapter reads them from the transcript. It carries no role either, so `YOSHI_ROLE` supplies it.
 
 ## Status words
 
@@ -61,7 +61,7 @@ Every role wears all four. Each has one rule and one detector ([personalities](.
 
 | Character | Rule | Detector | Status |
 | --- | --- | --- | --- |
-| Golden Retriever | act on a decided step, result first; never "want me to" | `askgate.py`; `_check_golden_retriever` in `behavioral_outcomes.py` | enforced in tests only: the check reads `president_prompt`, which the live payload lacks |
+| Golden Retriever | act on a decided step, result first; never "want me to" | `askgate.py`; `_check_golden_retriever` in `behavioral_outcomes.py` | enforced: the adapter reads the last real owner prompt from the transcript |
 | Snob | open the receipt and show it before calling a result done | `receiptgate.py` | enforced |
 | Poka-Yoke | put a check at the tool that guards each never | `railgate.py`; `drift_gate.py` at PreToolUse | enforced |
 | Subservient | accommodate the owner's words; never praise, soften broken state or argue a decided step | `watch.py` patronizing and pushback phrases | grounded: the watch reports, it does not refuse |
@@ -130,10 +130,10 @@ models at session start (`REF_33`); `drift_gate.py` at PreToolUse past the derai
 95 percent; `railgate.py brief`; `cooking.py` on method commits; `versiongate.py` commit suffixes; `determdinistic.py`
 ([behavior gates](behavior-gates.md), `SPEC.md`, `skills/suite/babysitter.md`).
 
-Enforced in tests only: the live Claude Stop payload lacks `president_prompt`, `tokens_in` and `role`. So
-`_check_golden_retriever`, `_check_flat_burn` (its default of 0 tokens never trips) and `_check_campus_role` in
-`behavioral_outcomes.py` cannot fire live, nor can the stress rows of the residency cast
-([residency characters](residency-characters.md), Not done). Adapters must read those fields from the transcript first.
+Enforced live since the Claude adapter reads the transcript: `_check_golden_retriever` (last owner prompt),
+`_check_flat_burn` (last call's context size; commits since the session start count as gaps closed) and the stress rows
+of the residency cast. `_check_campus_role` needs a role, which the payload lacks: it reads `YOSHI_ROLE` and defaults to
+`architect`, so it fires only when that variable says `ceo`.
 
 Reported, not refused: `promote.py`, `peerqa.py` and the `watch.py` pushback and patronizing phrases.
 

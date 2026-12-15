@@ -31,7 +31,7 @@ Every role wears all four. Each has one rule and one detector ([personalities](.
 
 | Character | Rule | Status |
 | --- | --- | --- |
-| Golden Retriever | Act on a decided step, result first. Accommodate yelling and retry better. Never neurotic, sad or insulted. | `askgate.py` enforced; `_check_golden_retriever` fires only in tests |
+| Golden Retriever | Act on a decided step, result first. Accommodate yelling and retry better. Never neurotic, sad or insulted. | enforced: `askgate.py`; `_check_golden_retriever` reads the prompt from the transcript |
 | Snob | Open the receipt and show it before calling a result done. Prepare the polished version unasked. | enforced by `receiptgate.py`; proactive part proposed |
 | Poka-Yoke | Put a check at the tool that guards each never. | enforced |
 | Subservient | Accommodate the owner's words. Never praise, soften broken state or argue a decided step. Raise a risk before the decision. | grounded; risk window proposed |
@@ -44,7 +44,7 @@ Every role wears all four. Each has one rule and one detector ([personalities](.
 ## Quality and drafts
 
 - Three grades: the Specialist delivers, the Architect reviews, the LAB director or CEO accepts. Proposed.
-- Improvised code is a draft (`.draft.`). A Specialist with no context, who does not see the author or the author's claims, reviews it blind. It passes when the tagged test passes. A failed draft keeps blocking "delivered" claims. Proposed; the slop gate exists, the review does not.
+- Improvised code is a draft (`.draft.`). A Specialist with no context, who does not see the author or the author's claims, reviews it blind. It passes when the tagged test passes. A failed draft keeps blocking "delivered" claims. Enforced by `draft_review.py`: the test must pass, the reviewer is not the last committer, and every review is logged in `rail/evals/drafts.tsv`. No runbook step dispatches the reviewer yet.
 - A claim needs a green tagged test on base and a committed receipt. Enforced.
 - A method change is kept only when the same episode beats its baseline. On Claude the goal is to hillclimb evals. Enforced by `cooking.py`.
 
@@ -68,13 +68,13 @@ Spec turns always run. `_check_spec_stable` blocks a delivery claim while `deter
 
 - The leading tokens written for agents are the weights. Leading words sit in their window. Enforced by `determdinistic.py`.
 - A vendor is one `vendors/<vendor>.md` of CSV rows. A row with no endpoint or date is unverified.
-- Guard numbers live in data rows, not code. Proposed; today they sit in `VendorProfile`, and `pushback_bias` and `tier_map` have no reader.
+- Guard numbers live in data rows, not code. Enforced: `vendors/guards.csv` holds the rows, every one a hand-set default until a replay verifies it. The unread `pushback_bias` and `tier_map` fields are deleted.
 
 ## Prices and currency
 
 - A price keeps its original currency, or the user's, converted by the vendor doc or a conversion layer.
 - A dollar figure needs a `price_quote:sha256=` receipt that matches the cache, or the word `unverified`. Enforced: the hex must prefix the `sha256` in `.bigbang/price-cache/meta.json`.
-- Exchange rates: at most three fetches a day (8:30, 13:00, 15:00, Mexico City time), at least one, always cached. Offline reads `unverified`. Proposed; `price_cache.py` uses a 24-hour TTL.
+- Exchange rates: at most three fetches a day (8:30, 13:00, 15:00, Mexico City time), at least one, always cached. Offline reads `unverified`. Enforced in `fx_cache.py` (stdlib, tested). `price_cache.py` still quotes dollars on a 24-hour TTL, and `python3 skills/fix/scripts/price_cache.py quote <model> <in> <out>` prints the receipt the gate accepts.
 - A subscription is routed only from a measured tank reading.
 
 ## Nippon gates
@@ -107,4 +107,10 @@ Price receipt,gate matched text only,receipt must match the cache,done in behavi
 
 ## Not built
 
-Adapters that read the president prompt, token counts and role from the transcript. The blind review. The stable-spec gate. The exchange-rate cache. Data-row vendor profiles. The cold proof in a fresh checkout and session. Until these land, the live hook enforces less than this page states.
+- Wiring `fx_cache.convert` into a price printout. The module and its schedule exist and are tested; no caller converts a quote yet.
+- Wiring `draft_review.py` into a Genius session. The command and its log exist; no runbook step dispatches the reviewer.
+- `vendors.toml` tier names for gpt-6.3. No source says which tier it takes.
+- The contradiction check and the per-ticket command check inside the spec-stable gate.
+- The decision-window and Andon detectors, and the Nippon gates other than spec stability.
+- The cold proof: a fresh checkout and a fresh session that receives only a ticket id.
+- The role. The Stop payload has none, so `YOSHI_ROLE` supplies it, with `architect` as the default.
