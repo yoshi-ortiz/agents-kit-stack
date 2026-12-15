@@ -17,12 +17,14 @@ A quality program becomes extractive when output gains get rewarded and adverse 
 
 ## Thesis for the agent harness
 
+The value this harness takes from Nippon craft is zero tolerance: no empty promise, no performative discipline, no waste, and quality held ultra clean. Each method keeps that value only if a gate stops it from turning into theater.
+
 A harness that drives agents with kaizen, waste and burndown is open-loop extraction unless each method has its gate. The agents' versions of the dark patterns are: unpaid optimization (every saved token raises the next target), zero slack (any turn that closes no gap is punished), performative 5S (gates that audit looks), coerced agreement (staff never raise a risk), and metric-chasing (tokens per receipt alone). Proposed mapping, each unbuilt until a test says otherwise:
 
 | Gate | Harness rule | Status |
 | --- | --- | --- |
 | Reciprocity | A saved-token gain buys slack first; the burn guard is not tightened after a good run | proposed |
-| Mandatory Slack | The flat-burn guard allows an exploring turn once per window; the 85 percent tank alert stays the reserve | proposed |
+| Mandatory Slack | The 85 percent tank alert stays the reserve; implementation on an unstable spec is blocked, spec work is not | proposed |
 | Local-Utility | A gate must name the defect it prevents, or it is deleted | proposed |
 | Paid-Dissent | The decision window: risks before "decided", full accommodation after ([residency characters](../../context/residency-characters.md)) | proposed |
 | Counter-Metric and Single-Owner | Tokens per receipt is paired with rework and pushback rate; one owner per ticket | proposed |
