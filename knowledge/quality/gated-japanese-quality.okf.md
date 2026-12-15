@@ -15,6 +15,19 @@ sources:
 
 A quality program becomes extractive when output gains get rewarded and adverse feedback about slack, truthfulness, or autonomy cannot pause the next decision. A hard structural gate gives that feedback consequences. Meadows explains how feedback, rules, and system goals shape outcomes.[^meadows] See the [Lean field study](antipatterns/zero-slack.okf.md) and the [Daihatsu investigation](antipatterns/metric-chasing.okf.md) for documented failure mechanisms. Each gate below is proposed policy with evidence required before adoption.
 
+## Thesis for the agent harness
+
+A harness that drives agents with kaizen, waste and burndown is open-loop extraction unless each method has its gate. The agents' versions of the dark patterns are: unpaid optimization (every saved token raises the next target), zero slack (any turn that closes no gap is punished), performative 5S (gates that audit looks), coerced agreement (staff never raise a risk), and metric-chasing (tokens per receipt alone). Proposed mapping, each unbuilt until a test says otherwise:
+
+| Gate | Harness rule | Status |
+| --- | --- | --- |
+| Reciprocity | A saved-token gain buys slack first; the burn guard is not tightened after a good run | proposed |
+| Mandatory Slack | The flat-burn guard allows an exploring turn once per window; the 85 percent tank alert stays the reserve | proposed |
+| Local-Utility | A gate must name the defect it prevents, or it is deleted | proposed |
+| Paid-Dissent | The decision window: risks before "decided", full accommodation after ([residency characters](../../context/residency-characters.md)) | proposed |
+| Counter-Metric and Single-Owner | Tokens per receipt is paired with rework and pushback rate; one owner per ticket | proposed |
+| Andon | Any role may stop on data loss, a security hole or a broken gate, with a fact and a fix | proposed |
+
 ## Gated architecture index
 
 | Method | Antipattern | Proposed structural gate |
