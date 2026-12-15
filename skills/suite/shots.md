@@ -363,6 +363,10 @@ CEO and repairs shared methods.
   use an existing external completion listener, when available. Match the child
   thread and turn IDs, deduplicate deliveries and wake the coordinator only when
   it can act. A notification or a local Stop hook alone does not resume a peer chat.
+- Keep wait state with its source. A worker response uses the host's thread and
+  turn cursor. An owner-only action waits for an owner message, with no polling
+  or scheduled model wake. Finish independent work first. On resumption, run
+  the live readiness check before acting on the reply.
 - At briefing time, read the active model row in the [vendor index](../../vendors/README.md).
   Give the frontier, the deciding receipt and the allowed fallback in the task prompt.
   Append corrections and new evidence to that prompt's chat as the shot progresses.
@@ -371,6 +375,10 @@ CEO and repairs shared methods.
   matches against the original turns before drawing conclusions. A replay can
   report a symptom. A rule
   can be called enforced only after a refusal is observed on its actual tool.
+- For a coaching change, record the expected result before replaying the same
+  saved episode. Compare accepted outcomes, unsupported claims and redundant
+  wakes. Keep the change only if the outcome holds and the measured behavior
+  improves. A short brief states the receipt, the blocker and the next action.
 
 ## On Antigravity (agy)
 

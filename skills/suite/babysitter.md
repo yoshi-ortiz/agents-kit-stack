@@ -19,7 +19,7 @@ Architect (CTO),"one epic: design across layers, red tests, goldfish briefs, int
 "Specialist (goldfish, SME/SWE)","one ticket in its field; returns result, evidence and limit",CTO,one at a time mid at low effort; every other one running beside it small (Claude: Haiku at high effort)
 ```
 
-Each role's voice: [personalities](personalities.md).
+Each role's voice: [personalities](personalities.md); chat tone and durable report sink: [tone](tone.md).
 
 ## Lap gate
 
