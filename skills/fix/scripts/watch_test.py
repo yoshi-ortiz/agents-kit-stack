@@ -446,6 +446,15 @@ class GeniusIsTheLastLevel(unittest.TestCase):
         self.assertEqual(self.run_gate(cto, start, title="cross planner", prompt="x"), 2)   # unnamed, it cannot be held as the last level
         self.assertEqual(self.run_gate(cto, start, title="CEO", prompt="shot ROADMAP.md"), 0)   # the campus jump
 
+    def test_REF_33_the_lab_and_the_ceo_nest_their_goldfish_too_and_only_read_only_agents_pass(self):
+        lab_root = str(Path(__file__).resolve().parents[3])
+        gate = lambda title, cwd, **call: railgate.nesting({"tool_name": "Agent", "tool_input": call, "cwd": cwd}, title=title, err=io.StringIO())
+        self.assertEqual(gate("CEO", "/elsewhere", subagent_type="general-purpose"), 2)
+        self.assertEqual(gate("LAB (fresh): babysit", "/elsewhere", subagent_type="general-purpose"), 2)
+        self.assertEqual(gate("", lab_root, subagent_type="general-purpose", model="opus"), 2)   # a session working in the LAB checkout
+        self.assertEqual(gate("", lab_root, subagent_type="Explore"), 0)   # a read-only search writes nothing
+        self.assertEqual(gate("", "/elsewhere", subagent_type="general-purpose"), 0)   # an unknown caller elsewhere is never frozen
+
     def test_REF_33_a_specialist_starts_nothing(self):
         for title in ("Genius: cross planner", "PC-4 goldfish: header"):
             self.assertEqual(jump.role({"title": title}), "swe")

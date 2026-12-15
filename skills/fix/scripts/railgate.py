@@ -96,8 +96,8 @@ def nesting(payload, title=None, err=sys.stderr):
     problem = None
     if who == "swe" and (starts or name == "Agent"):
         problem = "a Genius (goldfish) is the last nesting level: it starts no session and no subagent. Do the work, or report to your Architect"
-    elif who == "cto" and name == "Agent" and call.get("subagent_type") not in READ_ONLY_AGENTS:
-        problem = "a specialist is a nested session the owner can see, not a subagent: start_session with a title that opens `Genius:`"
+    elif name == "Agent" and (who in ("cto", "ceo", "lab") or from_lab(payload.get("cwd"))) and call.get("subagent_type") not in READ_ONLY_AGENTS:
+        problem = "a specialist is a nested session the owner can see in the sidebar, not a hidden subagent: start_session with a title that opens `Genius:`, a named model and effort"
     elif (who == "cto" and starts and not starts_manager(call)
           and not (call.get("proposal_id") or jump.role({"title": call.get("title", "")}) == "swe")):
         problem = "name the specialist's session `Genius: <ticket>` so it is held as the last level"
