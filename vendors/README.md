@@ -23,4 +23,9 @@ The [campus behavior entry](../skills/babysit/MODEL.md) is shared across agents.
 [host shot routes](../skills/suite/shots.md) for the effective model, context loading, launch, wait, transcript and
 hook support. Record proof for each host separately. A successful launch or imported file does not prove a gate ran.
 
-Indexed vendors: [anthropic](anthropic.md), [cursor](cursor.md), [openai](openai.md), [xai](xai.md).
+Indexed vendors: [anthropic](anthropic.md), [cursor](cursor.md), [google](google.md), [openai](openai.md), [xai](xai.md).
+
+OKF v0.2 vendor behavior indexes (progressive disclosure): [google/behaviors](google/behaviors.md), [openai/behaviors](openai/behaviors.md).
+
+File suffixes under `vendors/<vendor>/raw/`: `.okf.md` for OKF v0.2 concept documents (picked up by `*.md` globs and `context.py`), `.md.txt` for raw inert fetched snapshots, and `.md.html` for generated HTML views (never `.okf.txt` / `.ofk.txt`).
+Always read `vendors/*.md` for current model IDs (Gemini 4, GPT-6.3, Claude 5.5, Composer 2.5, Grok 4.8) before running external web searches—never seed queries with older model numbers.

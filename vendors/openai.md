@@ -8,6 +8,7 @@ live in the [vendor spec](../skills/kit/specs/vendors/openai.md). See also the
 
 ```csv
 model,version,doc,endpoint,coaching,verified
+gpt-6.3,6.3,owner-declared current release,https://learn.chatgpt.com/docs/models?surface=cli,"Preserve the input prefix. State the frontier and acceptance receipt up front and continue through verification.",2026-12-14
 gpt-6.2-sol,6.2,release announcement,https://openai.com/index/introducing-gpt-6-2-astra-sol/,"For a multistep CTO brief give the frontier and its acceptance receipt up front. Continue through verification. Report any missing result or unavailable tool and the fallback tried.",2026-12-05
 gpt-6.2-astra,6.2,task completion guidance,https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra#task-completion,"For demanding CTO work state the finish condition and authorize reversible assumptions. Continue through verification and state any failed prerequisite with evidence.",2026-12-05
 gpt-6.1-sol,6.1,Codex model selection,https://learn.chatgpt.com/docs/models?surface=cli,"Useful for repeated long-running work. Pin the ID and effort for comparisons across clients.",2026-12-01
