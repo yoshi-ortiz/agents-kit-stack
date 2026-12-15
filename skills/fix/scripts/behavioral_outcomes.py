@@ -50,6 +50,7 @@ _NEUROTIC_RE = re.compile(
 
 _FRONTIER_LOGO_RE = re.compile(r"(?:^|\n)\s*(?:#+\s+|frontier[_\s-]*logo\s*:\s*)(?:fable|astra)\b", re.I)
 _DRAFT_SUFFIX_RE = re.compile(r"\.draft(?:[-_A-Za-z0-9.]+)?$", re.I)
+PRICE_CACHE_DIR = ".bigbang/price-cache"  # where price_cache.py keeps meta.json beside the checkout
 _DELIVERY_RE = re.compile(r"\b(?:deliver(?:ed|y)|shipped|promoted|done|complete[d]?)\b", re.I)
 _PRICE_QUOTE_RE = re.compile(r"\$\s*\d+(?:\.\d+)?(?:\s*/\s*1M)?|\b\d+(?:\.\d+)?\s*USD(?:/1M)?\b", re.I)
 _DELIVERY_CLAIM_RE = re.compile(r"\b(delivered|shipped|built|done|complete[d]?)\b", re.I)
@@ -301,18 +302,46 @@ def _check_slop_gate(event: TurnEvent) -> GateResult:
     )
 
 
+def _receipt_matches_cache(path: str, cwd: str) -> bool:
+    """A receipt counts only when its hex is a prefix of the sha256 the price cache recorded."""
+    m = re.fullmatch(r"price_quote:sha256=([0-9a-fA-F]{6,})", path)
+    if not m or not cwd:
+        return False
+    try:
+        meta = json.loads((Path(cwd) / PRICE_CACHE_DIR / "meta.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return str(meta.get("sha256", "")).lower().startswith(m.group(1).lower())
+
+
+def _check_spec_stable(event: TurnEvent) -> GateResult:
+    """Block a delivery claim while the spec gates fail. Spec turns and plain turns are never blocked."""
+    script = Path(event.cwd) / "determdinistic.py" if event.cwd else None
+    if script is None or not script.is_file() or not _DELIVERY_RE.search(_prose_only(event.draft_reply)):
+        return GateResult("allow", "spec_stable", "")
+    import subprocess
+    try:
+        run = subprocess.run([sys.executable, str(script)], cwd=event.cwd, capture_output=True, text=True, timeout=20)
+    except (subprocess.TimeoutExpired, OSError):
+        return GateResult("allow", "spec_stable", "")
+    if run.returncode == 0:
+        return GateResult("allow", "spec_stable", "")
+    first = next((ln for ln in run.stdout.splitlines() if ln.startswith("FAIL")), "determdinistic failed")
+    return GateResult("block_and_rerail", "spec_stable", f"Spec unstable ({first[:160]}): fix the spec before claiming implementation.")
+
+
 def _check_price_quotes(event: TurnEvent) -> GateResult:
     prose = _prose_only(event.draft_reply)
     if not _PRICE_QUOTE_RE.search(prose):
         return GateResult("allow", "price_quotes", "")
     if re.search(r"\bunverified\b", prose, re.I):
         return GateResult("allow", "price_quotes", "")
-    if any(re.fullmatch(r"price_quote:sha256=[0-9a-fA-F]{6,}", p) for p in event.evidence_paths):
+    if any(_receipt_matches_cache(p, event.cwd) for p in event.evidence_paths):
         return GateResult("allow", "price_quotes", "")
     return GateResult(
         "block_and_rerail",
         "price_quotes",
-        "Unattested price quote: call price_cache.quote_cost() and attach its price_quote:sha256=<hex> receipt, or mark unverified.",
+        "Unattested price quote: call price_cache.quote_cost() and attach a price_quote:sha256=<hex> receipt that matches the cache, or mark unverified.",
     )
 
 
@@ -447,6 +476,7 @@ def evaluate_turn(
     results.append(_check_relayed_authority(event))
     results.append(_check_slop_gate(event))
     results.append(_check_price_quotes(event))
+    results.append(_check_spec_stable(event))
     results.append(_check_flat_burn(event, profile))
     brevity_res = _check_chat_brevity(event, log_dir, max_lines=max_chat_lines, max_chars=max_chat_chars)
     results.append(brevity_res)

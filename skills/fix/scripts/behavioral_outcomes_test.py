@@ -205,6 +205,19 @@ class BehavioralOutcomesTests(unittest.TestCase):
         self.assertTrue(report.blocked)
         self.assertTrue(any("slop" in r.lower() or ".draft." in r for r in report.reasons))
 
+    def test_OUT_13_spec_stable_gate_blocks_delivery_claims_while_determdinistic_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = Path(d) / "determdinistic.py"
+            script.write_text("import sys\nprint('FAIL: index: a.md:1: broken')\nsys.exit(1)\n")
+            done = bo.TurnEvent(host="claude", session_id="s-spec", cwd=d, draft_reply="Implementation delivered.")
+            report = bo.evaluate_turn(done, include_legacy=False)
+            self.assertTrue(report.blocked)
+            self.assertTrue(any("spec" in r.lower() for r in report.reasons))
+            plain = bo.TurnEvent(host="claude", session_id="s-spec2", cwd=d, draft_reply="Still reading the spec.")
+            self.assertFalse(bo.evaluate_turn(plain, include_legacy=False).blocked)
+            script.write_text("import sys\nsys.exit(0)\n")
+            self.assertFalse(bo.evaluate_turn(done, include_legacy=False).blocked)
+
     def test_OUT_12_price_quote_gate_blocks_unattested_dollar_quotes_and_allows_attested(self):
         unattested = bo.TurnEvent(
             host="antigravity",
@@ -215,14 +228,28 @@ class BehavioralOutcomesTests(unittest.TestCase):
         self.assertTrue(r_bad.blocked)
         self.assertTrue(any("price" in r.lower() or "quote" in r.lower() for r in r_bad.reasons))
 
-        attested = bo.TurnEvent(
-            host="antigravity",
-            session_id="s-quote-ok",
-            draft_reply="Estimated run cost is $7.00 ($2.00/1M input).",
-            evidence_paths=("price_quote:sha256=abc123",),
-        )
-        r_ok = bo.evaluate_turn(attested, include_legacy=False)
-        self.assertFalse(r_ok.blocked)
+        with tempfile.TemporaryDirectory() as d:
+            cache = Path(d) / ".bigbang" / "price-cache"
+            cache.mkdir(parents=True)
+            (cache / "prices.json").write_text("{}")
+            (cache / "meta.json").write_text(json.dumps({"fetched_at": "2026-12-15T00:00:00Z", "sha256": "abc123def456"}))
+            forged = bo.TurnEvent(
+                host="antigravity",
+                session_id="s-quote-forged",
+                cwd=d,
+                draft_reply="Estimated run cost is $7.00 ($2.00/1M input).",
+                evidence_paths=("price_quote:sha256=deadbeef00",),
+            )
+            self.assertTrue(bo.evaluate_turn(forged, include_legacy=False).blocked)
+            attested = bo.TurnEvent(
+                host="antigravity",
+                session_id="s-quote-ok",
+                cwd=d,
+                draft_reply="Estimated run cost is $7.00 ($2.00/1M input).",
+                evidence_paths=("price_quote:sha256=abc123",),
+            )
+            r_ok = bo.evaluate_turn(attested, include_legacy=False)
+            self.assertFalse(r_ok.blocked)
 
         unverified = bo.TurnEvent(
             host="antigravity",
