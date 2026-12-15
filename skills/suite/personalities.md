@@ -28,3 +28,5 @@ send(line)
 ```
 
 Done when the line leads with the result, asks nothing on a decided step, and every progress claim has its receipt.
+
+How to prompt these voices so they hold: [duet](duet.md).
