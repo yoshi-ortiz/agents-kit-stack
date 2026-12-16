@@ -56,11 +56,11 @@ Implementation turns are blocked while the spec is not stable. The spec is stabl
 2. No two sources give different values for one fact.
 3. Each ticket has a command that measures it.
 
-Spec turns always run. `_check_spec_stable` blocks a delivery claim while `determdinistic.py` fails. `_check_flat_burn` stays as the token breaker. Implementation may burn down as an iterative graph. It must not produce output with no grounding in a goal, and no thread or transcript may contradict a goal. Enforced for delivery claims in `behavioral_outcomes.py`; the contradiction and per-ticket-command checks are still proposed.
+Spec turns always run. `_check_spec_stable` blocks a delivery claim while `determdinistic.py` fails. `_check_flat_burn` stays as the token breaker. Burndown is one definition ([glossary](../GLOSSARY.md)): live tickets over total as an iterative graph, flat when input tokens rise and the live count does not, and flat counts as waste, never progress. Implementation may burn down as that graph. It must not produce output with no grounding in a goal, and no thread or transcript may contradict a goal. Enforced for delivery claims in `behavioral_outcomes.py`; the contradiction and per-ticket-command checks are still proposed.
 
 ## Tank, chat and sink
 
-- **Tank.** The Pro plan percent from `get_usage`. Levels: alert 85, careful 89, critical 95. Careful refuses new sessions and subagents. Enforced by `tankgate.py`.
+- **Tank.** The Pro plan percent from `get_usage`. Lines fire at 79, 89 and 95 and are read as 80, 90 and 95 (owner, 2026-12-15). Alert and careful warn and degrade (cheaper models, finish open tickets, save the handoff); they never freeze. Only critical refuses new sessions and subagents. Enforced by `tankgate.py`. `AGENTS.md` and `babysitter.md` still say 85/89/95 and refuse at careful until the owner approves a method edit with a cooking record.
 - **Chat.** At most 14 lines and 1600 characters. A CEO brief is 2 to 5 flat bullets with a tank reading. Longer technical reports go to `docs/health-reports/`, flushed before a worktree or transcript is pruned. Enforced with hooks registered.
 - **Final line.** A translated `TLDR:` of at most 25 everyday words.
 

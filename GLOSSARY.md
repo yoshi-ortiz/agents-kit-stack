@@ -210,7 +210,7 @@ The committed journey and screenshots showing a **ticket**'s `visible:` result, 
 _Avoid_: proof, evidence (evidence is broader)
 
 **Burndown**:
-**Goliaths** won and **live** tickets over their totals, computed through the **ORM** at a base commit.
+**Goliaths** won and **live** tickets over their totals, computed through the **ORM** at a base commit, read as an iterative graph: a ticket is a node with a tagged test and a receipt, the **frontier** is the only part written, and a node counts only when it is **live**. Burndown is also the waste meter: input tokens spent while the live count has not risen read **flat**, and flat is **waste**, never progress. A rise counts only when the eval reward does not fall (`cooking.py`) and tokens per accepted receipt do not rise (`pits.py`). Stopped by `[budget] flat_stop` before dispatch and `_check_flat_burn` per turn. Volume of output, tokens or activity never counts.
 _Avoid_: progress, status
 
 **Drift**:

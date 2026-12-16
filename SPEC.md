@@ -11,7 +11,7 @@ Two ranked pillars judge every change. Every rule, method, and detector serves o
 ```csv
 pillar,promise,metric,reader
 waste,zero tokens spent without moving a Goliath,input tokens per accepted receipt,skills/fix/scripts/pits.py
-Goliath burndown,owner goals won with committed receipts,live tickets divided by total tickets,skills/kit/bigbang/burndown.py
+Goliath burndown,owner goals won with committed receipts,live tickets divided by total tickets read as an iterative graph and flat when tokens rise while the live count does not,skills/kit/bigbang/burndown.py
 ```
 
 **Splendor** describes a clean checkout, plain words, green safety gates, and owner stars.

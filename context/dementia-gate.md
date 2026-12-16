@@ -31,6 +31,8 @@ Use these five LAB terms with one meaning each:
 
 `tankgate.py` evaluates plan usage on each `get_usage` call against three thresholds (`TANK_LEVELS=85,89,95`).
 
+Owner change, 2026-12-15: the live lines are 79, 89 and 95, read as 80, 90 and 95, and careful never refuses a session; only critical does. The table below is the older 85/89/95 text.
+
 ```csv
 threshold,level,system_action
 85,alert,log once to ~/.claude/tank-alerts.log and prefer finishing open tickets
