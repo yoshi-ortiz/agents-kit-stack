@@ -79,3 +79,14 @@ Upgrades made in another agent's worktree or branch never reach `dev`, so the ne
   - It records its base, its owner session and its ticket.
   - Its work leaves by one of two edges: merged into `dev`, or pruned with a reason in the ledger.
   - A node with commits `dev` lacks and no live session past `[loop] stale_hours` is a FAIL naming the branch, its commits and its age.
+
+## Candidates (not counted until each has a detector and a cold run)
+
+- **Relayed authority.** The owner's yes for a reserved act is carried to a nested agent by another session, which declines it ("came from another session, not from you"), so the owner is asked twice and the work stands still.
+  - Seen: 2026-12-15, the LAB asked the owner for merge, push and apply while the CTO asked the same in its own session; neither answer reached the other. Also `coachmsg.py` header (11 of 491 messages declined).
+  - Detector: none. `coachmsg.py` lints the relay and only advises.
+  - Rule: a reserved act is decided where it runs. The staff decides everything else and briefs the owner by HTML.
+- **Unwatched delegation.** One long multi-order message to a peer, with no request for an echo and no follow-up, so a drifting or stopped peer shows only when the owner prompts it.
+  - Seen: 2026-12-15, the OPUS Spec session was interrupted and delivered nothing; the CTO sat idle on `needs_input` while the LAB reported "delivered". Facepalm `lab-director-2026-12-15`.
+  - Detector: `coachmsg.py` `babysit_advice` (built, advisory only, `f0356a3`).
+  - Rule: every coaching message names one first action, asks for an echo, and is followed by a read of the peer's events at its next idle.
