@@ -7,8 +7,8 @@ Before acting on a remembered fact, check it against the owner below. The owner 
 | project facts (base, test, limits, ticket ids) | `guardrail.toml` |
 | the owner's requirements | `context/requirements.md` |
 | ticket state | `bigbang` output (`burndown:` lines), never a tracker status |
-| token cost of a session | `bigbang brief` `spend:` line (`.bigbang/pits.jsonl`) |
-| token cost per vendor | `rail/tanks/card.json` |
+| token cost of a session | `bigbang brief` `spend:` line (`.harness/pits.jsonl`) |
+| token cost per vendor | `.harness/tanks/card.json` |
 
 ## Log
 

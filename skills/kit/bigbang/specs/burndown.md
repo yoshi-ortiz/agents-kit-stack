@@ -86,9 +86,9 @@ Computed on `base`, at its current sha:
 
 A step with no `[evidence]` entry can reach `live` on its tagged test alone: `[evidence]` is the project's choice to raise the bar.
 
-**Running on `base`.** `git worktree add --detach .bigbang/wt <base-sha>` (reused, moved with `git -C .bigbang/wt checkout --detach <sha>`), then each `select` runs there. `.bigbang/wt` is in the template `.gitignore` lines `apply` appends to `.gitignore` when missing.
+**Running on `base`.** `git worktree add --detach .harness/wt <base-sha>` (reused, moved with `git -C .harness/wt checkout --detach <sha>`), then each `select` runs there. `.harness/wt` is in the template `.gitignore` lines `apply` appends to `.gitignore` when missing.
 
-**Cache.** `.bigbang/burndown.jsonl`, one row per `base` sha:
+**Cache.** `.harness/burndown.jsonl`, one row per `base` sha:
 
 ```json
 {"sha": "a1b2c3d…", "ts": "2026-11-27T10:00:00Z", "roadmap": "<sha256 of ROADMAP.md>", "states": {"ENG-101": "live", "ENG-102": "parked"}}
@@ -100,7 +100,7 @@ When the latest row has the current `base` sha and the same `roadmap` hash, its 
 
 A **receipt** closes a ticket: `receipts/<id>/journey.md` (the walk from `entry:` to `visible:`, each step with the screenshot it produced) plus screenshots or a GIF of the visible result, committed with the ticket's code. `burndown` reads it with `git ls-tree` at the base sha, so an uncommitted or branch-only receipt does not count. `[receipts] dir` and `required` live in `guardrail.toml`.
 
-`bigbang brief` prints the **shot brief** (and saves `.bigbang/brief.md`): the `burndown:` and `graph:` lines, the newest project status screenshots from `.bigbang/status/` (ignored by git; the agent captures one per shot), a backlog table with each ticket's state, its `why` when green, and links to its journey report and screenshots, then `next:` and `held:`. The agent posts it at the end of every shot and for every status request, with the screenshots attached.
+`bigbang brief` prints the **shot brief** (and saves `.harness/brief.md`): the `burndown:` and `graph:` lines, the newest project status screenshots from `.harness/status/` (ignored by git; the agent captures one per shot), a backlog table with each ticket's state, its `why` when green, and links to its journey report and screenshots, then `next:` and `held:`. The agent posts it at the end of every shot and for every status request, with the screenshots attached.
 
 ## Report
 

@@ -86,7 +86,7 @@ The probe reads the lock alone ($0, offline). A lock entry older than 30 days, o
 `scaffold` (`stops = True`, runs before `stage0`) for each selected domain with a manifest:
 
 1. Probe: `requires` present; lock fresh; `check` exits 0. A project whose `check` already passes (an existing codebase) is `ok` without scaffolding.
-2. Apply: resolve the lock, then write `.bigbang/scaffold-plan.md`: the goldfish's whole brief.
+2. Apply: resolve the lock, then write `.harness/scaffold-plan.md`: the goldfish's whole brief.
 
 ```markdown
 # Scaffold plan: astro (summary)

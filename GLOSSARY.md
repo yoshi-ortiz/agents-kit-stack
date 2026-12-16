@@ -18,12 +18,12 @@ only when every linked ticket is **live**. Pillar two: the **burndown** that cou
 _Avoid_: milestone, epic (an epic is the roadmap section a Goliath heads), feature
 
 **Verbatim**:
-The owner's exact words, dated and stored in `context/requirements.md` as `R<n>`, never paraphrased and written only by
+The owner's exact words, dated and stored in `draft/requirements.md` (a campus keeps its own under `guardrail.toml` `spec`) as `R<n>`, never paraphrased and written only by
 `bigbang goals`. It is the trace behind a decision, not the steering wheel.
 _Avoid_: quote (the act of hunting one is the antipattern), spec
 
 **Grounded instinct**:
-The agent's current reading of what the owner wants, in `context/instinct.md`, built from the **Goliath**, the handoff,
+The agent's current reading of what the owner wants, in `draft/instinct.md`, built from the **Goliath**, the handoff,
 the running product and the **verbatim** items, each reading naming its sources. It leads decisions and is revised when
 evidence changes; a conflict with a verbatim item is shown to the owner once, by the CEO.
 _Avoid_: assumption, guess, requirement
@@ -85,7 +85,7 @@ by pasting the old transcript back.
 _Avoid_: reset, cleanup
 
 **Quantum jump cure**:
-Curing **dementia** instantly by abandoning the drifting session and spawning a fresh session inside a proper rail (the campus project, `ROADMAP.md`, `guardrail.toml`, and `shot ROADMAP.md`) instead of trying to coach or patch the polluted context in place. The campus's CTO runs it with `jump.py`, never the stalled CEO and never the LAB; the fresh session nests under its starter and gets only `shot ROADMAP.md`.
+Curing **dementia** by healing the running session in place first, and only when that is not enough, spawning a fresh session inside a proper rail (the campus project, `ROADMAP.md`, `guardrail.toml`, and `shot ROADMAP.md`) instead of trying to coach or patch the polluted context in place. **Pits** feeds it the symptom to cure and what to carry over (owner's requirement; `jump.py` does not read it yet). The campus's CTO runs it with `jump.py`, never the stalled CEO and never the LAB; the fresh session nests under its starter and gets only `shot ROADMAP.md`.
 _Avoid_: prompting through drift, pasting old history into a new chat
 
 ## MERCH STORE
@@ -190,6 +190,35 @@ The last column names the check and its limits.
 | Rail / poka-yoke | rule and its check | Name the tool that denies an action or the detector that reports it. See behavior checks. |
 | Splendor | product quality | Show the finished user journey. Report a rating only when the owner gives one. No Codex rating detector. |
 
+## Español
+
+The words to use with the **owner** in Spanish. Commands and product labels stay as written.
+
+```csv
+term         , español
+bigbang      , arranque
+rail         , riel
+gate         , compuerta
+pits         , medición en pits
+pit stop     , parada en pits
+quantum jump , salto cuántico
+dementia     , demencia
+derail       , descarrilar
+facepalm     , error marcado
+domain       , dominio
+Goliath      , meta grande
+receipt      , recibo
+live         , vivo
+delivery     , entrega
+release      , publicación
+waste        , desperdicio
+splendor     , esplendor
+owner        , dueño
+Manager      , gerente
+Architect    , arquitecto
+Specialist   , especialista
+```
+
 ## Work
 
 **Epic**:
@@ -204,6 +233,14 @@ _Avoid_: task, story, step, defect (an audit finding becomes a ticket)
 The state of a **ticket** whose tagged test is green on base and whose **receipt** is committed. Nothing
 else is live.
 _Avoid_: done, shipped, fixed
+
+**Release**:
+A **delivery** the **owner** approved, written for the end user.
+_Avoid_: work in progress
+
+**Cook**:
+The **owner**'s keyword that declares a **ticket**. **Cooking** is different: it compares a method change.
+_Avoid_: cooking
 
 **Receipt**:
 The committed journey and screenshots showing a **ticket**'s `visible:` result, walked as an end user.
@@ -229,7 +266,7 @@ _Avoid_: tracker, database
 
 **Domain index**:
 The cross-campus view the ORM builds from every campus's declarations: pointers and tags, never copied facts.
-Each campus sees it as its generated `context/domains.external.md`.
+Not built: no code generates the per-campus view.
 _Avoid_: registry, monorepo
 
 **Owner step**:
@@ -284,6 +321,26 @@ _Avoid_: session tree (the host's tree shows nesting, not writes)
 **Rail**:
 A rule enforced by code: a probe, gate or test that fails when the rule breaks.
 _Avoid_: guideline, policy (unenforced rules are wishes)
+
+**Gate**:
+The check of a **rail**: it refuses or reports a breach. A **safety gate** is the kind that refuses an action.
+_Avoid_: guard, blocker
+
+**Bigbang**:
+The initiator of a **campus**'s **domains** and **rails**.
+_Avoid_: installer, setup script
+
+**Domain**:
+A stack a **campus** declares, with its skills and MCP servers.
+_Avoid_: tag
+
+**Derail**:
+Leaving the **rail**, through **dementia** or a missing **gate**.
+_Avoid_: dementia (one cause of it)
+
+**Facepalm**:
+A mistake the **owner** names. It is learned only when a **gate** blocks it.
+_Avoid_: incident, learning
 
 **Contract**:
 A **rail** written down with its rule, its check and what a breach looks like. See
@@ -400,7 +457,7 @@ otherwise. A provisional record expires on its date.
 _Avoid_: testing, A/B test
 
 **Prompts ontology**:
-The typed map of every **runbook**, **method**, gate and hand-off, edited on `rail/runbooks.html`. The Markdown files stay
+The typed map of every **runbook**, **method**, gate and hand-off, edited on `.harness/runbooks.html`. The Markdown files stay
 its only source of truth. Spec: prompts ontology.
 _Avoid_: schema (it is more than a schema), knowledge graph
 
@@ -431,9 +488,13 @@ as of 2026-12-07 and replaced fence by fence with an **observable audit**. The m
 _Avoid_: gate (a **safety gate** is code that refuses an action)
 
 **Pits**:
-The measurement of where a session's tokens went, Pareto first, from its own transcript. **check** measures;
-**fix** repairs what it finds.
+The measurement of where a session's tokens went and what derailed it, Pareto first, from its own transcript. It
+assists the **quantum jump cure**. **check** measures; **fix** repairs what it finds.
 _Avoid_: audit, profiling
+
+**Pit stop**:
+One targeted repair made with **fix**, proven by rerunning the check that exposed it.
+_Avoid_: pits (the measurement)
 
 **Eat your own food**:
 The suite runs its own **rails** on itself and on its own sessions before it asks a project to.

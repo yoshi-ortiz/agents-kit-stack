@@ -21,10 +21,10 @@ Preconditions:
 - `vk doctor "$RUN"` exits 0 and reports `proj is empty (not yet git)`.
 
 - **Dry run.** Run `vk kit "$RUN" setup-dry -- bigbang web --dry-run`. Expect exit `0` and `would: git: git init`, `would: guardrail: write guardrail.toml` and `would: loop: write runbooks/loop.md`. `setup-dry/tree.after` is empty.
-- **First run.** Run `vk kit "$RUN" setup -- bigbang web`. Expect `done: git: git init`, `ok:` for `git`, `catalog`, `domains`, `mcp`, `guardrail`, `gate`, `burndown`, `loop`, `index` and `shots`, and `mcp: 1 stdio server(s) start: tree-sitter`. `setup/tree.after` lists `guardrail.toml`, `HALLUCINATIONS.md`, `ROADMAP.md`, `runbooks/loop.md`, `docs/specs/requirements.md`, `.bigbang/hooks/pre-merge-commit`, `.bigbang/hooks/pre-push`, `.claude/settings.json`, `.mcp.json`, `.gitignore`, and the index's `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`.
+- **First run.** Run `vk kit "$RUN" setup -- bigbang web`. Expect `done: git: git init`, `ok:` for `git`, `catalog`, `domains`, `mcp`, `guardrail`, `gate`, `burndown`, `loop`, `index` and `shots`, and `mcp: 1 stdio server(s) start: tree-sitter`. `setup/tree.after` lists `guardrail.toml`, `HALLUCINATIONS.md`, `ROADMAP.md`, `runbooks/loop.md`, `docs/specs/requirements.md`, `.harness/hooks/pre-merge-commit`, `.harness/hooks/pre-push`, `.claude/settings.json`, `.mcp.json`, `.gitignore`, and the index's `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`.
 - **Exit code.** On a clean checkout the exit is `0`. On a dirty `skills/kit` it is `1`, from `FAIL: verify: uncommitted kit change: ...` lines only. Any other `FAIL:` is a real failure.
 - **Rerun.** Run `vk kit "$RUN" setup-rerun -- bigbang`. Expect zero `done:` lines, `setup-rerun/status.before` equal to `setup-rerun/status.after`, and an unchanged `tree.after`.
-- **Hooks wired.** Run `vk sh "$RUN" hooks -- git config core.hooksPath`. stdout is `.bigbang/hooks`.
+- **Hooks wired.** Run `vk sh "$RUN" hooks -- git config core.hooksPath`. stdout is `.harness/hooks`.
 - **Unknown domain.** Run `vk kit "$RUN" bad-domain -- bigbang nope`. Expect exit `1` and `FAIL: bigbang: nope: not a domain. Domains: ...`.
 
 ## Gotchas

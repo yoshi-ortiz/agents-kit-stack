@@ -86,7 +86,7 @@ Git runs no hook on a fast-forward merge, so the gate is held at two points:
 - `pre-merge-commit`: merges with a commit into `base`.
 - `pre-push`: any push whose remote ref is `refs/heads/<base>`.
 
-Each hook runs `python3 <absolute path to packages.py> bigbang --only gate` and exits with its code. `apply` writes them to `.bigbang/hooks/` (versioned) and runs `git config core.hooksPath .bigbang/hooks`. Probe: `git config core.hooksPath` equals `.bigbang/hooks` and both files are executable. An existing `core.hooksPath` pointing elsewhere (husky, lefthook) → `Fail` naming it, with the fix: add the two lines to that tool's hooks.
+Each hook runs `python3 <absolute path to packages.py> bigbang --only gate` and exits with its code. `apply` writes them to `.harness/hooks/` (versioned) and runs `git config core.hooksPath .harness/hooks`. Probe: `git config core.hooksPath` equals `.harness/hooks` and both files are executable. An existing `core.hooksPath` pointing elsewhere (husky, lefthook) → `Fail` naming it, with the fix: add the two lines to that tool's hooks.
 
 The light loop merges locally (`git merge --no-ff`), so `pre-merge-commit` always runs there.
 

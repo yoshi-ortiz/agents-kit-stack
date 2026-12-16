@@ -103,7 +103,7 @@ Reply in two sentences. Done when the customer knows what happens next.
 
 ## Prompts ontology: Suite runbooks
 
-Trigger: building, changing or reviewing the runbook flow app, `rail/runbooks.html`.
+Trigger: building, changing or reviewing the runbook flow app, `.harness/runbooks.html`.
 
 A very light html app: the suite runbooks' logic as a graph the owner edits and an agent implements. The page shows
 expected behavior against runbook state, so it is a tool for changing the logic, not a report on it. Status: built for
@@ -131,7 +131,7 @@ behavior); the runbooks state what it does. The page puts the two side by side a
 
 ```csv
 side,is,lives in
-expected,"what the owner says each method's nouls, text, recipe and prompt should be, plus the nodes and hand-offs that should exist","rail/runbooks.flow.csv, append-only, persisted"
+expected,"what the owner says each method's nouls, text, recipe and prompt should be, plus the nodes and hand-offs that should exist",".harness/runbooks.flow.csv, append-only, persisted"
 state,"what the runbooks say today, compiled from skills/suite/*.md","the runbooks, read at build time"
 ```
 
@@ -291,11 +291,11 @@ checked 2026-12-06.
 
 ```csv
 artifact,tool,does,hints
-rail/runbooks.html,list-runbooks,"runbooks, methods in order, hand-offs and which blocks are faded",read only
-rail/runbooks.html,get-runbook,"the markdown source of one runbook",read only and untrusted content
-rail/runbooks.html,get-pending-edits,"the flow edits the runbooks lack, as tasks, and whether edits are saving",read only and untrusted content
-rail/runbooks.html,move-method,"moves a method into a runbook or after another method, as a drag would",changes state; logged like any edit
-rail/runbooks.html,edit-section,"sets the expected content of one section of a method",changes state; logged like any edit
+.harness/runbooks.html,list-runbooks,"runbooks, methods in order, hand-offs and which blocks are faded",read only
+.harness/runbooks.html,get-runbook,"the markdown source of one runbook",read only and untrusted content
+.harness/runbooks.html,get-pending-edits,"the flow edits the runbooks lack, as tasks, and whether edits are saving",read only and untrusted content
+.harness/runbooks.html,move-method,"moves a method into a runbook or after another method, as a drag would",changes state; logged like any edit
+.harness/runbooks.html,edit-section,"sets the expected content of one section of a method",changes state; logged like any edit
 skills/kit/domains/files/sketch/index.html,read-page,"title, headings and visible text of the prototype",read only
 ```
 
@@ -320,14 +320,14 @@ The page shows the whole journey in four steps and owns the status of every feat
 ```csv
 step,done when,who acts
 Edit the flow,"a row exists in the log or the browser buffer","the owner, in the page"
-Saved to the log,"the runner has written every row to rail/runbooks.flow.csv",the runner
+Saved to the log,"the runner has written every row to .harness/runbooks.flow.csv",the runner
 Ask the bot,"a click sends the pending tasks to the webhook routine and it answers 200",the owner clicks; the bot edits the runbooks
 Runbooks match,"--diff exits 0 and no block is faded",the page checks every 4 seconds while it waits
 ```
 
-- The runner is the only caller of the webhook. It reads `{url, key}` from `.bigbang/bot.json`, which git ignores, and sends one
+- The runner is the only caller of the webhook. It reads `{url, key}` from `.harness/bot.json`, which git ignores, and sends one
   POST with `Authorization: Bearer` and `X-Automation-Key`, 8 seconds, no retry. A failure appends the payload, never the key,
-  to `.bigbang/bot-outbox.jsonl`. The browser never holds the key and the key is never printed.
+  to `.harness/bot-outbox.jsonl`. The browser never holds the key and the key is never printed.
 - The body has three fields: `action` (`implement` or `probe`), `tasks` and `at`. The runner builds `tasks` from the log; the
   page chooses only the action. `python3 skills/suite/determdinistic/runbooks.py --bot-prompt` prints the routine prompt.
 - The runner binds 127.0.0.1 and checks Host and Origin, so a peer on the tailnet cannot reach it. Serving it over Tailscale
@@ -338,7 +338,7 @@ Runbooks match,"--diff exits 0 and no block is faded",the page checks every 4 se
 ```csv
 fact,value
 tools this session had to create the routine,"none: no routine, webhook or secret-request tool"
-what the owner does,"create a webhook routine with the --bot-prompt text; put its url and sender key in .bigbang/bot.json"
+what the owner does,"create a webhook routine with the --bot-prompt text; put its url and sender key in .harness/bot.json"
 ```
 
 ### Editor choice
@@ -359,5 +359,5 @@ n8n,editor and runner,375 MB image,n/a,213k,2026-12,fair-code,"use as a product;
 Blockly 13.5.0 (Apache-2.0) is vendored in `vendor/blockly/`; pin the version in its `SOURCE.txt`. Sizes in the tables are package
 or image sizes, not shipped bundle or memory; the shipped Blockly files are 770 KB minified.
 
-Done when an edit made in the expanded flow is a row in `rail/runbooks.flow.csv` after a reload, the node reads differs or
+Done when an edit made in the expanded flow is a row in `.harness/runbooks.flow.csv` after a reload, the node reads differs or
 unbuilt, and `--diff` names the runbook line to change.

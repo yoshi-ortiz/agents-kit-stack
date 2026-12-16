@@ -89,7 +89,7 @@ bigbang ledger start <role> <name> <session-id> | end <name> <sha> | park <name>
 | `--cases` | Passed to `tanks`; any subset makes the card `partial`. |
 | `brief` | Prints the shot brief: burndown, a receipt per ticket, status screenshots ([burndown.md](specs/burndown.md) "Receipts and the shot brief"). |
 | `goals` | Appends the owner's words from a file to the requirements page verbatim, with today's date and the next `R` id ([goals.md](specs/goals.md)). |
-| `ledger` | The one writer of `.bigbang/sessions.jsonl` ([loop.md](specs/loop.md)). |
+| `ledger` | The one writer of `.harness/sessions.jsonl` ([loop.md](specs/loop.md)). |
 
 Entry point: `python3 skills/kit/packages.py bigbang ...`. `packages.py`'s `bigbang()` builds `ctx` and hands control to `skills/kit/bigbang/modules.py`.
 

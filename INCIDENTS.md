@@ -271,7 +271,7 @@ Source: the whole LAB session transcript, the CEO and CTO transcripts, `.bigbang
 3. The CEO had no rule to answer a CTO note with the next step itself, so it passed the CTO's waiting state up.
 
 ### Structural Fixes
-1. `skills/suite/babysitter.md` and `skills/suite/bigbang/specs/loop.md`: on such hosts the CTO runs goldfish as in-turn subagents (Sonnet for design and code, Haiku only for boilerplate); a start card is never an owner ask; the CEO answers it by sending the CTO back to the subagent route.
+1. `skills/suite/babysitting/babysitter.md` and `skills/suite/bigbang/specs/loop.md`: on such hosts the CTO runs goldfish as in-turn subagents (Sonnet for design and code, Haiku only for boilerplate); a start card is never an owner ask; the CEO answers it by sending the CTO back to the subagent route.
 2. Same files: the CEO babysits each CTO note against the burndown and forwards only human-only steps.
 3. Open: not yet verified in a live desktop `shot:` run.
 

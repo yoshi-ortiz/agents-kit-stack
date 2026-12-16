@@ -49,13 +49,13 @@ One agent, one step at a time. The template text:
 6. **Receipt.** Walk `entry:` to `visible:` as an end user; save `receipts/<id>/journey.md` and screenshots of the visible result; commit code, test and receipt together with the id first in the subject; one ticket per commit.
 7. **Prove.** `git checkout <base> && git merge --no-ff <branch>` (the hook runs the gate), then `bigbang`. *Done when* the step reads `live`, or `green` with its failing `[evidence]` command named in the report.
 8. **Blocked** at any point (a `limit:`, an owner-level operation, a missing permission) → add the step and its exact command to the push brief, return to 3 in the same turn.
-9. **Brief.** Screenshot the project into `.bigbang/status/`, run `bigbang brief`, post it with the screenshots attached, then return to 1.
+9. **Brief.** Screenshot the project into `.harness/status/`, run `bigbang brief`, post it with the screenshots attached, then return to 1.
 
 **Stop** on the first of: `next: none`; `[loop] max_steps` steps taken this run; a plan-limit or rate-limit message; a cost cap. The last message is the burndown and the push brief.
 
 **Push brief.** Written once, at the stop: the epic benchmark and its result, the burndown lines, each blocked or parked step with its one command, and the push to main as the owner's one command. Each command is short and readable, one per line.
 
-## `skills/suite/babysitter.md`: the babysitter loop (`shot:` only)
+## `skills/suite/babysitting/babysitter.md`: the babysitter loop (`shot:` only)
 
 Installed with `module:babysitter`. A prompt starting with `shot:` points the agent to it. Its first line: "This host has no session tool → use skills/build/runbooks/loop.md" for hosts without one. Same steps, split across roles:
 
@@ -69,7 +69,7 @@ Installed with `module:babysitter`. A prompt starting with `shot:` points the ag
 - **QA is the CTO's delivery**: per ticket, the CTO reruns the tagged test, walks the receipt from `entry:` to `visible:`, and sends the result to the CEO. A goldfish report never reaches the CEO unchecked.
 - **Reports go upstream**: a goldfish's last act is its report to the CTO, then `ledger end` (or `park`); the CTO's last act is its QA delivery to the CEO. A turn that ends without reporting up is not finished.
 - **Two CEOs**: the owner and the CEO session run it together. The owner owns product, money and the owner-owned files; the CEO session is the technical expert for the agents and pushes back with evidence when an ask would break the build or the guardrail.
-- **Executive voice and role decisions** follow the [behavioral model](../../../suite/babysitter.md#rules).
+- **Executive voice and role decisions** follow the [behavioral model](../../../suite/babysitting/babysitter.md#rules).
 - **Human in the loop**: only the CEO asks the owner, for approvals and for evidence only a human can give. The CTO and the goldfish send the need up in their report, as one line with the exact step.
 - **CEO voice**: the CEO briefs the owner in the owner's language, plain as `pstack:bro` and short as `ponytail`: 2–5 one-fact bullets, result first, no preamble, jargon or process recap, then at most one question. Each bullet fits one rendered line (at most 10 words after the label, one clause) and opens with a status mark (✅ ⏳ 🔴 ❓) and a **bold** 1–3 word label; 🔴 and ❓ first, ✅ folded into one line; no prose around the bullets, no nesting, no code span longer than a sha or number; the question goes last, on its own 👉 line. Each delivered ticket attaches its receipt screenshots with the host's file tool (Claude: `SendUserFile`); a visible result claimed without its screenshot is unfinished. Work, thinking, briefs between roles, commits and files stay in English.
 - **Remote access**: a session started for the owner turns on its host's remote access right after start (Claude Code: `/remote-control`), so an owner on the web sees every session.
@@ -83,7 +83,7 @@ Installed with `module:babysitter`. A prompt starting with `shot:` points the ag
 - **Notes and stamps**: `[loop] notes` names a project file of facts the runbooks read after themselves; notes add facts and never override the protocol. Each runbook bigbang writes carries a stamp; an unedited one follows the template on the next `bigbang`, and each role rereads its runbook when the stamp changes.
 - **Host tools**: Claude Code sessions (goldfish as subagents when the CTO's turn was message-woken), Codex `spawn_agent`, Cursor and Antigravity subagents. Pi and Zed run the light loop until their session tool is confirmed.
 
-## Ledger: `.bigbang/sessions.jsonl`
+## Ledger: `.harness/sessions.jsonl`
 
 Written only by `bigbang ledger`, one JSON row per call:
 

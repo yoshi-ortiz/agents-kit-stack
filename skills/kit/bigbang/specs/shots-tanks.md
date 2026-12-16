@@ -30,7 +30,7 @@ A probe that fails or returns nothing is a `Fail` naming the vendor (no silent z
 
 ### Shot card and budget
 
-`.bigbang/shots.jsonl` (per checkout, ignored: the shot depends on this machine's global skills and settings) gets one row per run whose shot changed: `{ts, agent, method, total, categories: {name: tokens}, sources: {category: [files or servers]}}`.
+`.harness/shots.jsonl` (per checkout, ignored: the shot depends on this machine's global skills and settings) gets one row per run whose shot changed: `{ts, agent, method, total, categories: {name: tokens}, sources: {category: [files or servers]}}`.
 
 ```toml
 [shots]                    # guardrail.toml
@@ -140,7 +140,7 @@ missing usage, failed events and a failed process cannot pass even when the
 repository grader is green. Usage and raw output are retained for diagnosis.
 
 Each attempt retains `stdout.txt`, `stderr.txt` and `run.json` beneath ignored
-`.bigbang/tanks/`; card `runs` entries point to those artifacts and record the
+`.harness/tanks/`; card `runs` entries point to those artifacts and record the
 requested model/effort. `execution_mode` distinguishes injected test runners,
 real CLI execution and oracle-only checks. A card is partial while configured
 tanks have no run; an oracle pass does not certify Codex. A measured CLI result

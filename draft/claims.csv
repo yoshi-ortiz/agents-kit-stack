@@ -1,83 +1,83 @@
 id,claim,source,kind,falsifier,last_run,result,verdict
-C-01,Splendor,context/contracts.md,contract,Splendor,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-01.txt,exit 0,backed
-C-02,Agent context spec,context/contracts.md,contract,Agent context spec,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-02.txt,exit 1,refuted
-C-03,Pushback is logged,context/contracts.md,contract,Pushback is logged,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-03.txt,exit 0,backed
-C-04,No patronizing briefs,context/contracts.md,contract,No patronizing briefs,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-04.txt,exit 0,backed
-C-05,Harness loads learnings and rules,context/contracts.md,contract,Harness loads learnings and rules,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-05.txt,exit 0,backed
-C-06,Live means proven,context/contracts.md,contract,Live means proven,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-06.txt,exit 0,backed
-C-07,Deterministic spend,context/contracts.md,contract,Deterministic spend,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-07.txt,exit 0,backed
-C-08,Owner stars,context/contracts.md,contract,Owner stars,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-08.txt,exit 0,backed
-C-09,Spend budget,context/contracts.md,contract,Spend budget,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-09.txt,exit 0,backed
-C-10,Cooked before served,context/contracts.md,contract,Cooked before served,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-10.txt,exit 0,backed
-C-11,Measured waste,context/contracts.md,contract,Measured waste,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-11.txt,exit 0,backed
-C-12,One contract list,context/contracts.md,contract,One contract list,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-12.txt,exit 0,backed
-C-13,Codex transcript visibility,context/contracts.md,contract,Codex transcript visibility,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-13.txt,exit 0,backed
-C-14,No drift,context/contracts.md,contract,No drift,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-14.txt,exit 0,backed
-C-15,One writer per worktree,context/contracts.md,contract,One writer per worktree,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-15.txt,exit 0,backed
-C-16,Nested goldfish,context/contracts.md,contract,Nested goldfish,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-16.txt,exit 0,backed
-C-17,Quantum jump on a stall,context/contracts.md,contract,Quantum jump on a stall,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-17.txt,exit 0,backed
-C-18,Nesting is the hierarchy,context/contracts.md,contract,Nesting is the hierarchy,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-18.txt,exit 0,backed
-C-19,Bubbling and placement,context/contracts.md,contract,Bubbling and placement,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-19.txt,exit 0,backed
-C-20,One tank line,context/contracts.md,contract,One tank line,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-20.txt,exit 1 (selected tests only; whole file exit 0),refuted
-C-21,The jump survives the tank,context/contracts.md,contract,The jump survives the tank,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-21.txt,exit 0,backed
-C-22,A jump hands over its children,context/contracts.md,contract,A jump hands over its children,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-22.txt,exit 0,backed
-C-23,The LAB is not in the delivery path,context/contracts.md,contract,The LAB is not in the delivery path,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-23.txt,exit 0,backed
-C-24,Live means served,context/contracts.md,contract,Live means served,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-24.txt,exit 0,backed
-C-25,Progress never dropped,context/contracts.md,contract,Progress never dropped,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-25.txt,exit 0,backed
-C-26,Per-ticket locks,context/contracts.md,contract,Per-ticket locks,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-26.txt,exit 0,backed
-C-27,Compare-and-swap landing,context/contracts.md,contract,Compare-and-swap landing,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-27.txt,exit 0,backed
-C-28,Fixes travel,context/contracts.md,contract,Fixes travel,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-28.txt,exit 0,backed
-C-29,Flow umbrellas,context/contracts.md,contract,Flow umbrellas,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-29.txt,exit 0,backed
-C-30,Leading words hold,context/contracts.md,contract,Leading words hold,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-30.txt,exit 0,backed
-C-31,Packs resolve,context/contracts.md,contract,Packs resolve,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-31.txt,exit 0,backed
-C-32,Notes are facts,context/contracts.md,contract,Notes are facts,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-32.txt,exit 0,backed
-C-33,"Headless, few browsers",context/contracts.md,contract,"Headless, few browsers",7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-33.txt,exit 0,backed
-C-34,Domains reach every agent,context/contracts.md,contract,Domains reach every agent,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-34.txt,exit 0,backed
-C-35,Never block on the owner,context/contracts.md,contract,Never block on the owner,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-35.txt,exit 0,backed
-C-36,Gates ask for experiments,context/contracts.md,contract,Gates ask for experiments,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-36.txt,exit 0,backed
-C-37,Sharpened briefs,context/contracts.md,contract,Sharpened briefs,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-37.txt,exit 0,backed
-C-38,Wake budget,context/contracts.md,contract,Wake budget,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-38.txt,exit 0,backed
-C-39,CEO delegates,context/contracts.md,contract,CEO delegates,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-39.txt,exit 0,backed
-C-40,Shot loads its skills,context/contracts.md,contract,Shot loads its skills,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-40.txt,exit 0,backed
-C-41,Armed wake,context/contracts.md,contract,Armed wake,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-41.txt,exit 0,backed
-C-42,Parallel goldfish,context/contracts.md,contract,Parallel goldfish,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-42.txt,exit 0,backed
-C-43,No owner cards,context/contracts.md,contract,No owner cards,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-43.txt,exit 0,backed
-C-44,Receipts fit the work,context/contracts.md,contract,Receipts fit the work,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-44.txt,exit 0,backed
-C-45,Delivery wakes its receiver,context/contracts.md,contract,Delivery wakes its receiver,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-45.txt,exit 0,backed
-C-46,Tank alerts,context/contracts.md,contract,Tank alerts,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-46.txt,exit 1 (selected tests only; whole file exit 0),refuted
-C-47,Dementia gate aligned,context/contracts.md,contract,Dementia gate aligned,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-47.txt,exit 0,backed
-C-48,Session pushback auto-logged,context/contracts.md,contract,Session pushback auto-logged,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-48.txt,exit 0,backed
-C-49,No agentic versioning slop,context/contracts.md,contract,No agentic versioning slop,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-49.txt,exit 0,backed
-C-50,Closed-loop RSI healing,context/contracts.md,contract,Closed-loop RSI healing,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-50.txt,exit 0,backed
-C-51,Checkpoint receipts,context/contracts.md,contract,Checkpoint receipts,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-51.txt,exit 1 (selected tests only; whole file exit 0),refuted
-C-52,Cheap goldfish,context/contracts.md,contract,Cheap goldfish,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-52.txt,exit 0,backed
-C-53,Progress is visible,context/contracts.md,contract,Progress is visible,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-53.txt,exit 0,backed
-C-54,"One chain, no zombie services",context/contracts.md,contract,"One chain, no zombie services",7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-54.txt,exit 0,backed
-C-55,Cold shot archives the old chain,context/contracts.md,contract,Cold shot archives the old chain,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-55.txt,exit 0,backed
-C-56,The tank is context,context/contracts.md,contract,The tank is context,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-56.txt,exit 0,backed
-C-57,End state restated,context/contracts.md,contract,End state restated,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-57.txt,exit 0,backed
-C-58,Tools before the owner,context/contracts.md,contract,Tools before the owner,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-58.txt,exit 0,backed
-C-59,Cooking is enforced,context/contracts.md,contract,Cooking is enforced,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-59.txt,exit 1 (selected tests only; whole file exit 0),refuted
-C-60,Dementia is gated,context/contracts.md,contract,Dementia is gated,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-60.txt,exit 0,backed
-C-61,Briefs in the owner language,context/contracts.md,contract,Briefs in the owner language,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-61.txt,exit 1 (selected tests only; whole file exit 0),refuted
-C-62,The tank gates dispatch,context/contracts.md,contract,The tank gates dispatch,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-62.txt,exit 1 (selected tests only; whole file exit 0),refuted
-C-63,Receipts are shown,context/contracts.md,contract,Receipts are shown,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-63.txt,exit 1 (selected tests only; whole file exit 0),refuted
-C-64,The CEO decides,context/contracts.md,contract,The CEO decides,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-64.txt,exit 1 (selected tests only; whole file exit 0),refuted
-C-65,Only the CEO asks the owner,context/contracts.md,contract,Only the CEO asks the owner,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/C-65.txt,exit 0,backed
-G-1,"Run once, cured for life: one bigbang run, then no antipattern reaches the owner",GOAL.md:3,goal,probe:cured,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-1.txt,exit 1,refuted
-G-2,"A campus is cured while no antipattern reaches the owner, judged by the gate over the last [cured] window sessions",GOAL.md:8,measure,probe:cured,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-2.txt,exit 1,refuted
+C-01,Splendor,context/contracts.md,contract,Splendor,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-01.txt,exit 0,backed
+C-02,Agent context spec,context/contracts.md,contract,Agent context spec,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-02.txt,exit 1,refuted
+C-03,Pushback is logged,context/contracts.md,contract,Pushback is logged,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-03.txt,exit 0,backed
+C-04,No patronizing briefs,context/contracts.md,contract,No patronizing briefs,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-04.txt,exit 0,backed
+C-05,Harness loads learnings and rules,context/contracts.md,contract,Harness loads learnings and rules,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-05.txt,exit 0,backed
+C-06,Live means proven,context/contracts.md,contract,Live means proven,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-06.txt,exit 0,backed
+C-07,Deterministic spend,context/contracts.md,contract,Deterministic spend,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-07.txt,exit 0,backed
+C-08,Owner stars,context/contracts.md,contract,Owner stars,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-08.txt,exit 0,backed
+C-09,Spend budget,context/contracts.md,contract,Spend budget,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-09.txt,exit 0,backed
+C-10,Cooked before served,context/contracts.md,contract,Cooked before served,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-10.txt,exit 0,backed
+C-11,Measured waste,context/contracts.md,contract,Measured waste,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-11.txt,exit 0,backed
+C-12,One contract list,context/contracts.md,contract,One contract list,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-12.txt,exit 0,backed
+C-13,Codex transcript visibility,context/contracts.md,contract,Codex transcript visibility,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-13.txt,exit 0,backed
+C-14,No drift,context/contracts.md,contract,No drift,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-14.txt,exit 0,backed
+C-15,One writer per worktree,context/contracts.md,contract,One writer per worktree,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-15.txt,exit 0,backed
+C-16,Nested goldfish,context/contracts.md,contract,Nested goldfish,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-16.txt,exit 0,backed
+C-17,Quantum jump on a stall,context/contracts.md,contract,Quantum jump on a stall,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-17.txt,exit 0,backed
+C-18,Nesting is the hierarchy,context/contracts.md,contract,Nesting is the hierarchy,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-18.txt,exit 0,backed
+C-19,Bubbling and placement,context/contracts.md,contract,Bubbling and placement,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-19.txt,exit 0,backed
+C-20,One tank line,context/contracts.md,contract,One tank line,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-20.txt,exit 1 (selected tests only; whole file exit 0),refuted
+C-21,The jump survives the tank,context/contracts.md,contract,The jump survives the tank,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-21.txt,exit 0,backed
+C-22,A jump hands over its children,context/contracts.md,contract,A jump hands over its children,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-22.txt,exit 0,backed
+C-23,The LAB is not in the delivery path,context/contracts.md,contract,The LAB is not in the delivery path,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-23.txt,exit 0,backed
+C-24,Live means served,context/contracts.md,contract,Live means served,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-24.txt,exit 0,backed
+C-25,Progress never dropped,context/contracts.md,contract,Progress never dropped,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-25.txt,exit 0,backed
+C-26,Per-ticket locks,context/contracts.md,contract,Per-ticket locks,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-26.txt,exit 0,backed
+C-27,Compare-and-swap landing,context/contracts.md,contract,Compare-and-swap landing,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-27.txt,exit 0,backed
+C-28,Fixes travel,context/contracts.md,contract,Fixes travel,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-28.txt,exit 0,backed
+C-29,Flow umbrellas,context/contracts.md,contract,Flow umbrellas,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-29.txt,exit 0,backed
+C-30,Leading words hold,context/contracts.md,contract,Leading words hold,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-30.txt,exit 0,backed
+C-31,Packs resolve,context/contracts.md,contract,Packs resolve,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-31.txt,exit 0,backed
+C-32,Notes are facts,context/contracts.md,contract,Notes are facts,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-32.txt,exit 0,backed
+C-33,"Headless, few browsers",context/contracts.md,contract,"Headless, few browsers",7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-33.txt,exit 0,backed
+C-34,Domains reach every agent,context/contracts.md,contract,Domains reach every agent,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-34.txt,exit 0,backed
+C-35,Never block on the owner,context/contracts.md,contract,Never block on the owner,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-35.txt,exit 0,backed
+C-36,Gates ask for experiments,context/contracts.md,contract,Gates ask for experiments,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-36.txt,exit 0,backed
+C-37,Sharpened briefs,context/contracts.md,contract,Sharpened briefs,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-37.txt,exit 0,backed
+C-38,Wake budget,context/contracts.md,contract,Wake budget,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-38.txt,exit 0,backed
+C-39,CEO delegates,context/contracts.md,contract,CEO delegates,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-39.txt,exit 0,backed
+C-40,Shot loads its skills,context/contracts.md,contract,Shot loads its skills,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-40.txt,exit 0,backed
+C-41,Armed wake,context/contracts.md,contract,Armed wake,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-41.txt,exit 0,backed
+C-42,Parallel goldfish,context/contracts.md,contract,Parallel goldfish,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-42.txt,exit 0,backed
+C-43,No owner cards,context/contracts.md,contract,No owner cards,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-43.txt,exit 0,backed
+C-44,Receipts fit the work,context/contracts.md,contract,Receipts fit the work,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-44.txt,exit 0,backed
+C-45,Delivery wakes its receiver,context/contracts.md,contract,Delivery wakes its receiver,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-45.txt,exit 0,backed
+C-46,Tank alerts,context/contracts.md,contract,Tank alerts,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-46.txt,exit 1 (selected tests only; whole file exit 0),refuted
+C-47,Dementia gate aligned,context/contracts.md,contract,Dementia gate aligned,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-47.txt,exit 0,backed
+C-48,Session pushback auto-logged,context/contracts.md,contract,Session pushback auto-logged,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-48.txt,exit 0,backed
+C-49,No agentic versioning slop,context/contracts.md,contract,No agentic versioning slop,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-49.txt,exit 0,backed
+C-50,Closed-loop RSI healing,context/contracts.md,contract,Closed-loop RSI healing,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-50.txt,exit 0,backed
+C-51,Checkpoint receipts,context/contracts.md,contract,Checkpoint receipts,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-51.txt,exit 1 (selected tests only; whole file exit 0),refuted
+C-52,Cheap goldfish,context/contracts.md,contract,Cheap goldfish,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-52.txt,exit 0,backed
+C-53,Progress is visible,context/contracts.md,contract,Progress is visible,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-53.txt,exit 0,backed
+C-54,"One chain, no zombie services",context/contracts.md,contract,"One chain, no zombie services",7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-54.txt,exit 0,backed
+C-55,Cold shot archives the old chain,context/contracts.md,contract,Cold shot archives the old chain,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-55.txt,exit 0,backed
+C-56,The tank is context,context/contracts.md,contract,The tank is context,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-56.txt,exit 0,backed
+C-57,End state restated,context/contracts.md,contract,End state restated,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-57.txt,exit 0,backed
+C-58,Tools before the owner,context/contracts.md,contract,Tools before the owner,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-58.txt,exit 0,backed
+C-59,Cooking is enforced,context/contracts.md,contract,Cooking is enforced,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-59.txt,exit 1 (selected tests only; whole file exit 0),refuted
+C-60,Dementia is gated,context/contracts.md,contract,Dementia is gated,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-60.txt,exit 0,backed
+C-61,Briefs in the owner language,context/contracts.md,contract,Briefs in the owner language,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-61.txt,exit 1 (selected tests only; whole file exit 0),refuted
+C-62,The tank gates dispatch,context/contracts.md,contract,The tank gates dispatch,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-62.txt,exit 1 (selected tests only; whole file exit 0),refuted
+C-63,Receipts are shown,context/contracts.md,contract,Receipts are shown,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-63.txt,exit 1 (selected tests only; whole file exit 0),refuted
+C-64,The CEO decides,context/contracts.md,contract,The CEO decides,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-64.txt,exit 1 (selected tests only; whole file exit 0),refuted
+C-65,Only the CEO asks the owner,context/contracts.md,contract,Only the CEO asks the owner,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/C-65.txt,exit 0,backed
+G-1,"Run once, cured for life: one bigbang run, then no antipattern reaches the owner",GOAL.md:3,goal,probe:cured,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-1.txt,exit 1,refuted
+G-2,"A campus is cured while no antipattern reaches the owner, judged by the gate over the last [cured] window sessions",GOAL.md:8,measure,probe:cured,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-2.txt,exit 1,refuted
 G-3,"check and fix keep every agent on the rail, on every host, from then on",GOAL.md:3,goal,none,,not run,unfalsifiable
-G-4,The owner never repeats a correction,SPEC.md:8,measure,probe:owner-repeats,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-4.txt,exit 1,refuted
-G-5,waste promise: zero tokens spent without moving a Goliath,SPEC.md:13,measure,probe:flat-waste,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-5.txt,exit 1,refuted
-G-6,Owner-owned files change only on the owner's words with an Owner-Approved trailer,GOAL.md:25,measure,probe:owner-approved,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-6.txt,exit 1,refuted
-G-7,Four trends per campus have thresholds declared in guardrail.toml,GOAL.md:40,measure,probe:measures-declared,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-7.txt,exit 1,refuted
-G-8,AGENTS.md is capped at 60 lines,SPEC.md:71,measure,probe:agents-lines,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-8.txt,exit 0,backed
-G-9,A method edit is kept only on a better measured reward (Cooking),AGENTS.md:19,measure,probe:cooking-kept,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-9.txt,exit 1,refuted
-G-10,"determdinistic.py exits 0 with the index, hygiene and prompts checks ok",SPEC.md:123,measure,python3 determdinistic.py,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-10.txt,exit 0,backed
-G-11,dementia_gate.py exits 0 for claude-code,SPEC.md:124,measure,python3 skills/fix/scripts/dementia_gate.py --root . --agent claude-code,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-11.txt,exit 0,backed
-G-12,dementia_gate.py exits 0 for codex,SPEC.md:124,measure,python3 skills/fix/scripts/dementia_gate.py --root . --agent codex,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-12.txt,exit 0,backed
-G-13,dementia_gate.py exits 0 for antigravity,SPEC.md:124,measure,python3 skills/fix/scripts/dementia_gate.py --root . --agent antigravity,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-13.txt,exit 0,backed
-G-14,Installed means each agent's real skill directory and a live probe,AGENTS.md:36,measure,python3 skills/kit/packages.py,7505298+33dirty:rail/evals/audit/2026-12-06/ledger/raw/G-14.txt,exit 1,refuted
+G-4,The owner never repeats a correction,SPEC.md:8,measure,probe:owner-repeats,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-4.txt,exit 1,refuted
+G-5,waste promise: zero tokens spent without moving a Goliath,SPEC.md:13,measure,probe:flat-waste,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-5.txt,exit 1,refuted
+G-6,Owner-owned files change only on the owner's words with an Owner-Approved trailer,GOAL.md:25,measure,probe:owner-approved,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-6.txt,exit 1,refuted
+G-7,Four trends per campus have thresholds declared in guardrail.toml,GOAL.md:40,measure,probe:measures-declared,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-7.txt,exit 1,refuted
+G-8,AGENTS.md is capped at 60 lines,SPEC.md:71,measure,probe:agents-lines,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-8.txt,exit 0,backed
+G-9,A method edit is kept only on a better measured reward (Cooking),AGENTS.md:19,measure,probe:cooking-kept,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-9.txt,exit 1,refuted
+G-10,"determdinistic.py exits 0 with the index, hygiene and prompts checks ok",SPEC.md:123,measure,python3 determdinistic.py,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-10.txt,exit 0,backed
+G-11,dementia_gate.py exits 0 for claude-code,SPEC.md:124,measure,python3 skills/fix/scripts/dementia_gate.py --root . --agent claude-code,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-11.txt,exit 0,backed
+G-12,dementia_gate.py exits 0 for codex,SPEC.md:124,measure,python3 skills/fix/scripts/dementia_gate.py --root . --agent codex,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-12.txt,exit 0,backed
+G-13,dementia_gate.py exits 0 for antigravity,SPEC.md:124,measure,python3 skills/fix/scripts/dementia_gate.py --root . --agent antigravity,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-13.txt,exit 0,backed
+G-14,Installed means each agent's real skill directory and a live probe,AGENTS.md:36,measure,python3 skills/kit/packages.py,7505298+33dirty:.harness/evals/audit/2026-12-06/ledger/raw/G-14.txt,exit 1,refuted
 G-15,Splendor: each delivery is a live result the owner can show,context/contracts.md:80,goal,none,,not run,unfalsifiable
 G-16,"Rotten food: a skill, runbook or glossary change is done only when a cold run passes",context/contracts.md:81,goal,none,,not run,unfalsifiable
 G-17,"Dementia: recover the campus goal, context and acceptance walk from the roadmap and cached handoff",context/contracts.md:82,goal,none,,not run,unfalsifiable
