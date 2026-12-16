@@ -41,6 +41,8 @@ def owner_order(path):
             continue
         content = (row.get("message") or {}).get("content")
         text = content if isinstance(content, str) else " ".join(c.get("text", "") for c in content or [] if isinstance(c, dict) and c.get("type") == "text")
+        if text.lstrip().startswith("<pasted_content"):  # an order the owner pasted is still his order
+            text = re.sub(r"</?pasted_content[^>]*>", "", text)
         if text.strip() and not text.lstrip().startswith("<"):
             last = text.strip()
     return "" if last.endswith("?") or not ORDER.search(last) else last

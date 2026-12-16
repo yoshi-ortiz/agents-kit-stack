@@ -1,25 +1,28 @@
 """facepalm: log each owner-named mistake in its own per-session file, count across sessions, and say when a rule is learned.
 
-  python3 facepalm.py log SESSION "what happened" RULE   one line in .bigbang/facepalms/SESSION.jsonl (RULE is a learnings id, or none)
-  python3 facepalm.py count                              merged on read: total, per rule, breaches (a rule broken twice), mistakes with no rule yet
-A facepalm is learned when its rule exists in context/learnings.md. The same rule twice is a breach, not a second facepalm. Stdlib, no model.
+  python3 facepalm.py log SESSION "what happened" [GATE]  one line in .bigbang/facepalms/SESSION.jsonl
+  python3 facepalm.py learn SESSION GATE                   give this session's open facepalms the gate that now blocks them
+  python3 facepalm.py count                                merged on read: total, per gate, breaches, mistakes with no gate yet
+  python3 facepalm.py hook                                 UserPromptSubmit: log a typed FACEPALM or an interrupt at once
+  python3 facepalm.py stop                                 Stop: hold the reply once per facepalm that has no gate
+A facepalm is learned when a registered gate (`coverage.py gates`) blocks it; a written rule alone does not count. The same gate
+twice is a breach, not a second facepalm. Stdlib, no model.
 """
-import csv
-import io
 import json
 import re
 import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import coverage  # noqa: E402
+
 MIN = 10  # events before a verdict can be anything but unproven, the cooking rule's floor
 
 
 def rules(root):
-    """The learnings ids, from the csv block of context/learnings.md."""
-    text = Path(root, "context/learnings.md").read_text() if Path(root, "context/learnings.md").is_file() else ""
-    block = re.search(r"```csv\n(.*?)```", text, re.S)
-    return {r["id"] for r in csv.DictReader(io.StringIO(block.group(1)))} if block else set()
+    """The ids of the gates registered in this checkout."""
+    return {g["id"] for g in coverage.gates(root) if g["status"] == "registered"}
 
 
 def log(root, session, what, rule="none"):
@@ -61,9 +64,78 @@ def verdict(c):
     return "learned", f"{c['total']} facepalms, each with its own rule, none repeated"
 
 
+PASTED = re.compile(r"<(pasted_content|system-reminder)\b.*?</\1[^>]*>", re.S)
+
+
+def interrupted(transcript):
+    """The owner stopped the last run: the newest user row before this prompt says so."""
+    try:
+        lines = Path(transcript).read_text(errors="ignore").splitlines()[-20:]
+    except OSError:
+        return False
+    for line in reversed(lines):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("type") == "user":
+            return "[Request interrupted" in json.dumps(row.get("message"))
+    return False
+
+
+def hook(root, event):
+    """Log a typed FACEPALM or the words after an interrupt; return the note the model reads, or ''."""
+    typed = PASTED.sub(" ", str(event.get("prompt", ""))).strip()
+    stopped = interrupted(event.get("transcript_path") or "")
+    if not typed or not (stopped or re.search(r"(?i)\bfacepalm\b(?![.\w-])", typed)):
+        return ""
+    session, what = event.get("session_id") or "unknown", ("interrupted, then: " if stopped else "") + typed[:300]
+    if not any(r["session"] == session and r["what"] == what for r in rows(root)):
+        log(root, session, what)
+    return (f"Facepalm logged for session {session}. Without asking: write a test that fails on this mistake, register a gate "
+            "for it, run `python3 skills/fix/scripts/facepalm.py learn SESSION GATE`, then tell the owner once: what derailed, "
+            "the gate, its test.")
+
+
+def stop(root, event):
+    """The reason to hold this Stop, once per open facepalm count, or ''."""
+    session = event.get("session_id")
+    known = rules(root)
+    open_ = sum(r["session"] == session and r.get("rule") not in known for r in rows(root))
+    mark = Path(root) / ".bigbang/facepalms" / f"{session}.asked"
+    if event.get("stop_hook_active") or not open_ or (mark.is_file() and int(mark.read_text() or 0) >= open_):
+        return ""
+    mark.write_text(str(open_))
+    return (f"{open_} facepalm(s) of this session have no gate. Add a failing test and a registered gate, then `facepalm.py learn "
+            f"{session} GATE`. If a tool cannot block it, say so to the owner in one line.")
+
+
+def learn(root, session, gate):
+    path = Path(root) / ".bigbang/facepalms" / f"{session}.jsonl"
+    if gate not in rules(root) or not path.is_file():
+        return 1
+    known, out = rules(root), []
+    for line in path.read_text().splitlines():
+        row = json.loads(line)
+        out.append(json.dumps(row if row.get("rule") in known else {**row, "rule": gate}))
+    path.write_text("\n".join(out) + "\n")
+    return 0
+
+
 def main(argv, root=Path(__file__).resolve().parents[3]):
     if argv[:1] == ["log"] and len(argv) >= 3:
         log(root, argv[1], argv[2], argv[3] if len(argv) > 3 else "none")
+        return 0
+    if argv[:1] == ["learn"] and len(argv) == 3:
+        return learn(root, argv[1], argv[2])
+    if argv[:1] in (["hook"], ["stop"]):
+        try:
+            event = json.load(sys.stdin)
+            why = hook(root, event) if argv[0] == "hook" else stop(root, event)
+        except Exception:
+            return 0  # a read error never holds the owner's prompt
+        if why:
+            print(why if argv[0] == "hook" else json.dumps({"decision": "block", "reason": why}))
         return 0
     c = count(root)
     print(json.dumps({**c, "unruled": [r["what"] for r in c["unruled"]]}, indent=1))

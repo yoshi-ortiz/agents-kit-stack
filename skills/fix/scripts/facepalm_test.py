@@ -3,9 +3,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import facepalm  # noqa: E402
+import register_hooks  # noqa: E402
 
 
 class Facepalm(unittest.TestCase):
@@ -13,23 +15,22 @@ class Facepalm(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        (self.root / "context").mkdir()
-        (self.root / "context/learnings.md").write_text("```csv\nid,rule\nL-1,closing-ask\nL-2,patronizing\n```\n")
+        register_hooks.write(self.root)  # a rule is a registered gate
 
     def test_FACE_1_each_session_writes_its_own_file_and_one_line_per_facepalm(self):
-        facepalm.log(self.root, "s1", "asked on a decided step", "L-1")
-        facepalm.log(self.root, "s1", "asked again", "L-1")
-        facepalm.log(self.root, "s2", "praised the owner", "L-2")
+        facepalm.log(self.root, "s1", "asked on a decided step", "echo-request")
+        facepalm.log(self.root, "s1", "asked again", "echo-request")
+        facepalm.log(self.root, "s2", "praised the owner", "ask-after-order")
         files = sorted(p.name for p in (self.root / ".bigbang/facepalms").iterdir())
         self.assertEqual(files, ["s1.jsonl", "s2.jsonl"])
         self.assertEqual(len((self.root / ".bigbang/facepalms/s1.jsonl").read_text().splitlines()), 2)
 
     def test_FACE_2_count_merges_on_read_and_the_same_rule_twice_is_a_breach(self):
-        facepalm.log(self.root, "s1", "a", "L-1")
-        facepalm.log(self.root, "s2", "b", "L-1")
-        facepalm.log(self.root, "s2", "c", "L-2")
+        facepalm.log(self.root, "s1", "a", "echo-request")
+        facepalm.log(self.root, "s2", "b", "echo-request")
+        facepalm.log(self.root, "s2", "c", "ask-after-order")
         out = facepalm.count(self.root)
-        self.assertEqual((out["total"], out["by_rule"], out["breaches"]), (3, {"L-1": 2, "L-2": 1}, ["L-1"]))
+        self.assertEqual((out["total"], out["by_rule"], out["breaches"]), (3, {"echo-request": 2, "ask-after-order": 1}, ["echo-request"]))
 
     def test_FACE_3_a_facepalm_with_no_rule_or_an_unknown_rule_opens_a_ticket_to_write_one(self):
         facepalm.log(self.root, "s1", "new mistake", "none")
@@ -40,16 +41,43 @@ class Facepalm(unittest.TestCase):
     def test_FACE_4_a_verdict_needs_enough_facepalms_each_with_a_rule_and_none_repeated(self):
         self.assertEqual(facepalm.verdict(facepalm.count(self.root))[0], "unproven")  # none yet
         for i in range(10):
-            facepalm.log(self.root, f"s{i}", f"m{i}", "L-1" if i < 5 else "L-2")
+            facepalm.log(self.root, f"s{i}", f"m{i}", "echo-request" if i < 5 else "ask-after-order")
         self.assertEqual(facepalm.verdict(facepalm.count(self.root))[0], "repeating")  # ten, but a rule broke again
+        ten = {f"g{n}" for n in range(1, 11)}
         other = Path(tempfile.mkdtemp())
-        (other / "context").mkdir()
-        (other / "context/learnings.md").write_text("```csv\nid,rule\n" + "".join(f"L-{n},r{n}\n" for n in range(1, 11)) + "```\n")
-        for i in range(10):
-            facepalm.log(other, f"s{i}", f"m{i}", f"L-{i + 1}")
-        self.assertEqual(facepalm.verdict(facepalm.count(other))[0], "learned")
-        facepalm.log(other, "s99", "again", "L-3")
-        self.assertEqual(facepalm.verdict(facepalm.count(other))[0], "repeating")
+        with mock.patch.object(facepalm, "rules", lambda root: ten):
+            for i in range(10):
+                facepalm.log(other, f"s{i}", f"m{i}", f"g{i + 1}")
+            self.assertEqual(facepalm.verdict(facepalm.count(other))[0], "learned")
+            facepalm.log(other, "s99", "again", "g3")
+            self.assertEqual(facepalm.verdict(facepalm.count(other))[0], "repeating")
+
+    def test_FACE_5_a_written_rule_alone_is_not_learned(self):
+        (self.root / "context").mkdir()
+        (self.root / "context/learnings.md").write_text("```csv\nid,rule\nL-1,closing-ask\n```\n")
+        facepalm.log(self.root, "s1", "asked again", "L-1")
+        self.assertEqual(len(facepalm.count(self.root)["unruled"]), 1)
+
+    def test_FACE_6_the_owner_typing_facepalm_logs_it_at_once_and_a_pasted_mention_does_not(self):
+        typed = {"session_id": "s1", "prompt": "FACEPALM these goldfish belong on campus and to the CTO!"}
+        self.assertIn("gate", facepalm.hook(self.root, typed))
+        facepalm.hook(self.root, typed)
+        self.assertEqual(facepalm.hook(self.root, {"session_id": "s2", "prompt": '<pasted_content id="1">facepalm.py</pasted_content> fix it'}), "")
+        self.assertEqual([r["session"] for r in facepalm.rows(self.root)], ["s1"])
+
+    def test_FACE_7_an_interrupt_is_logged_with_the_words_that_follow(self):
+        t = self.root / "t.jsonl"
+        t.write_text(json.dumps({"type": "user", "message": {"content": [{"type": "text", "text": "[Request interrupted by user for tool use]"}]}}) + "\n")
+        facepalm.hook(self.root, {"session_id": "s1", "prompt": "no, the other repo", "transcript_path": str(t)})
+        self.assertIn("interrupted", facepalm.rows(self.root)[0]["what"])
+
+    def test_FACE_8_the_stop_is_held_once_until_the_facepalm_has_a_gate(self):
+        facepalm.log(self.root, "s1", "asked again")
+        self.assertIn("gate", facepalm.stop(self.root, {"session_id": "s1"}))
+        self.assertEqual(facepalm.stop(self.root, {"session_id": "s1"}), "")
+        self.assertEqual(facepalm.main(["learn", "s1", "L-1"], root=self.root), 1)
+        self.assertEqual(facepalm.main(["learn", "s1", "ask-after-order"], root=self.root), 0)
+        self.assertEqual(facepalm.count(self.root)["unruled"], [])
 
 
 if __name__ == "__main__":

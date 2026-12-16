@@ -58,6 +58,9 @@ class AskAfterOrder(unittest.TestCase):
     def test_ASK_ORDER_2_transcript_de3450e6_told_fix_them_and_asked_to_start(self):
         self.assertTrue(self.stop("Fix them", "All untracked. Start the adapter fix now, in a fresh checkout?"))
 
+    def test_ASK_ORDER_4_a_pasted_order_counts(self):
+        self.assertTrue(self.stop('\n<pasted_content id="2ebc">\nplease fix the tree\n</pasted_content id="2ebc">', "Should I start?"))
+
     def test_ASK_ORDER_3_a_question_from_the_owner_an_outward_step_and_a_second_stop_pass(self):
         self.assertEqual(self.stop("what happened?", "Want me to fix it?"), "")
         self.assertEqual(self.stop("Fix them", "Fixed. Push dev now?"), "")
