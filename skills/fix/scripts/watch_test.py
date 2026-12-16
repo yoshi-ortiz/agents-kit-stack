@@ -198,10 +198,10 @@ class JumpHygieneTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             tankgate.FILE = Path(d, "tank.json")
             tankgate.FILE.write_text(json.dumps({"five": 4, "week": 90, "ts": now - 60}))
-            for careful, gate_code in (("88", 2), ("95", 0)):
+            for careful, gate_code in (("88", 2), ("95", 0)):  # gate_code 2 means past careful; the gate itself only refuses at critical
                 os.environ["TANK_CAREFUL"] = careful
                 try:
-                    self.assertEqual(tankgate.gate({}, now=now, err=io.StringIO()), gate_code)
+                    self.assertEqual(tankgate.gate({}, now=now, err=io.StringIO()), 0)
                     verdict, why = jump.decide([{**CEO4, "cwd": "/c", "state": "idle", "live": True, "lastActivityAt": "2026-12-03T01:00:00+00:00"}],
                                                "/c", 2, {"five": 4, "week": 90, "ts": now - 60},
                                                jump.when("2026-12-03T05:00:00+00:00"), [])
@@ -912,7 +912,7 @@ class PushbackHealingTests(unittest.TestCase):
             self.assertFalse(bad.ok)
             self.assertTrue(bad.cure.startswith("quantum clean:"))
         # 2. Tank thresholds are 85, 89, 95 and 15-min CEO report cadence + minimize-reader-load hold
-        self.assertEqual(dementia_gate.TANK_THRESHOLDS, (85, 89, 95))
+        self.assertEqual(dementia_gate.TANK_THRESHOLDS, (79, 89, 95))
         self.assertTrue(dementia_gate.ceo_report_status(1000, now=1800, open_tickets=2).ok)
         self.assertFalse(dementia_gate.ceo_report_status(1000, now=1900, open_tickets=2).ok)
         good_brief = "- ✅ **REF-35:** dementia_gate.py green\n- 📉 **Burndown:** 1/1 live; tank 5h 40%, week 50%"

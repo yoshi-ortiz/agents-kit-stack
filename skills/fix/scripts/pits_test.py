@@ -728,7 +728,7 @@ class PitsTests(unittest.TestCase):
         import os
         import tankgate
         usage = {"plan": {"status": "ok", "plan": "Pro", "windows": [
-            {"label": "5-hour limit", "percentUsed": 92}, {"label": "Weekly \u00b7 all models", "percentUsed": 61}]}}
+            {"label": "5-hour limit", "percentUsed": 97}, {"label": "Weekly \u00b7 all models", "percentUsed": 61}]}}
         with tempfile.TemporaryDirectory() as tmp:
             tankgate.FILE, tankgate.ALERTS = Path(tmp, "tank.json"), Path(tmp, "alerts.log")
             err = io.StringIO()
@@ -738,7 +738,10 @@ class PitsTests(unittest.TestCase):
             tankgate.record({"tool_response": json.dumps(usage)}, now=2000)
             err = io.StringIO()
             self.assertEqual(tankgate.gate({}, now=2100, err=err), 2)
-            self.assertIn("5-hour 92%", err.getvalue())
+            self.assertIn("5-hour 97%", err.getvalue())
+            careful_only = {"plan": {**usage["plan"], "windows": [{"label": "5-hour limit", "percentUsed": 92}, {"label": "Weekly", "percentUsed": 61}]}}
+            tankgate.record({"tool_response": json.dumps(careful_only)}, now=2200, err=io.StringIO())
+            self.assertEqual(tankgate.gate({}, now=2300, err=io.StringIO()), 0)  # careful drives carefully, it never freezes
             tankgate.record({"tool_response": json.dumps({"plan": {**usage["plan"], "windows": [
                 {"label": "5-hour limit", "percentUsed": 40}, {"label": "Weekly", "percentUsed": 61}]}})}, now=3000)
             self.assertEqual(tankgate.gate({}, now=3100, err=io.StringIO()), 0)
@@ -754,17 +757,17 @@ class PitsTests(unittest.TestCase):
             tankgate.FILE, tankgate.ALERTS = Path(tmp, "tank.json"), Path(tmp, "alerts.log")
             read = lambda five, week=50: (lambda err: (tankgate.record({"tool_response": json.dumps(usage(five, week))},
                                                                        now=1000, err=err), err.getvalue()))(io.StringIO())
-            self.assertEqual(read(84), (0, ""))
-            code, text = read(85)
+            self.assertEqual(read(78), (0, ""))
+            code, text = read(79)
             self.assertEqual(code, 2)
-            self.assertIn("tank alert: 5-hour 85%", text)
+            self.assertIn("tank alert (line 80%): 5-hour 79%", text)  # fires at 79, reads as 80
             self.assertEqual(read(88), (0, ""))  # the same level is reported once
-            self.assertIn("tank careful: 5-hour 89%", read(89)[1])
-            self.assertIn("tank critical: 5-hour 95%", read(95)[1])  # third level at 95
+            self.assertIn("tank careful (line 90%): 5-hour 89%", read(89)[1])  # fires at 89, reads as 90
+            self.assertIn("tank critical (line 95%): 5-hour 95%", read(95)[1])  # third level at 95
             self.assertEqual(read(97), (0, ""))  # critical holds to reset
-            self.assertIn("tank alert: weekly 86%", read(30, 86)[1])  # the 5h window fell and re-armed
-            self.assertEqual(read(30, 86), (0, ""))
-            self.assertIn("tank alert: 5-hour 85%", read(85, 86)[1])  # 5h re-armed under 85
+            self.assertIn("tank alert (line 80%): weekly 80%", read(30, 80)[1])  # the 5h window fell and re-armed
+            self.assertEqual(read(30, 80), (0, ""))
+            self.assertIn("tank alert (line 80%): 5-hour 79%", read(79, 80)[1])  # 5h re-armed under 79
             self.assertEqual(len(Path(tmp, "alerts.log").read_text().splitlines()), 5)
 
     def test_REF_31_every_test_a_contract_or_the_jump_spec_names_exists(self):
@@ -814,13 +817,13 @@ class PitsTests(unittest.TestCase):
             tankgate.FILE, tankgate.ALERTS = Path(tmp, "tank.json"), Path(tmp, "alerts.log")
             try:
                 for env, careful, code in (({}, 89, 2), ({"TANK_CAREFUL": "95"}, 95, 0), ({"TANK_LEVELS": "85,95,98"}, 95, 0),
-                                           ({"TANK_CAREFUL": "oops"}, 89, 2)):
+                                           ({"TANK_CAREFUL": "oops"}, 89, 2)):  # code: 2 means past careful; the gate itself never freezes there
                     os.environ.pop("TANK_CAREFUL", None)
                     os.environ.pop("TANK_LEVELS", None)
                     os.environ.update(env)
                     tankgate.record({"tool_response": json.dumps(week90)}, now=1000, err=io.StringIO())
                     self.assertEqual(tankgate.careful(), careful, env)
-                    self.assertEqual(tankgate.gate({}, now=1100, err=io.StringIO()), code, env)
+                    self.assertEqual(tankgate.gate({}, now=1100, err=io.StringIO()), 0, env)  # past careful the gate lets work start
                     self.assertEqual(tankgate.status(now=1100).startswith("tank careful:"), code == 2, env)
             finally:
                 os.environ.pop("TANK_CAREFUL", None)

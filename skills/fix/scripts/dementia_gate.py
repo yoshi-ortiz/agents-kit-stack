@@ -23,7 +23,7 @@ import tankgate  # noqa: E402
 import watch  # noqa: E402
 
 SLANG = ("cooking", "align", "consult", "food quality", "coach")
-TANK_THRESHOLDS = tankgate.DEFAULT_LEVELS  # (85, 89, 95)
+TANK_THRESHOLDS = tankgate.DEFAULT_LEVELS  # (79, 89, 95), read as 80, 90, 95
 CEO_REPORT_SECONDS = 900  # 15 minutes
 CODEX_MAX_BYTES = 32_768
 BOARD_TOPICS = ("scope", "budget", "pivot", "conflict")
