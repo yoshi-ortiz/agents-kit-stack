@@ -18,12 +18,12 @@ only when every linked ticket is **live**. Pillar two: the **burndown** that cou
 _Avoid_: milestone, epic (an epic is the roadmap section a Goliath heads), feature
 
 **Verbatim**:
-The owner's exact words, dated and stored in `draft/requirements.md` (a campus keeps its own under `guardrail.toml` `spec`) as `R<n>`, never paraphrased and written only by
+The owner's exact words, dated and stored in `context/requirements.md` as `R<n>`, never paraphrased and written only by
 `bigbang goals`. It is the trace behind a decision, not the steering wheel.
 _Avoid_: quote (the act of hunting one is the antipattern), spec
 
 **Grounded instinct**:
-The agent's current reading of what the owner wants, in `draft/instinct.md`, built from the **Goliath**, the handoff,
+The agent's current reading of what the owner wants, in `context/instinct.md`, built from the **Goliath**, the handoff,
 the running product and the **verbatim** items, each reading naming its sources. It leads decisions and is revised when
 evidence changes; a conflict with a verbatim item is shown to the owner once, by the CEO.
 _Avoid_: assumption, guess, requirement
@@ -266,7 +266,7 @@ _Avoid_: tracker, database
 
 **Domain index**:
 The cross-campus view the ORM builds from every campus's declarations: pointers and tags, never copied facts.
-Not built: no code generates the per-campus view.
+Each campus sees it as its generated `context/domains.external.md`.
 _Avoid_: registry, monorepo
 
 **Owner step**:
