@@ -22,6 +22,7 @@ HOOKS = (
     ("PreToolUse", "mcp__ccd_session__start_session|mcp__ccd_session__hand_off_to_session", "railgate.py session"),   # no Genius or Manager under the LAB
     ("UserPromptSubmit", None, "facepalm.py hook"),   # a typed FACEPALM or an interrupt is logged at once
     ("Stop", None, "facepalm.py stop"),   # a facepalm with no gate holds the reply once
+    ("Stop", None, "specgate.py"),        # design findings are written to a file, not left in chat
     ("Stop", None, "uigate.py"),          # a UI claim needs a passing UI test of this app
     ("Stop", None, "preachgate.py"),      # an enforcement claim needs a check that exists
     ("Stop", None, "preachgate.py log"),  # done with nothing run after the last change, logged

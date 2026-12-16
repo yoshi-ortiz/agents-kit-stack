@@ -82,6 +82,26 @@ class ContextTests(unittest.TestCase):
                                 "skills/sketch/SKILL.md,description,frontier,term\n")
         self.assertEqual([], self.fails())
 
+    def test_CTX_7_a_disregarded_folder_is_not_indexed_followed_or_required(self):
+        import tempfile as tf
+        with tf.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            (root / "chaos").mkdir()
+            (root / "AGENTS.md").write_text("LAB [old](chaos/a.md)\n")
+            (root / "chaos/a.md").write_text("[gone](missing.md)\n")
+            (root / "words.csv").write_text("file,window,word,kind\nAGENTS.md,head:1,LAB,pretrained\nchaos/a.md,head:1,nothing,pretrained\n")
+            (root / "guardrail.toml").write_text('[context]\nfiles = ["*.md", "chaos/*.md"]\nwords = "words.csv"\ncover = true\ndisregard = ["chaos"]\n')
+            self.assertEqual(C.check(root)[0], [])
+
+    def test_CTX_8_a_curated_file_cannot_cite_a_disregarded_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            (root / "chaos").mkdir()
+            (root / "chaos/a.md").write_text("old\n")
+            (root / "AGENTS.md").write_text("LAB [old](chaos/a.md)\n")
+            (root / "guardrail.toml").write_text('[context]\nfiles = ["AGENTS.md"]\ndisregard = ["chaos"]\ncurated = ["AGENTS.md"]\n')
+            self.assertEqual([what for _, what in C.check(root)[0]], ["cites chaos/a.md, a disregarded folder"])
+
     def test_REF_3_unreached_indexed_file_fails(self):
         self.write("skills/build/SKILL.md", "---\nname: build\ndescription: Build.\n---\n")
         self.assertIn("skills/build/SKILL.md: unreached from AGENTS.md (max 2)", self.fails())

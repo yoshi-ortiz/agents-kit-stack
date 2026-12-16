@@ -495,7 +495,7 @@ class GeniusIsTheLastLevel(unittest.TestCase):
 class NoObsoleteHierarchy(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[3]
     GONE = {"AGENTS.md": ["Specialist (goldfish"], "skills/babysit/MODEL.md": ["Specialist (goldfish"], "GLOSSARY.md": ["_Avoid_: manager", "mini-genius"],
-            "TODO.md": ["a CEO starts from the LAB session", "needs nesting under the LAB"], "context/contracts.md": ["LAB, CEO, CTO and goldfish nest"],
+            "releases/README.md": ["a CEO starts from the LAB session", "needs nesting under the LAB"], "context/contracts.md": ["LAB, CEO, CTO and goldfish nest"],
             "skills/fix/scripts/jump.py": ["not under the LAB"]}
 
     def test_REF_33_a_superseded_hierarchy_line_does_not_come_back(self):

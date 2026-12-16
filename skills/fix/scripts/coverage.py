@@ -40,6 +40,7 @@ GATES = (
     ("genius-under-architect", "LAB director", "railgate.py session", "PreToolUse"),
     ("lab-coaches-campus", "LAB director", "railgate.py campus-work", "PreToolUse"),
     ("facepalm-loop", "LAB director", "facepalm.py stop", "Stop"),
+    ("design-written", "every role", "specgate.py", "Stop"),
     ("spec-rows", "Architect (CTO)", "../../suite/determdinistic/root.py", ""),  # needs [spec_rows] in the campus guardrail.toml
 )
 

@@ -87,7 +87,7 @@ def hook(root, event):
     """Log a typed FACEPALM or the words after an interrupt; return the note the model reads, or ''."""
     typed = PASTED.sub(" ", str(event.get("prompt", ""))).strip()
     stopped = interrupted(event.get("transcript_path") or "")
-    if not typed or not (stopped or re.search(r"(?i)\bfacepalm\b(?![.\w-])", typed)):
+    if not typed or not (stopped or re.search(r"\bFACEPALM\b|^(?i:facepalm)\b(?![.\w-])", typed)):
         return ""
     session, what = event.get("session_id") or "unknown", ("interrupted, then: " if stopped else "") + typed[:300]
     if not any(r["session"] == session and r["what"] == what for r in rows(root)):

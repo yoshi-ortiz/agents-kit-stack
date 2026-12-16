@@ -65,6 +65,11 @@ class Facepalm(unittest.TestCase):
         self.assertEqual(facepalm.hook(self.root, {"session_id": "s2", "prompt": '<pasted_content id="1">facepalm.py</pasted_content> fix it'}), "")
         self.assertEqual([r["session"] for r in facepalm.rows(self.root)], ["s1"])
 
+    def test_FACE_9_transcript_19d1f963_the_word_facepalm_inside_an_order_is_not_a_facepalm(self):
+        order = "make it disregard chaos for curation only and facepalm reading.\n\ncommit this as the v0.9 starting point"
+        self.assertEqual(facepalm.hook(self.root, {"session_id": "s1", "prompt": order}), "")
+        self.assertEqual(facepalm.rows(self.root), [])
+
     def test_FACE_7_an_interrupt_is_logged_with_the_words_that_follow(self):
         t = self.root / "t.jsonl"
         t.write_text(json.dumps({"type": "user", "message": {"content": [{"type": "text", "text": "[Request interrupted by user for tool use]"}]}}) + "\n")
