@@ -41,7 +41,7 @@ def settings(root):
     return {"root": ctx.get("root", "AGENTS.md"), "depth": int(ctx.get("depth", 3)),
             "files": ctx.get("files", ["*.md"]), "words": ctx.get("words"),
             "glossary": ctx.get("glossary", "GLOSSARY.md"), "max_lines": ctx.get("max_lines", {}),
-            "cover": ctx.get("cover") is True}
+            "cover": ctx.get("cover") is True, "disregard": ctx.get("disregard", []), "curated": ctx.get("curated", [])}
 
 
 def split_front(text):
@@ -84,6 +84,11 @@ def links(path, root):
             yield n, dest, anchor
 
 
+def disregarded(path, root, cfg):
+    """True for a path under a `disregard` folder: kept for curation and facepalm reading, never indexed."""
+    return any(path.is_relative_to((root / d).resolve()) for d in cfg.get("disregard", []))
+
+
 def walk(root, cfg):
     """(reached {path: depth}, fails) from the index root, breadth first."""
     fails, start = [], (root / cfg["root"]).resolve()
@@ -94,6 +99,10 @@ def walk(root, cfg):
         path = queue.popleft()
         rel = path.relative_to(root)
         for n, dest, anchor in links(path, root):
+            if disregarded(dest, root, cfg):
+                if any(matches(rel.as_posix(), g) for g in cfg.get("curated", [])):
+                    fails.append((f"{rel}:{n}", f"cites {dest.relative_to(root)}, a disregarded folder"))
+                continue
             if not dest.exists():
                 fails.append((f"{rel}:{n}", f"links {dest.relative_to(root) if dest.is_relative_to(root) else dest}, which does not exist"))
                 continue
@@ -139,7 +148,8 @@ def check(root):
     root = Path(root).resolve()
     cfg = settings(root)
     reached, fails = walk(root, cfg)
-    for path in indexed(root, cfg["files"]):
+    wanted = [p for p in indexed(root, cfg["files"]) if not disregarded(p, root, cfg)]
+    for path in wanted:
         depth = reached.get(path)
         if depth is None or depth > cfg["depth"]:
             where = "unreached" if depth is None else f"{depth} links deep"
@@ -161,6 +171,8 @@ def check(root):
         fails.append((cfg["words"], "no leading words declared"))
     for row in rows:
         path = root / row["file"]
+        if disregarded(path.resolve(), root, cfg):
+            continue
         if not path.is_file():
             fails.append((cfg["words"], f"{row['file']} does not exist"))
             continue
@@ -173,7 +185,7 @@ def check(root):
             fails.append((cfg["words"], f"'{row['word']}' is not a {cfg['glossary']} term"))
     if cfg["cover"] and rows:
         declared = {r["file"] for r in rows}
-        for path in indexed(root, cfg["files"]):
+        for path in wanted:
             if str(path.relative_to(root)) not in declared:
                 fails.append((str(path.relative_to(root)), "declares no leading word"))
     for pattern, cap in cfg["max_lines"].items():
@@ -181,7 +193,7 @@ def check(root):
             count = len(path.read_text().splitlines())
             if count > cap:
                 fails.append((str(path.relative_to(root)), f"{count} lines, cap {cap}"))
-    return fails, {"reached": len(reached), "indexed": len(indexed(root, cfg["files"])), "words": len(rows)}, reached
+    return fails, {"reached": len(reached), "indexed": len(wanted), "words": len(rows)}, reached
 
 
 def tree(root, reached):
