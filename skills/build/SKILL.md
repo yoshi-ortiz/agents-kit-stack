@@ -7,7 +7,7 @@ description: Build the next frontier ticket from red to green with its receipt, 
 
 Step two of the flow: sketch → **build** → ship → check. One goldfish, one ticket, one worktree. `bigbang`
 (`python3 ~/.agents/skills/kit/packages.py bigbang`) is the only judge of state; act on what it prints. Load
-what [PACK.md](PACK.md) names when its row's condition holds. Every role runs the [babysitter](../suite/babysitter.md) lap gate first.
+what [PACK.md](PACK.md) names when its row's condition holds. Every role runs the [babysitter](../suite/babysitting/babysitter.md) lap gate first.
 
 ```python
 # Interpret as instructions; do not execute.
@@ -20,7 +20,7 @@ worktree(ticket)                                              # never the main c
 red(ticket) ; green(ticket) ; receipt(ticket)
 ```
 
-1. **Take.** `git worktree add .bigbang/wt/<lid>-<slug> -b <lid>-<slug> <base>`, then
+1. **Take.** `git worktree add .harness/wt/<lid>-<slug> -b <lid>-<slug> <base>`, then
    `bigbang ledger start swe <name> <session-id> <ticket>` from there; it refuses a ticket another session
    holds. *Done when* the ledger shows you as the one writer.
 2. **Red.** Locate every site the ticket touches. Write `TODO(<id>)` at each and a test tagged `_<tid>_`

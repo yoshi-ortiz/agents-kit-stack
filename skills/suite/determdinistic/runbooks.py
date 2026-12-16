@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""runbooks: read the suite runbooks (skills/suite/*.md) and write them safely. The editor (editor.py), its commands
+"""runbooks: read the suite runbooks (SOURCES) and write them safely. The editor (editor.py), its commands
 (runbooks_cmd.py) and the agent server (runbooks_mcp.py) share this. Run it to open the editor.
 """
 import contextlib
@@ -14,7 +14,10 @@ import sys
 import threading
 from pathlib import Path
 
-SOURCES = ["skills/suite/*.md"]
+SOURCES = ["skills/suite/babysitting/[!p]*.md", "skills/suite/babysitting/personalities.md", "skills/suite/fat/*.md",
+           "skills/suite/domain-snob/*.md", "skills/sketch/project.md", "skills/build/implement.md",
+           "skills/ship/ship-and-land.md", "skills/check/observe.md", "skills/fix/facepalms.md", "skills/fix/fix-helper.md",
+           "skills/kit/kit-helper.md"]
 HERE = Path(__file__).resolve().parent
 VENDOR = HERE / "vendor" / "blockly"
 FENCE = re.compile(r"^```(\w*)\s*$")
@@ -90,8 +93,8 @@ def sources(root, globs=None):
 
 def target_key(url, known):
     """The node key a link to a sibling suite runbook points at (`shots.md#cold-shot`, or `shots.md`: its first method), else
-    empty: external links, links outside skills/suite and links to a method that does not exist stay text. known = [key]."""
-    if url.startswith(("http:", "https:", "//", "mailto:", "../")):
+    empty: external links, links outside the runbooks and links to a method that does not exist stay text. known = [key]."""
+    if url.startswith(("http:", "https:", "//", "mailto:")):
         return ""
     name, _, frag = url.partition("#")
     if not name.endswith(".md"):
@@ -100,15 +103,15 @@ def target_key(url, known):
     key = f"{base}--{frag}" if frag else next((k for k in known if k.startswith(f"{base}--")), "")
     return key if key in known else ""
 MAX_VALUE = 8000
-LAYOUT = "rail/runbooks.layout.csv"
+LAYOUT = ".harness/runbooks.layout.csv"
 
 
 def read_layout(root):
-    """Where each runbook sits, and which runbooks are the loop (`flow`), declared in rail/runbooks.layout.csv. The hand-offs between
+    """Where each runbook sits, and which runbooks are the loop (`flow`), declared in .harness/runbooks.layout.csv. The hand-offs between
     the loop runbooks are drawn as arrows; nothing else is painted. Rows with a bad kind or a non-number place are skipped."""
     path = Path(root) / LAYOUT
     out = {"pos": {}, "flow": [], "shapes": [], "cards": {}, "colors": {}, "styles": {}}
-    styles = Path(root) / "rail/styles.csv"
+    styles = Path(root) / ".harness/styles.csv"
     if styles.is_file():
         out["styles"] = {r["name"]: r["value"] for r in csv.DictReader(io.StringIO(styles.read_text()))}
     if not path.is_file():
@@ -152,7 +155,7 @@ def locked(root, rels):
     """One lock per runbook file, taken in name order: edits to different runbooks never wait for each other."""
     with contextlib.ExitStack() as stack:
         for rel in sorted(rels):
-            lock = Path(root) / "rail" / ".locks" / (rel.replace("/", "__") + ".lock")
+            lock = Path(root) / ".harness" / ".locks" / (rel.replace("/", "__") + ".lock")
             lock.parent.mkdir(parents=True, exist_ok=True)
             f = stack.enter_context(open(lock, "w"))
             fcntl.flock(f, fcntl.LOCK_EX)

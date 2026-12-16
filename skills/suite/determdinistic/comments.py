@@ -76,7 +76,7 @@ def open_(root, tag=None):
     return sorted((r for r in found if tag is None or tag in r["tags"]), key=lambda r: r["ts"])
 
 
-LOCKS = "rail/.locks"  # ignored by git: who is waiting and the last press of Send
+LOCKS = ".harness/.locks"  # ignored by git: who is waiting and the last press of Send
 
 
 def for_agent(root):

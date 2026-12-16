@@ -155,7 +155,7 @@ class Babysitter(Loop):
     retired = {"babysitter.md": "the suite babysitter", "pits.md": "the check skill"}
 
     def missing(self):
-        return super().missing() + ([] if (SKILLS / "suite/babysitter.md").is_file() else ["suite/babysitter.md"])
+        return super().missing() + ([] if (SKILLS / "suite/babysitting/babysitter.md").is_file() else ["suite/babysitting/babysitter.md"])
 
     def probe(self, ctx):
         fails = super().probe(ctx)

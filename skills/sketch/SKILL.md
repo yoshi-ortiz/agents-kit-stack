@@ -7,21 +7,21 @@ description: Sketch the next frontier of a Goliath with the owner. Reuse what th
 
 Step one of the flow: **sketch** → build → ship → check. Sketch details the **frontier** and nothing past it;
 a ticket drafted ahead is **waste**. `bigbang` means `python3 ~/.agents/skills/kit/packages.py bigbang`.
-Load what [PACK.md](PACK.md) names when its row's condition holds. Every role runs the [babysitter](../suite/babysitter.md) lap gate first.
+Load what [PACK.md](PACK.md) names when its row's condition holds. Every role runs the [babysitter](../suite/babysitting/babysitter.md) lap gate first.
 
 ```python
 # Interpret as instructions; do not execute.
 goliath, frontier = bigbang_brief().next_frontier             # check named it; a new Goliath starts empty
 if not goliath: ask_owner_once("which Goliath, and what does the owner see when it is won?")
 for need in frontier.needs:
-    need.home = domain_index.find(need)                       # context/domains.external.md
+    need.home = domain_index.find(need)                       # other campuses' declarations
     if need.home: link(need, need.home)                       # reuse beats rebuild
 if any(open_choice(n) for n in frontier.needs): settle_by_prototype_first()
 proceed("tickets")
 ```
 
 1. **Frontier.** Read the Goliath and frontier from `bigbang brief`. *Done when* both are named in one line.
-2. **Reuse.** Read `context/domains.external.md`. Link each need to the campus and path that already holds
+2. **Reuse.** Read the other campuses' `guardrail.toml` and backlog. Link each need to the campus and path that already holds
    it, or mark it new. *Done when* every need is linked or marked new.
 3. **Brief.** `bigbang sketch` opens `sketch/BRIEF.md`. Fill one plain line per need, from what the owner
    said in this conversation. *Done when* each line maps to one need.

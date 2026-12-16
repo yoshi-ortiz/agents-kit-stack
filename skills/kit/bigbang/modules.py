@@ -323,8 +323,8 @@ def brief_main(kit, pack, out):
     for problem in problems:
         out(f"FAIL: brief: {problem}")
     if text:
-        (root / ".bigbang").mkdir(exist_ok=True)
-        (root / ".bigbang/brief.md").write_text(text)
+        (root / ".harness").mkdir(exist_ok=True)
+        (root / ".harness/brief.md").write_text(text)
         out(text.rstrip("\n"))
     return int(bool(problems))
 

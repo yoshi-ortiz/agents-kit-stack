@@ -16,7 +16,7 @@ import runbooks as rb
 
 SUITE = "skills/suite"
 LAYOUT_HEAD = ["kind", "key", "x", "y", "w", "h", "label", "flow"]
-UNDO = "rail/.locks/undo.json"
+UNDO = ".harness/.locks/undo.json"
 BEHAVIORS = "draft/behaviors.csv"
 FENCE_OF = {"recipe": "python", "prompt": "csv", "flow": "mermaid"}
 
@@ -597,7 +597,7 @@ def wire(f, id, to):
     write_table(f, "blocks", rows, head)
 
 
-STYLES = "rail/styles.csv"
+STYLES = ".harness/styles.csv"
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 

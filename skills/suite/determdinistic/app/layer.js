@@ -1,5 +1,5 @@
 // The behavior layer on the map: derived from /behaviors on every change, drawn inside its home section (Kit or Fix).
-// Homes come from context/architecture.csv. Nothing here is saved to the board; a section moved takes its behaviors along.
+// Homes come from draft/architecture.csv. Nothing here is saved to the board; a section moved takes its behaviors along.
 import { svgEl, store } from './store.js';
 import { openOn, loadNotes } from './panel.js';
 import { paint } from './paint.js';

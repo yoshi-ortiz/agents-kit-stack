@@ -1,5 +1,5 @@
 // Color, the way a design tool does it: styles are named colors shared by everything that uses them; a free color is one object's own.
-// All of it is how the board looks: rail/styles.csv and the layout file, never the graph agents read.
+// All of it is how the board looks: .harness/styles.csv and the layout file, never the graph agents read.
 import { node, store, send } from './store.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;

@@ -8,7 +8,7 @@ description: Check a lap of the flow. Measure waste and Goliath burn from the se
 Step four of the flow: sketch → build → ship → **check** → repeat. Check is the scorer: it measures, it does
 not repair. `bigbang` means `python3 ~/.agents/skills/kit/packages.py bigbang`; `P` means
 `python3 ~/.agents/skills/fix/scripts/pits.py`. Load what [PACK.md](PACK.md) names when its row's condition
-holds. Every role runs the [babysitter](../suite/babysitter.md) lap gate first.
+holds. Every role runs the [babysitter](../suite/babysitting/babysitter.md) lap gate first.
 
 ```python
 # Interpret as instructions; do not execute.
@@ -31,7 +31,7 @@ brief(lap, reward, frontier)
 4. **Frontier.** Read the backlog through the ORM (`determdinistic tickets --sql`) and name the next
    frontier: the Goliath, its unwon Pareto walk and the tickets that walk needs. *Done when* sketch can start
    from that one line.
-5. **Brief.** Screenshot the product into `.bigbang/status/`, run `bigbang brief`, and send the owner at most
+5. **Brief.** Screenshot the product into `.harness/status/`, run `bigbang brief`, and send the owner at most
    five one-line bullets, red first: burndown, waste, reward, next frontier, owner steps.
    *Done when* the brief is sent with its screenshots.
 

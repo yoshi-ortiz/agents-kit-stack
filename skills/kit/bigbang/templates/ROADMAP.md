@@ -2,7 +2,7 @@
 
 Start a session with `@ROADMAP.md`. The owner steers by chat; this page is where it lands.
 
-- **Status** ("how are we doing?"): run `bigbang`, screenshot the project into `.bigbang/status/`, run
+- **Status** ("how are we doing?"): run `bigbang`, screenshot the project into `.harness/status/`, run
   `bigbang brief`, and answer with its Markdown and the screenshots attached. A ticket's state comes only from
   `bigbang` (tests and a committed receipt on base), never from this page or a tracker.
 - **Priority** ("do X first"): rewrite `Order:`. **Spec** ("X should show Y"): edit that ticket's `entry:` or

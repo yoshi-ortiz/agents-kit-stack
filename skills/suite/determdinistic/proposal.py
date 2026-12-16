@@ -17,8 +17,8 @@ from pathlib import Path
 import runbooks as rb
 import runbooks_cmd as cmd
 
-FILE = "rail/.locks/proposal.json"  # ignored by git
-COPIED = ("skills", "context", "rail", "GLOSSARY.md", "AGENTS.md", "README.md")
+FILE = ".harness/.locks/proposal.json"  # ignored by git
+COPIED = ("skills", "context", ".harness", "GLOSSARY.md", "AGENTS.md", "README.md")
 _preview = {}
 _build = threading.Lock()  # one builder of the preview copy; a second request waits for it and reads the same folder
 
@@ -144,7 +144,7 @@ def _amend(root, name, args):
 
 
 def _stamp(root, waiting):
-    return (str(root), waiting["ts"], tuple(sorted((str(p), p.stat().st_mtime_ns) for pattern in ("draft/*.csv", "rail/*.csv", "skills/suite/*.md") for p in Path(root).glob(pattern))))
+    return (str(root), waiting["ts"], tuple(sorted((str(p), p.stat().st_mtime_ns) for pattern in ("draft/*.csv", ".harness/*.csv", "skills/suite/*/*.md", "skills/*/*.md") for p in Path(root).glob(pattern))))
 
 
 def preview(root):

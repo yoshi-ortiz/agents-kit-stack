@@ -94,8 +94,8 @@ def claude_rule_targets(root):
     targets = []
     compass = rail.get("compass") if isinstance(rail.get("compass"), list) else []
     if "babysitter" in compass:
-        local = "skills/suite/babysitter.md"
-        targets.append((".claude/rules/babysitter.md", f"@{local}" if (root / local).is_file() else "@~/.claude/skills/suite/babysitter.md"))
+        local = "skills/suite/babysitting/babysitter.md"
+        targets.append((".claude/rules/babysitter.md", f"@{local}" if (root / local).is_file() else "@~/.claude/skills/suite/babysitting/babysitter.md"))
     learnings = homed("docs/specs/learnings.md", rail)
     if (root / learnings).is_file():
         targets.append((".claude/rules/learnings.md", f"@{learnings}"))

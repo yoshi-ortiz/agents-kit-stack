@@ -23,7 +23,7 @@ def dangling(root):
     methods = {f"{f['slug']}--{m['slug']}" for f in files for m in f["methods"]}
     behaviors, blocks = rows(root, "draft/behaviors.csv"), rows(root, "draft/blocks.csv")
     domains, team, arch = rows(root, "draft/domains.csv"), rows(root, "draft/team.csv"), rows(root, "draft/architecture.csv")
-    layout = rows(root, "rail/runbooks.layout.csv")
+    layout = rows(root, ".harness/runbooks.layout.csv")
     import behaviors as facts
     ids = {r["id"] for r in blocks}
     cards = {r["group"] for r in behaviors} | {r["sector"] for r in domains} | {"role:" + r["role"] for r in team} | {"block:" + i for i in ids} | set(facts.KIT_GROUPS)

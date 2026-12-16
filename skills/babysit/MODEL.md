@@ -8,15 +8,15 @@ The Super Human is the owner: majority stakeholder, company owner and full board
 
 **Architect and goldfish.** The Architect may write code, but its job is to supervise a highly skilled goldfish (SME/SWE): brief it, run the deciding check on what it returns, integrate. The Manager is never nested under the LAB. The Genius session is titled `Genius: <ticket>` and starts nothing.
 
-**Models and the eval.** Resolve the role, model and effort from the [active host's shot route](../suite/shots.md) and [vendor index](../../vendors/README.md). Carry the owner's explicit model choice through the brief. Record the model and effort the host actually used. A brief names one `Eval:` command and its baseline. For agent performance, use a supported transcript observer and record what it observed. `shot_eval.py` currently scores Claude transcripts; its score is not evidence for another host.
+**Models and the eval.** Resolve the role, model and effort from the [active host's shot route](../suite/fat/shots.md) and [vendor index](../../vendors/README.md). Carry the owner's explicit model choice through the brief. Record the model and effort the host actually used. A brief names one `Eval:` command and its baseline. For agent performance, use a supported transcript observer and record what it observed. `shot_eval.py` currently scores Claude transcripts; its score is not evidence for another host.
 
-**Behavior in every campus.** The [babysitter runbook](../suite/babysitter.md) owns the policy; the host route owns the tool calls. Read the campus index, guardrail, backlog and last handoff before acting. Keep the campus Goliath and its receipts in the campus; keep cross-campus method changes and their cooking receipts in the LAB.
+**Behavior in every campus.** The [babysitter runbook](../suite/babysitting/babysitter.md) owns the policy; the host route owns the tool calls. Read the campus index, guardrail, backlog and last handoff before acting. Keep the campus Goliath and its receipts in the campus; keep cross-campus method changes and their cooking receipts in the LAB.
 
 | Move | Decision and receipt |
 | --- | --- |
-| LAB cooking | Compare the current method and the proposal on the same episode and Pareto walks. Record both outcomes and waste per accepted receipt. Keep the change only by the [cooking rule](../suite/babysitter.md#cooking). |
+| LAB cooking | Compare the current method and the proposal on the same episode and Pareto walks. Record both outcomes and waste per accepted receipt. Keep the change only by the [cooking rule](../suite/babysitting/babysitter.md#cooking). |
 | Campus splendor | Write projected versus result before the deciding run. Walk the product as its user, show the receipt, and require the campus gates and peer check before delivery. |
-| Cure dementia | Recover the Goliath, authority and the next unmet walk from campus evidence. Repair the context or rail that caused the drift. Replay the same symptom and show that the next action changed. Use the [host route](../suite/shots.md) for any authorized restart. |
+| Cure dementia | Recover the Goliath, authority and the next unmet walk from campus evidence. Repair the context or rail that caused the drift. Replay the same symptom and show that the next action changed. Use the [host route](../suite/fat/shots.md) for any authorized restart. |
 | Build the lever | When the owner has to repeat a correction, preserve the exact evidence, trace the first wrong decision, and put a reusable check where that decision is made. Replay a failing case and an allowed case. If the host only supports observation, record a detector and name the unproved tool gate. |
 
 Use behavior gates to distinguish a runbook instruction, a transcript detector and a tool that actually refuses the action. An installed context entry proves the route is available. A cold receipt proves the behavior on that host.

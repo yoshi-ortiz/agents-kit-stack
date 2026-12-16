@@ -9,7 +9,7 @@ Reads `[context]` from the project's guardrail.toml:
     root = "AGENTS.md"                      # the index tree starts here
     depth = 3                               # every indexed file is reachable within this many links
     files = ["*.md", "skills/*/SKILL.md"]   # globs that must be reached from root
-    words = "context/leading-words.csv"     # file,window,word,kind: each word front-loaded in its window
+    words = "spec/leading-words.csv"     # file,window,word,kind: each word front-loaded in its window
     cover = true                            # every indexed file declares at least one leading word
     glossary = "GLOSSARY.md"                # kind=term words must be a bold term here
     [context.max_lines]                     # glob = cap on a file's lines

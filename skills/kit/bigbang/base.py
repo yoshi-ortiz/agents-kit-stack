@@ -16,7 +16,7 @@ SKILLS = HERE.parent.parent  # the skills root bigbang ships in (kit/bigbang): t
 DETERMDINISTIC = next((d / "determdinistic" / "determdinistic.py" for d in (HERE.parent, HERE.parent.parent, HERE.parent.parent / "suite")
                        if (d / "determdinistic" / "determdinistic.py").is_file()), HERE.parent / "determdinistic" / "determdinistic.py")
 RAIL = "guardrail.toml"
-STATE = ".bigbang"
+STATE = ".harness"
 WORKTREE = f"{STATE}/wt"
 TIMEOUT = 1800  # seconds for one project command (tests, evidence, mise)
 REQ_PATTERN = r"R[0-9]+(?:\.[0-9]+)?"

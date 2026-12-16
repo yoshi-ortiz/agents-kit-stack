@@ -34,7 +34,7 @@ def cases_file(root):
 def card_file(root):
     return f"{tanks_dir(root)}/card.json"
 LEDGER = "TANKS.md"
-ARTIFACTS = ".bigbang/tanks"
+ARTIFACTS = ".harness/tanks"
 HERE = Path(__file__).absolute()
 FIXTURES = HERE.parent / "fixtures"
 CASE_KEYS = ("id", "fixture", "prompt", "grade", "oracle")

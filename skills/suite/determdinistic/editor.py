@@ -81,9 +81,9 @@ def stamp(paths):
 
 def state(root):
     """What the page watches: `data` is the runbooks and layout, `app` is the page's own files."""
-    logs = [*root.glob(".bigbang/*.jsonl"), *root.glob(".bigbang/gates/*/*.jsonl"), *Path.home().glob(".claude/gates/*/*.jsonl")]
+    logs = [*root.glob(".harness/*.jsonl"), *root.glob(".harness/gates/*/*.jsonl"), *Path.home().glob(".claude/gates/*/*.jsonl")]
     app = sorted(APP.iterdir())
-    return {"data": stamp([*rb.sources(root), root / rb.LAYOUT, root / "rail/styles.csv", root / "GLOSSARY.md", root / "draft/coverage.csv", root / "draft/contracts.md"]),
+    return {"data": stamp([*rb.sources(root), root / rb.LAYOUT, root / ".harness/styles.csv", root / "GLOSSARY.md", root / "draft/coverage.csv", root / "draft/contracts.md"]),
             "behaviors": stamp([root / "draft/behaviors.csv", *[root / f"draft/{n}.csv" for n in ("architecture", "domains", "team", "blocks", "casts")], *sorted(root.glob("skills/kit/domains/*.toml")), *sorted(logs), *sorted(root.glob("draft/comments/*.jsonl"))]),
             "app": stamp([p for p in app if p.suffix != ".css"]), "css": stamp([p for p in app if p.suffix == ".css"])}
 
