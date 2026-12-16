@@ -10,5 +10,4 @@ okf_version: "0.2"
 - [ADK graph and loop workflows](adk.okf.md): step order in code, judgment inside nodes.
 - [Context loss](context-loss.okf.md): what the sources show, and what they do not.
 - [Thesis: babysit artifacts and gates](bmad-gsd.essay.md): BMad, GSD, ADK and EGM as one method.
-- [Earlier brief](bmad-gsd.draft.md): BMad and GSD against industry practice.
 - [Unverified bibliography](bmad-gsd.memo.md): a memo; most citations unchecked.

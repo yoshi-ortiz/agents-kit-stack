@@ -19,7 +19,7 @@ sources:
 
 Models used information worse when it sat in the middle of a long input.[^liu] That study does not examine agent sessions. Anthropic describes three remedies for long work: compaction, notes kept outside the window, and subagents that return short summaries.[^context] For work across sessions, it describes a progress file, a feature list with a pass field and git history, read at each start.[^harness]
 
-Whether context length causes this LAB's derailing is a hypothesis. The test is in [the context lifecycle spec](../../context/context-lifecycle.md).
+Whether context length causes this LAB's derailing is a hypothesis. The test is in the context lifecycle spec.
 
 ## Bibliography
 

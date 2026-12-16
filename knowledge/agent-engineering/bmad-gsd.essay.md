@@ -51,7 +51,7 @@ A persona may be tailored with standing facts, team rules and startup hooks, as 
 | Fresh executor | Enforced for a Genius; the LAB and Architect sessions run long |
 | Handoff and resume | Partial: a burn guard stops a reply; nothing writes or loads a handoff |
 | Goldfish review of specs | Proposed |
-| Order of steps in code | Lacking: the flow is a table in [context lifecycle](../../context/context-lifecycle.md) |
+| Order of steps in code | Lacking: the flow is a table in context lifecycle |
 | Learning from derailing | `facepalm.py`, not yet tried live |
 
 ## Test that can refute it
@@ -62,4 +62,3 @@ Run one ticket twice: in a long session with reminders, and in a fresh session t
 
 - The sources are first-party descriptions; none measures that its method reduces drift.
 - [Lost in the Middle](https://arxiv.org/abs/2307.03172) measures position effects in long inputs, not persona derailing.
-- The earlier brief is [bmad-gsd.draft.md](bmad-gsd.draft.md). It says the pages read show no tool enforcement by GSD; the full GSD reference shows some exit-code gates.

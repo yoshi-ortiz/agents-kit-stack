@@ -187,7 +187,7 @@ The last column names the check and its limits.
 | Cooking / kaizen | compare a method change with its baseline | Keep a change when the same task improves. [Method comparison](skills/fix/scripts/cooking.py) checks the recorded results. |
 | Shot | work session | Use the requested project chat or internal subagent. Verify the returned ID and active turn before reporting a start. |
 | Receipt | verification evidence | Link the actual test, file, or screenshot and report what it establishes. |
-| Rail / poka-yoke | rule and its check | Name the tool that denies an action or the detector that reports it. See [behavior checks](context/behavior-gates.md). |
+| Rail / poka-yoke | rule and its check | Name the tool that denies an action or the detector that reports it. See behavior checks. |
 | Splendor | product quality | Show the finished user journey. Report a rating only when the owner gives one. No Codex rating detector. |
 
 ## Work
@@ -287,7 +287,7 @@ _Avoid_: guideline, policy (unenforced rules are wishes)
 
 **Contract**:
 A **rail** written down with its rule, its check and what a breach looks like. See
-[contracts](context/contracts.md).
+[contracts](draft/contracts.md).
 _Avoid_: principle (a principle becomes a contract once it has a check)
 
 **Flow**:
@@ -370,7 +370,7 @@ _Avoid_: pushback (now the owner's side), blocker
 **Root cause**:
 The earliest agent move after the first stating of an ask that did not serve it. Each one gets one class:
 `lost-goal`, `agent-litigation`, `unclean-implementation`, `ambiguous-prompt`, `stale-context` or `missing-rail`.
-Defined in the [prompts ontology](context/prompts-ontology.md#find-the-root-cause).
+Defined in the prompts ontology.
 _Avoid_: reason, blame
 
 **Burn**:
@@ -401,7 +401,7 @@ _Avoid_: testing, A/B test
 
 **Prompts ontology**:
 The typed map of every **runbook**, **method**, gate and hand-off, edited on `rail/runbooks.html`. The Markdown files stay
-its only source of truth. Spec: [prompts ontology](context/prompts-ontology.md).
+its only source of truth. Spec: prompts ontology.
 _Avoid_: schema (it is more than a schema), knowledge graph
 
 **PSEUDOgate**:
@@ -422,7 +422,7 @@ _Avoid_: private, hidden
 **Observable audit**:
 A check run by code, never by the model, that prints `audit: <gate> pass|fail <evidence>` into the session transcript or
 the **ledger**. A third party can read the verdict without trusting the agent. Spec:
-[observable audits](context/observable-audits.md).
+observable audits.
 _Avoid_: self-check, "I verified" (a claim, not an audit)
 
 **Prose gate**:

@@ -1,6 +1,6 @@
 # Bigbang spec
 
-Status: v4, 2026-11-27. Built: steps 1–7 and 9–14 (step 8, paid adapters beyond Claude, is open). Manual acceptance 7 and 24 are not run yet. Sources: [SPEC.md](../../../SPEC.md) "Planned skill goals", homelab-infra `drive/docs/agents/shot-lessons.md` (dev 749cead7), and the failures in its `cpu/platform/eval/agent-shot` ([failures.md](specs/failures.md)).
+Status: v4, 2026-11-27. Built: steps 1–7 and 9–14 (step 8, paid adapters beyond Claude, is open). Manual acceptance 7 and 24 are not run yet. Sources: SPEC.md "Planned skill goals", homelab-infra `drive/docs/agents/shot-lessons.md` (dev 749cead7), and the failures in its `cpu/platform/eval/agent-shot` ([failures.md](specs/failures.md)).
 
 This file holds what every build step needs: goals, taxonomy, flow, surface, the module contract, the build steps, acceptance. Each part's rules live in its own file under [bigbang/](specs/), reached from the build step that builds it.
 

@@ -1,7 +1,7 @@
 role,label,under,place,rules
 Owner,Super Human,,main,master-zero-tolerance
 LAB director (Cyber Yoshi),,Owner,main,
-CEO,Manager,LAB director (Cyber Yoshi),main,ceo-keeps-goal asks-owner-once claims-have-receipt only-ceo-nests
+CEO,Manager,LAB director,main,ceo-keeps-goal asks-owner-once claims-have-receipt only-ceo-nests
 CTO,Architect,CEO,main,
 Goldfish (mini genius),Specialist,CTO,main,
 Counselor (elephant),,CEO,right,

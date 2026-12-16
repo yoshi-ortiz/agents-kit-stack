@@ -26,7 +26,7 @@ A harness that drives agents with kaizen, waste and burndown is open-loop extrac
 | Reciprocity | A saved-token gain buys slack first; the burn guard is not tightened after a good run | proposed |
 | Mandatory Slack | The 85 percent tank alert stays the reserve; implementation on an unstable spec is blocked, spec work is not | proposed |
 | Local-Utility | A gate must name the defect it prevents, or it is deleted | proposed |
-| Paid-Dissent | The decision window: risks before "decided", full accommodation after ([residency characters](../../context/residency-characters.md)) | proposed |
+| Paid-Dissent | The decision window: risks before "decided", full accommodation after (residency characters) | proposed |
 | Counter-Metric and Single-Owner | Tokens per receipt is paired with rework and pushback rate; one owner per ticket | proposed |
 | Andon | Any role may stop on data loss, a security hole or a broken gate, with a fact and a fix | proposed |
 

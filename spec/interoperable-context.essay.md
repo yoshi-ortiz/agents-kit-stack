@@ -78,8 +78,10 @@ One tagged test per ticket, `test_INTEROP_<n>_<behavior>`, beside `packages_test
 - Syncing artifacts one agent creates into another's workspace: needs a format; the receipts folder covers the repo case.
 - Cross-host memory sync: private by rule.
 
-## Open questions
+## Decisions
 
-1. Does the owner want INTEROP-4 (memory promotion) in V1, or only the table and the two gates?
-2. Which agents does the owner run live, so INTEROP-3 has real receipts? Codex, Cursor and Antigravity need the owner's sessions.
-3. May `AGENTS.md` and the MCP list be generated from one source? That edit needs the owner's yes and a cooking record.
+Closed by the LAB on 2026-12-16. The owner can reverse any line.
+
+1. INTEROP-4 (memory promotion) is not in v1.0a. The table and the two gates come first.
+2. Only Claude Code is measured for v1.0a. The other agents read `unmeasured`.
+3. Nothing generates `AGENTS.md`. It is the source, and the MCP list stays where each host reads it.

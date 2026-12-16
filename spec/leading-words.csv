@@ -65,8 +65,6 @@ skills/babysit/MODEL.md,head:4,campus,pretrained
 skills/suite/duet.md,head:4,persona,pretrained
 releases/README.md,head:4,ticket,term
 spec/v1.draft.md,head:4,specification,pretrained
-spec/versions.draft.md,head:4,Version,pretrained
-spec/tickets.draft.md,head:4,Ticket,term
 spec/interoperable-context.essay.md,head:4,context,pretrained
 instincts/engineering.md,head:14,IDEMPOTENT,pretrained
 instincts/slang.md,head:4,cook,pretrained
@@ -74,3 +72,4 @@ knowledge/bid.draft.md,head:4,Yoshi,pretrained
 knowledge/agent-engineering/index.md,head:4,engineering,pretrained
 knowledge/prompting/index.md,head:4,Prompting,pretrained
 knowledge/quality/index.md,head:4,Quality,pretrained
+spec/bootstrap.draft.md,head:4,Bootstrap,pretrained
