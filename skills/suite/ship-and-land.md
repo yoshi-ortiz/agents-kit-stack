@@ -15,7 +15,8 @@ for branch in green_branches():                             # one at a time: com
     merge_no_ff(branch, into=base)
 if not bigbang().reads_live(ticket): stop("stays green: name the failing evidence")
 walk(goliath.pareto_walks, on=base)                         # a prerequisite green is not the outcome
-push(base)
+if not owner.typed_yes("push base"): stop("base is landed locally; the owner types the yes before any push")
+push(base)                                                  # outward push only after the owner's typed yes (cooking.py --main)
 hand_to("observe")
 ```
 

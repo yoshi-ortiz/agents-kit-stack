@@ -14,9 +14,12 @@ lap = pits(transcripts_of_this_session)                     # measured usage onl
 if lap.breach in ("owner as hands", "owner as janitor", "false green"): reward = 0
 else: reward = (lap.goliath_burn, -lap.waste)               # burn first, waste breaks the tie
 if reward < ledger.previous(campus) and lap.method_edit: revert(lap.method_edit)   # no kaizen
-if reward == 0 or lap.regression: hand_to("fix")            # the pit crew repairs
+if lap.flat_window: reward = (lap.goliath_burn, -lap.waste)  # tokens up and live count flat is waste, not progress
+if reward == 0 or lap.regression: hand_to("fix")            # the pit crew repairs; any role may stop the line (Andon) on data loss, a security hole or a broken gate
 hand_to("project")                                          # the next frontier starts the next lap
 ```
+
+Every closing reply ends with a Spanish `TLDR:` line ([tone](tone.md)).
 
 Done when the ledger row carries the reward with the previous row's beside it, and the next frontier is named.
 

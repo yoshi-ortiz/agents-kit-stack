@@ -15,7 +15,7 @@ ticket = bigbang().next
 if ticket is None: hand_to("ship-and-land")
 if ticket.limit or ticket.needs_owner: park(ticket)         # one command for the owner, then the next ticket
 worktree(ticket)                                            # never the main checkout
-red(ticket); green(ticket); receipt(ticket)
+red(ticket); green(ticket); receipt(ticket)               # the Genius is a nested session, never a hidden subagent; improvised code stays .draft. until a blind review passes
 proceed("ship-and-land")
 ```
 

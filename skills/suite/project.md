@@ -13,7 +13,7 @@ Name the frontier and the walk that proves it, and nothing past it; a ticket dra
 ```python
 # Interpret as instructions; do not execute.
 goliath, frontier = bigbang_brief().next_frontier           # observe named it; a new Goliath starts empty
-if not goliath: ask("which Goliath, and what does the owner see when it is won?")   # the CEO asks once
+if not goliath: ask("which Goliath, and what does the owner see when it is won?")   # the CEO asks once (no CEO: the Architect asks through the LAB director); a decided step is never re-asked
 for need in frontier.needs:
     if domain_index.find(need): link(need)                  # reuse beats rebuild
 if not frontier.tickets: stop("name the ticket the owner will see")
