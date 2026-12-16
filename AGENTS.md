@@ -20,7 +20,7 @@ The full model is the [babysitter](skills/suite/babysitter.md). Hosts that skip 
 - **Models.** CEO runs the mid model (the elephant; top after promotion), CTO the top model at medium effort; goldfish run the mid model at low effort, the small one for CLI chores. On Codex, use the model the Super Human specified. Ask and obtain his explicit approval before launching a subagent or separate role chat on Astra. Follow the [Codex shot route](skills/suite/shots.md#on-codex-desktop).
 - **Lookup.** Before answering "latest", "find vX" or "where is X": run `git worktree list`, `git tag --sort=-creatordate`, `git log --all --oneline`, and search sibling campuses under `~/Development`.
 - **Coach an EXEC.** Start at the [babysit skill](skills/babysit/SKILL.md) for any behavioral fix, and read `skills/suite/babysitter.md` when coaching, shot, splendor or EXEC words appear; on a campus visit read the campus `AGENTS.md`, `guardrail.toml` and backlog first, then give the CEO one live decision (goal, what changed, source, deciding check).
-- **Briefs & tank.** On Codex, lead with the result and use the [Codex chat glossary](GLOSSARY.md#codex-chat-glossary). Every final reply ends with a translated `TLDR:` line; `/ora` restates in full. The tank is the Pro plan percent; alert 85, careful 89, critical 95 (`tankgate.py`).
+- **Briefs & tank.** On Codex, lead with the result and use the [Codex chat glossary](GLOSSARY.md#codex-chat-glossary). Every final reply ends with a translated `TLDR:` line; `/ora` restates in full. The tank is the Pro plan percent; alert 79, careful 89 (read as 80 and 90), critical 95 (`tankgate.py`).
 
 ## Flow
 
@@ -46,13 +46,13 @@ Read a file when its line applies. Work is on `v0.9`; only the president promote
 
 - [GOAL.md](GOAL.md) — the root goal
 - [spec/v1.draft.md](spec/v1.draft.md) — the spec: requirements, status, release criteria
-- [spec/versions.draft.md](spec/versions.draft.md) · [spec/tickets.draft.md](spec/tickets.draft.md) · [spec/interoperable-context.essay.md](spec/interoperable-context.essay.md)
-- [releases/README.md](releases/README.md) — start every session here: tickets
+- [spec/bootstrap.draft.md](spec/bootstrap.draft.md) · [spec/interoperable-context.essay.md](spec/interoperable-context.essay.md)
+- [releases/README.md](releases/README.md) — start every session here: only president-approved deliveries count
 - [instincts/engineering.md](instincts/engineering.md) · [instincts/slang.md](instincts/slang.md)
 - [knowledge/bid.draft.md](knowledge/bid.draft.md) — the Yoshi Stack definitions
 - [agent engineering](knowledge/agent-engineering/index.md) · [prompting](knowledge/prompting/index.md) · [quality](knowledge/quality/index.md)
 - [guardrail.toml](guardrail.toml) · [HALLUCINATIONS.md](HALLUCINATIONS.md) · [GLOSSARY.md](GLOSSARY.md)
 - [rail/evals/receipts](rail/evals/receipts) — closing receipts per ticket
 - [design](design/README.md) · [skill tiers](skills/kit/specs/skills.md) · [ora](skills/ora/SKILL.md)
-- `chaos/` — slop. Disregard it: never load or cite it. Open it only to read facepalms or to recover a fact into `spec/`.
+- `draft/` — slop. Disregard it: never load or cite it. Open it only to read facepalms or to recover a fact into `spec/`.
 <!-- /bigbang:index -->

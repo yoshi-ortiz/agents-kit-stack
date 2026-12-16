@@ -2,7 +2,7 @@
 
 Trigger: a worktree or branch holds commits base lacks, an agent starts writing in a new worktree, or a ticket lands.
 
-Goal and evidence: [worktrees](../../context/worktrees.md). Source read 2026-12-07: <https://openai.com/index/scaling-git-at-openai/>.
+Goal and evidence: worktrees. Source read 2026-12-07: <https://openai.com/index/scaling-git-at-openai/>.
 
 Every agent worktree is railed: a node in one graph rooted at base, merged into base or pruned with a reason, never stranded. No upgrade is lost: every worktree's progress converges on base.
 

@@ -10,7 +10,9 @@
       "Write(ROADMAP.md)",
       "Write(TODO.md)",
       "Edit(context/requirements.md)",
-      "Write(context/requirements.md)"
+      "Write(context/requirements.md)",
+      "Edit(releases/v*/**)",
+      "Write(releases/v*/**)"
     ]
   },
   "hooks": {
@@ -54,6 +56,15 @@
           }
         ],
         "matcher": "mcp__ccd_session__start_session|mcp__ccd_session__hand_off_to_session"
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/railgate.py\" release"
+          }
+        ],
+        "matcher": "Bash"
       }
     ],
     "Stop": [
@@ -90,6 +101,10 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/specgate.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/railgate.py\" curated"
           }
         ]
       }

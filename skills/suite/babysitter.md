@@ -116,7 +116,7 @@ Any agent runs the same watch: `jump.py --agent <name>` reads the saved transcri
 `sabotage`, `frustration` and `patronizing` with the quoted line. The owner is spoken to as a peer: result first,
 "broken" said as broken, a decided question never asked again. A first hit is a finding and a rail ticket; the same
 rule hit again in a later session is a breach, and `fix` repairs it before the next shot. The watch prints and the LAB
-decides; the spec and its proof are [quantum-jump](../../context/quantum-jump.md).
+decides; the spec and its proof are [quantum-jump](../../draft/quantum-jump.md).
 
 Done when the next action differs from the one that drifted.
 
@@ -164,9 +164,9 @@ dominates: zero pushback on owner orders, zero patronizing, zero softening broke
 `cooking`, `align`, `consult`, `food quality`, `coach`.
 
 Metaphors never substitute for proof or mislead on progress: every progress claim requires a green tagged test
-on base, a committed receipt and measured burndown/tank numbers (85 / 89 / 95). Never block on the human unless
+on base, a committed receipt and measured burndown/tank numbers (79 / 89 / 95). Never block on the human unless
 `board:` (critical board target meeting) or `summon:` (physical or irreversible owner-only step). See
-[dementia-gate](../../context/dementia-gate.md).
+[dementia-gate](../../draft/dementia-gate.md).
 
 ## Breach
 

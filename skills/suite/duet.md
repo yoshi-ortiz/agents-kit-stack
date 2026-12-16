@@ -1,6 +1,6 @@
 # Duet prompts
 
-A persona holds when the prompt shows both parts of the duet: the president's line, then the staff's line. This runbook is how to write the prompt that carries a role's persona, from the vendor patterns in [prompt writing](../../context/prompt-writing-structured-csv.md). The characters are in [personalities](personalities.md).
+A persona holds when the prompt shows both parts of the duet: the president's line, then the staff's line. This runbook is how to write the prompt that carries a role's persona, from the vendor patterns in prompt writing. The characters are in [personalities](personalities.md).
 
 ## Rules
 

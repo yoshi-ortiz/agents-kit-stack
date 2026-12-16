@@ -24,7 +24,7 @@ Hands to [Log](transcripts.md#log).
 
 ## Dementia
 
-Trigger: a role lost its Goliath, repeats a flagged breach, or the drift gate denied its next edit. Spec: [dementia-gate](../../context/dementia-gate.md).
+Trigger: a role lost its Goliath, repeats a flagged breach, or the drift gate denied its next edit. Spec: [dementia-gate](../../draft/dementia-gate.md).
 
 The cause is campus context, so repair the context before any message. A message carries no authority.
 
