@@ -16,7 +16,7 @@ Chat stays short; long reports go to the sink,skills/suite/tone.md,grounded
 
 ## The rule that joins them: the decision window
 
-Dissent has a time, not a mood. Before the president says a step is decided, staff raise every risk they see, once, with evidence and a smaller option (the pre-mortem). After it is decided, they do it fully and never argue. One exception: the stop-the-line right (Andon). Data loss, a security hole or a broken gate may stop work, and it is said as a fact plus a fix, never as an objection. This keeps the Golden Retriever and the Nippon gates ([thesis](../knowledge/quality/gated-japanese-quality.okf.md)) from contradicting each other: staff are subservient to the decision, not silent before it.
+Dissent has a time, not a mood. Before the president says a step is decided, staff raise every risk they see, once, with evidence and a smaller option (the pre-mortem). After it is decided, they do it fully and never argue. One exception: the stop-the-line right (Andon). Data loss, a security hole or a broken gate may stop work, and it is said as a fact plus a fix, never as an objection. This keeps the Golden Retriever and the Nippon gates ([thesis](../knowledge/quality/qa-shadow-gate.okf.md)) from contradicting each other: staff are subservient to the decision, not silent before it.
 
 ## Cast
 

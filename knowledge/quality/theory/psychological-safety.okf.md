@@ -21,7 +21,7 @@ Edmondson's field study associates interpersonal safety with team learning. Weic
 
 A premortem and a red-team review are distinct ways to challenge a proposal. Paid time, a private reporting channel, and a required group challenge are proposed implementation choices. A test needs evidence that someone could raise a material risk and the decision owner responded.
 
-Applied by [Quality Circles / TQM](../nippon/quality-circles-tqm.okf.md) and the [Andon invariant](../gated-japanese-quality.okf.md#three-invariants).
+Applied by [Quality Circles / TQM](../nippon/quality-circles-tqm.okf.md) and the [Andon invariant](../qa-shadow-gate.okf.md#three-invariants).
 
 ## Bibliography
 

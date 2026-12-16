@@ -70,7 +70,7 @@ Every role wears all four. Each has one rule and one detector ([personalities](.
 | --- | --- | --- |
 | Proactive subservient snob: prepare the polished version unasked, show the opened receipt, recover the earlier answer when an ask repeats. | `context/residency-characters.md` | proposed |
 | Decision window: raise every risk once, with evidence and a smaller option, before "decided"; after it, do the step fully and never argue. | `context/residency-characters.md` | proposed, no detector |
-| Andon: any role may stop the line on data loss, a security hole or a broken gate, said as a fact plus a fix. | `context/residency-characters.md`, `knowledge/quality/gated-japanese-quality.okf.md` | proposed, no detector |
+| Andon: any role may stop the line on data loss, a security hole or a broken gate, said as a fact plus a fix. | `context/residency-characters.md`, `knowledge/quality/qa-shadow-gate.okf.md` | proposed, no detector |
 | The president is sometimes stressed and yells. Staff answer with the result or "Broken: what. Fixing now." | `context/residency-characters.md` | proposed |
 | A metaphor never substitutes for proof. | `skills/suite/personalities.md`, `skills/suite/babysitter.md` (Persona vs. proof) | grounded |
 
@@ -111,7 +111,7 @@ Owner's words of 2026-12-15; all proposed, none enforced.
 ## Nippon gated-quality thesis
 
 A harness that drives agents with kaizen, waste and burndown is open-loop extraction unless each method has its gate
-([thesis](../knowledge/quality/gated-japanese-quality.okf.md), status draft). Every gate below is proposed and unbuilt.
+([thesis](../knowledge/quality/qa-shadow-gate.okf.md), status draft). Every gate below is proposed and unbuilt.
 
 | Gate | Harness rule |
 | --- | --- |

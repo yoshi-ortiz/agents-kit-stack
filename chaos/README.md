@@ -13,6 +13,9 @@ Specs, one file per topic. Read a file when its line applies.
 - [vendors](../vendors/README.md): the vendor index of model and harness docs, by model version
 - [docs](../docs/README.md): authoritative industry docs on skills, cloned; third-party text only
 - [design](../design/README.md): the MERCH STORE concept and its image corpus; proposed
+- [context lifecycle](context-lifecycle.md): BMAD, EGM and GSD combined: state owners, flow steps and the check that holds each
+- [agent engineering knowledge](../knowledge/agent-engineering/index.md): BMAD, GSD and context loss, from their sources
+- [prompting knowledge](../knowledge/prompting/index.md): prompt design, templates and nurture-first agents, from their sources
 - [behavioral ledger](behavioral-ledger.md): the owner's behavioural requests and what holds each
 - [learnings](learnings.md): cooked pushback learnings, detectors and tool-boundary gates (auto-loaded by Claude)
 - [dementia gate](dementia-gate.md): aligned five-pillar dementia gate spec (auto-cure, 85/89/95 tanks, 15m reports, autonomy, persona vs proof)
