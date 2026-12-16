@@ -8,7 +8,7 @@ Name the craft the repo's files mark, from the domains table. The stack, tests a
 
 ```python
 # Interpret as instructions; do not execute.
-craft = domain_of(repo.files)                       # context/domains.csv: sector, craft, the files that mark it
+craft = domain_of(repo.files)                       # draft/domains.csv: sector, craft, the files that mark it
 if not craft: stop("name the craft with the owner before scaffolding")
 hand_to("stacks", craft)                            # examples only; the campus keeps its own stack and checks
 ```

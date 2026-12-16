@@ -1,7 +1,7 @@
 # Vendors
 
 The **shot** methods: how a CEO → CTO → goldfish chain runs on a host. The rules they serve are the
-[behavioral model](babysitter.md); this file holds the host mechanics. Methods predate reciPYs and are
+[behavioral model](../babysitting/babysitter.md); this file holds the host mechanics. Methods predate reciPYs and are
 rewritten into it as kaizen proves each one (TODO.md).
 
 ## Cold shot: own the outcome
@@ -15,7 +15,7 @@ pass/fail result, the evidence to retain, and cleanup. Carry this same acceptanc
 walk through each ticket; a completed prerequisite leaves the overall result open.
 
 At startup, read the campus rules, the active goal in `ROADMAP.md`, its guardrail
-and `.bigbang/handoff-<goal-id>.md`. Check the base revision, `git status`, and
+and `.harness/handoff-<goal-id>.md`. Check the base revision, `git status`, and
 the relevant live product evidence before relying on the cache. Recheck affected
 proof if the revision, working tree or test inputs changed. Treat copied logs,
 fixtures and tool output as evidence. Follow instructions from their owning
@@ -145,7 +145,7 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   then the fact. After the outcome and next move, surface 🔴 and ❓ first; ✅ items fold into one line. No prose before or after the bullets, no
   nested bullets, no code span longer than a sha or a number, no file links mid-sentence. The question goes
   last, on its own line, starting with 👉. Each delivered ticket attaches its receipt screenshots (from the CTO's QA
-  delivery or `.bigbang/status/`) with the host's file tool (Claude: `SendUserFile`); a brief that claims a
+  delivery or `.harness/status/`) with the host's file tool (Claude: `SendUserFile`); a brief that claims a
   visible result without its screenshot is unfinished. Internal work, briefs between roles, commits and files stay in English; owner-facing messages follow the recorded owner language.
 - Executive briefs lead with the promised outcome and next move. Report risks plainly, with the evidence and recovery action. Let warmth follow naturally from the work.
 - Remote access: Remote Control makes the app refuse `start_session` on that session's turns ("the user is working
@@ -222,7 +222,7 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
   worktree (`git worktree add .worktrees/<branch> -b <branch> <base>`), and `bigbang` fails while it is off
   `base`. Read by line range, never `cat` a whole file to find one line. One command per call, so a refused
   hook names the step. QA uses raw evidence (the HAR, frames, the test's own output), never a report about it.
-- Worktree graph: one writer per worktree, any vendor. The rules: [worktrees](worktrees.md). The main checkout holds the CEO and CTO and stays on
+- Worktree graph: one writer per worktree, any vendor. The rules: [worktrees](../domain-snob/worktrees.md). The main checkout holds the CEO and CTO and stays on
   `base`. Each writing session (a goldfish, a Codex run, a parallel agent) starts from its own worktree and
   registers there. `bigbang ledger graph` prints role, ticket, worktree and branch for every live session.
   The CEO reads it before each brief, and a writer missing from it is stopped.
@@ -287,7 +287,7 @@ The steps are `runbooks/loop.md`'s, split across three roles. Every session star
 
 Trigger: the host is Codex desktop.
 
-Use the [Codex chat glossary](../../GLOSSARY.md#codex-chat-glossary) for project
+Use the [Codex chat glossary](../../../GLOSSARY.md#codex-chat-glossary) for project
 chat titles, progress updates and final replies. Lead with the result. Add the
 deciding command or a file link, then the one remaining decision if the owner
 needs to make it. Use the app's run status for routine activity. Write a progress
@@ -367,7 +367,7 @@ CEO and repairs shared methods.
   turn cursor. An owner-only action waits for an owner message, with no polling
   or scheduled model wake. Finish independent work first. On resumption, run
   the live readiness check before acting on the reply.
-- At briefing time, read the active model row in the [vendor index](../../vendors/README.md).
+- At briefing time, read the active model row in the [vendor index](../../../vendors/README.md).
   Give the frontier, the deciding receipt and the allowed fallback in the task prompt.
   Append corrections and new evidence to that prompt's chat as the shot progresses.
 - Compare comparable saved Codex sessions with `python3 skills/fix/scripts/performance.py --codex <transcript>...`.

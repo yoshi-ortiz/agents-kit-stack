@@ -1,7 +1,7 @@
 # Project
 
-First runbook of the behavioral loop: **project** → [implement](implement.md) → [ship-and-land](ship-and-land.md) →
-[observe](observe.md), with [kit](kit-helper.md) and [fix](fix-helper.md) as helpers. Each runbook holds one method and passes
+First runbook of the behavioral loop: **project** → [implement](../build/implement.md) → [ship-and-land](../ship/ship-and-land.md) →
+[observe](../check/observe.md), with [kit](../kit/kit-helper.md) and [fix](../fix/fix-helper.md) as helpers. Each runbook holds one method and passes
 exactly one handoff to the next; the step skills (`sketch`, `build`, `ship`, `check`) stay the core runbooks.
 
 ## Frame the frontier

@@ -2,8 +2,8 @@
 
 The behavioral model every role runs on every campus. Two pillars rank every move: **waste** held at zero,
 then **Goliath** burndown. **Splendor** is how a win looks when it lands. Words are the
-[glossary](../../GLOSSARY.md)'s; shot mechanics per host are in [shots](shots.md). Methods follow
-[reciPYs](determdinistic/recipys.md): the model plays the interpreter, nothing runs.
+[glossary](../../../GLOSSARY.md)'s; shot mechanics per host are in [shots](../fat/shots.md). Methods follow
+[reciPYs](../determdinistic/recipys.md): the model plays the interpreter, nothing runs.
 
 ## Roles
 
@@ -116,7 +116,7 @@ Any agent runs the same watch: `jump.py --agent <name>` reads the saved transcri
 `sabotage`, `frustration` and `patronizing` with the quoted line. The owner is spoken to as a peer: result first,
 "broken" said as broken, a decided question never asked again. A first hit is a finding and a rail ticket; the same
 rule hit again in a later session is a breach, and `fix` repairs it before the next shot. The watch prints and the LAB
-decides; the spec and its proof are [quantum-jump](../../draft/quantum-jump.md).
+decides; the spec and its proof are [quantum-jump](../../../draft/quantum-jump.md).
 
 Done when the next action differs from the one that drifted.
 
@@ -166,7 +166,7 @@ dominates: zero pushback on owner orders, zero patronizing, zero softening broke
 Metaphors never substitute for proof or mislead on progress: every progress claim requires a green tagged test
 on base, a committed receipt and measured burndown/tank numbers (79 / 89 / 95). Never block on the human unless
 `board:` (critical board target meeting) or `summon:` (physical or irreversible owner-only step). See
-[dementia-gate](../../draft/dementia-gate.md).
+[dementia-gate](../../../draft/dementia-gate.md).
 
 ## Breach
 
@@ -178,7 +178,7 @@ the LAB repairs shared methods. Acknowledge the impact and show the person the r
 
 Done when the journey works again and the incident has all five lines.
 
-Hands to [Log](facepalms.md#log).
+Hands to [Log](../../fix/facepalms.md#log).
 
 ## Coach an EXEC
 

@@ -1,6 +1,6 @@
 # Kit
 
-Helper runbook of the loop: any step asks it for state or a skill; it never starts a lap. The persona and its commands are the [kit skill](../kit/SKILL.md).
+Helper runbook of the loop: any step asks it for state or a skill; it never starts a lap. The persona and its commands are the [kit skill](SKILL.md).
 
 ## Bigbang
 
@@ -17,8 +17,8 @@ return state                                                # the caller keeps i
 
 Done when the caller holds one `bigbang` reading and no step was skipped to get it.
 
-Failing setup goes to [fix](fix-helper.md#pits).
+Failing setup goes to [fix](../fix/fix-helper.md#pits).
 
-Example stacks and dev checks per craft: [stacks](stacks.md).
+Example stacks and dev checks per craft: [stacks](../suite/domain-snob/stacks.md).
 
-Hands to [Domain](repo-filesystem.md#domain).
+Hands to [Domain](../suite/domain-snob/repo-filesystem.md#domain).

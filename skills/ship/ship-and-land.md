@@ -22,4 +22,4 @@ hand_to("observe")
 
 Done when the ticket reads live: green on base with its receipt committed.
 
-Hands to [observe](observe.md#measure-the-lap). Helper: [kit](kit-helper.md#bigbang).
+Hands to [observe](../check/observe.md#measure-the-lap). Helper: [kit](../kit/kit-helper.md#bigbang).

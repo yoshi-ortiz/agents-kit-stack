@@ -33,7 +33,7 @@ else:
 
 ## Prune-Safe Worktree & Transcript GC
 
-Trigger: closing a lap, landing a branch, or running worktree/transcript cleanup ([worktrees](worktrees.md)).
+Trigger: closing a lap, landing a branch, or running worktree/transcript cleanup ([worktrees](../domain-snob/worktrees.md)).
 
 ```python
 # Interpret as instructions; do not execute.
@@ -46,5 +46,5 @@ if worktree.merged_or_abandoned and sink_flushed(session_id, branch):
 
 ## Enforcement Seam
 
-- **Runtime gate:** `_check_chat_brevity` in [behavioral_outcomes.py](../fix/scripts/behavioral_outcomes.py) enforces the line/char ceiling and routes overflow to `docs/health-reports/`.
-- **Single owner:** Chat formatting and sink routing live in `behavioral_outcomes.py`; worktree lifecycle lives in [worktrees.md](worktrees.md).
+- **Runtime gate:** `_check_chat_brevity` in [behavioral_outcomes.py](../../fix/scripts/behavioral_outcomes.py) enforces the line/char ceiling and routes overflow to `docs/health-reports/`.
+- **Single owner:** Chat formatting and sink routing live in `behavioral_outcomes.py`; worktree lifecycle lives in [worktrees.md](../domain-snob/worktrees.md).

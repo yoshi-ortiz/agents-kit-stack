@@ -8,7 +8,7 @@ Keep each session's transcript as its own file, never one shared log. One sessio
 
 ```python
 # Interpret as instructions; do not execute.
-path = f".bigbang/transcripts/{session_id}.jsonl"          # one writer per file
+path = f".harness/transcripts/{session_id}.jsonl"          # one writer per file
 for turn in transcript.turns(session):                      # owner turn, agent reply, tools, tokens in and out
     append(path, {"n": turn.n, "owner": turn.owner[:200], "reply": turn.reply[:400], "tools": turn.tools, "tokens": turn.tokens})
 ```
@@ -23,7 +23,7 @@ Merge on read. The files stay untouched; every detector reads the same lines.
 
 ```python
 # Interpret as instructions; do not execute.
-sessions = {f.stem: lines(f) for f in glob(".bigbang/transcripts/*.jsonl")}   # merged here, never written together
+sessions = {f.stem: lines(f) for f in glob(".harness/transcripts/*.jsonl")}   # merged here, never written together
 for detector in (askgate, watch, pits):
     report(detector.replay(sessions))                                         # per session, so a rule change can be compared
 ```

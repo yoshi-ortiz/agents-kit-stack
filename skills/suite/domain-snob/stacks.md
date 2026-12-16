@@ -1,7 +1,7 @@
 # Stacks
 
 Example stacks and dev checks per domain craft. The rows are examples: nothing reads them to choose a tool, and a campus keeps its own.
-The crafts are the [domains](../../draft/domains.csv) the [kit](kit-helper.md) scaffolds.
+The crafts are the [domains](../../../draft/domains.csv) the [kit](../../kit/kit-helper.md) scaffolds.
 
 ## Stacks
 

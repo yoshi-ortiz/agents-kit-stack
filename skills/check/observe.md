@@ -19,8 +19,8 @@ if reward == 0 or lap.regression: hand_to("fix")            # the pit crew repai
 hand_to("project")                                          # the next frontier starts the next lap
 ```
 
-Every closing reply ends with a Spanish `TLDR:` line ([tone](tone.md)).
+Every closing reply ends with a Spanish `TLDR:` line ([tone](../suite/babysitting/tone.md)).
 
 Done when the ledger row carries the reward with the previous row's beside it, and the next frontier is named.
 
-Hands back to [project](project.md#frame-the-frontier). Helper: [fix](fix-helper.md#pits).
+Hands back to [project](../sketch/project.md#frame-the-frontier). Helper: [fix](../fix/fix-helper.md#pits).

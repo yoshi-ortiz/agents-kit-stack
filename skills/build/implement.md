@@ -21,4 +21,4 @@ proceed("ship-and-land")
 
 Done when the ticket's test passes in its worktree and its receipt is committed.
 
-Hands to [ship-and-land](ship-and-land.md#land-and-prove-live). Helpers: [kit](kit-helper.md#bigbang), [fix](fix-helper.md#pits).
+Hands to [ship-and-land](../ship/ship-and-land.md#land-and-prove-live). Helpers: [kit](../kit/kit-helper.md#bigbang), [fix](../fix/fix-helper.md#pits).

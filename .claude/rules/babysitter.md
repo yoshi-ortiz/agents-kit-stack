@@ -1,1 +1,1 @@
-@skills/suite/babysitter.md
+@skills/suite/babysitting/babysitter.md
