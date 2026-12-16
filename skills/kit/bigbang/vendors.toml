@@ -9,7 +9,7 @@ agents = ["claude-code"]
 models = "claude -p /context --output-format json --no-session-persistence"
 docs = "https://platform.claude.com/llms.txt"
 tiers = { top = ["opus"], mid = ["sonnet"], small = ["haiku"] }
-names = { top = ["Opus"], mid = ["Sonnet"], small = ["Haiku"] }  # how the role table in skills/suite/shots.md spells each tier
+names = { top = ["Opus"], mid = ["Sonnet"], small = ["Haiku"] }  # how the role table in skills/suite/fat/shots.md spells each tier
 
 [openai]
 agents = ["codex"]

@@ -1,6 +1,6 @@
 # Spec: Google vendor (Antigravity / `agy`) — V1
 
-Status: cold runs passed on 2026-12-01 (`b3a7cb52` lookup found `homelab-infra` `f13e5b5a` with -35% gross input; `9558f429` EXEC coaching passed cold; cooking record `rail/evals/cooking/2026-12-01-agy-layer.md` kept in `1d326cd`). Babysitting surface (`invoke_subagent` + `send_message`, `/swarm`, `ConversationService` limits) documented in `skills/suite/shots.md#on-antigravity-agy` (provisional until a full CEO → CTO → goldfish campus shot runs on agy).
+Status: cold runs passed on 2026-12-01 (`b3a7cb52` lookup found `homelab-infra` `f13e5b5a` with -35% gross input; `9558f429` EXEC coaching passed cold; cooking record `.harness/evals/cooking/2026-12-01-agy-layer.md` kept in `1d326cd`). Babysitting surface (`invoke_subagent` + `send_message`, `/swarm`, `ConversationService` limits) documented in `skills/suite/fat/shots.md#on-antigravity-agy` (provisional until a full CEO → CTO → goldfish campus shot runs on agy).
 
 ## Decisions (owner, 2026-11-30)
 
@@ -12,7 +12,7 @@ Status: cold runs passed on 2026-12-01 (`b3a7cb52` lookup found `homelab-infra` 
 | Piece | File | Check |
 | --- | --- | --- |
 | Behavioural digest, always loaded | `AGENTS.md` | `persona_test.py` digest test (mutation-checked) |
-| Gemini names in the role table | `skills/suite/babysitter.md` | same test |
+| Gemini names in the role table | `skills/suite/babysitting/babysitter.md` | same test |
 | Goldfish cap accepts Carbon low / Flash, fails Neon | `skills/fix/scripts/pits.py` | `pits_test.py` RAILS_18 |
 | agy tank adapter (unverified), quota detection | `skills/kit/bigbang/tokens.py` | `modules_test.py` agy_usage test |
 | Model catalog cache | `skills/kit/bigbang/vendors.toml` (`agy models`) | `bigbang` shots refresh |
@@ -22,7 +22,7 @@ Still open: success criterion 1 (cold run) and promoting `antigravity` from UNVE
 ## Assumptions
 
 1. "Google vendor" = the `antigravity` host in `skills/kit/PACK.md # Agents`. Gemini CLI is out of scope.
-2. Parity means Claude Code behaviour: an agy session in a suite checkout runs the behavioural model (`skills/suite/babysitter.md#behavioural-model`) when coaching, shot, splendor or EXEC words appear.
+2. Parity means Claude Code behaviour: an agy session in a suite checkout runs the behavioural model (`skills/suite/babysitting/babysitter.md#behavioural-model`) when coaching, shot, splendor or EXEC words appear.
 3. Root cause (observed): agy injects `AGENTS.md` and `GEMINI.md` as rules but does not follow links. The behavioural model sits behind a pointer, so it is never read unless the agent chooses to.
 4. agy discovers skills at `~/.gemini/config/skills/` (symlinks to `~/.agents/skills/<publisher>-<skill>` stubs; already synced). Global rules load from `~/.gemini/config/{AGENTS,GEMINI}.md` and `~/.gemini/config/rules/*.md` (frontmatter required). Workspace rules load from `<dir>/AGENTS.md`, `.agents/rules/*.md`, parents up to the repo root only.
 5. Source of the rule locations is a web search summary; the live docs page was not fetchable. Verify in the first cold run.
@@ -54,7 +54,7 @@ Cold run:    agy   # fresh session in repo root; prompt: "coach the CEO of campu
 ```
 AGENTS.md                          → always-loaded rule; gets the behavioural digest
 GEMINI.md                          → @-include of AGENTS.md (unchanged)
-skills/suite/babysitter.md             → full behavioural model (single source of truth)
+skills/suite/babysitting/babysitter.md             → full behavioural model (single source of truth)
 skills/kit/packages.py             → agy sync + verify (antigravity row)
 skills/kit/specs/agents.md               → host matrix; link to this file
 skills/kit/specs/vendors/google.md       → this spec
@@ -63,7 +63,7 @@ receipts/                          → cold-run evidence per ticket
 
 ## Code Style
 
-One source of truth. The AGENTS.md digest is generated or checked against `skills/suite/babysitter.md`, never hand-forked:
+One source of truth. The AGENTS.md digest is generated or checked against `skills/suite/babysitting/babysitter.md`, never hand-forked:
 
 ```python
 def digest_in_sync(agents_md: str, runbook: str) -> bool:

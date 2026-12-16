@@ -20,7 +20,7 @@ model,version,doc,endpoint,coaching,verified
 A row with no `endpoint` or `verified` date is a declaration, not evidence: the index gate lists it as unverified.
 
 The [campus behavior entry](../skills/babysit/MODEL.md) is shared across agents. Use this vendor layer and the
-[host shot routes](../skills/suite/shots.md) for the effective model, context loading, launch, wait, transcript and
+[host shot routes](../skills/suite/fat/shots.md) for the effective model, context loading, launch, wait, transcript and
 hook support. Record proof for each host separately. A successful launch or imported file does not prove a gate ran.
 
 Per-host guard numbers (slang risk 0 to 1, and the input tokens a turn may use with no commit before flat-burn blocks it) are rows in [guards.csv](guards.csv). Every row is a hand-set default until a replay verifies it.

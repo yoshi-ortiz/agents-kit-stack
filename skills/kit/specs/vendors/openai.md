@@ -6,7 +6,7 @@ Status: tier names and role table landed; the cold Codex run and the usage adapt
 
 - Model tiers (`vendors.toml`): top = GPT-6.2 Sol or GPT-6.2 Astra; mid = GPT-6.1 Terra; small = GPT-6 Luna.
   The current shots table assigns the CEO to mid, the CTO to top at medium, and the goldfish to mid at low or small for CLI chores and boilerplate. The manifest still says `top` for the CEO. Resolve that policy conflict before claiming role parity.
-- Delivery: names live where Claude's and Gemini's do (the role table in `skills/suite/shots.md`), spelled once in `vendors.toml` `names`.
+- Delivery: names live where Claude's and Gemini's do (the role table in `skills/suite/fat/shots.md`), spelled once in `vendors.toml` `names`.
 
 ## Landed
 
@@ -14,7 +14,7 @@ Status: tier names and role table landed; the cold Codex run and the usage adapt
 | --- | --- | --- |
 | Tier substrings for the goldfish cap | `skills/kit/bigbang/vendors.toml` `tiers` | `pits_test.py` RAILS_18 |
 | Tier spellings, one per vendor | `skills/kit/bigbang/vendors.toml` `names` | `modules_test.py` REF_19 |
-| Codex names in the role table | `skills/suite/shots.md` | same test |
+| Codex names in the role table | `skills/suite/fat/shots.md` | same test |
 | Vendor index with endpoints and verified dates | `vendors/openai.md` | `python3 determdinistic.py index` (REF-20) |
 | Codex tank adapter and usage parser | `skills/kit/bigbang/tokens.py` | `modules_test.py` Codex tests |
 

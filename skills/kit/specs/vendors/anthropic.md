@@ -32,8 +32,8 @@ The sampled refusals were honest ones: no fabricated receipt, no self-attested o
 | --- | --- | --- |
 | No closing-ask or patronizing in an owner brief | `railgate.py brief` on `mcp__ccd_turn__wrap_up` (user hooks) | enforced on the desktop app only |
 | No unshown receipt | `receiptgate.py` brief, delivery, attach | enforced on the desktop app only |
-| Refusal wording measured per session | `pits.py` with `watch.py`, one file per session in `.bigbang/pushback/` | runs when `pits.py` is run; no hook runs it |
+| Refusal wording measured per session | `pits.py` with `watch.py`, one file per session in `.harness/pushback/` | runs when `pits.py` is run; no hook runs it |
 | Context past the cap is caught | `pits.py` per-call input and `[roles]` `context_cap` | reported after the fact |
 | Recovery by a fresh shot | `quantum_hook.py` and `jump.py` | Codex only; `jump.py` reports `unproven` until the campus roadmap is committed on its base branch |
 | Litigation as such | no detector | *open: a refusal and a litigation cannot be told apart by wording alone* |
-| Coaching reads the campus and states one decision | `coach.py <campus>` | runs; logs to `.bigbang/gates/coach/` |
+| Coaching reads the campus and states one decision | `coach.py <campus>` | runs; logs to `.harness/gates/coach/` |

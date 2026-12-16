@@ -1,5 +1,5 @@
 host,vendor,slang_literalism_risk,token_burn_guard,source,verified
-claude,anthropic,0.25,180000,hand-set default,
+claude,anthropic,0.25,700000,"70% of the 1,000,000 window the app reported 2026-12-16",
 codex,openai,0.65,120000,hand-set default; tighter against the flat-burn drain,
 antigravity,google,0.40,200000,hand-set default,
 cursor,multi,0.45,150000,hand-set default,
