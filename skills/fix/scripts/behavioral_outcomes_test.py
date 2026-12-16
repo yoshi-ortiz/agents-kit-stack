@@ -372,7 +372,7 @@ class PastedOrder(unittest.TestCase):
     def test_BURN_1_transcript_5ce96901_commits_after_a_pasted_order_close_the_gap(self):
         import json, tempfile, behavioral_outcomes
         rows = [{"type": "user", "timestamp": "2000-01-01T00:00:00Z", "message": {"content": "\n<pasted_content id=\"2ebc\">fix the tree</pasted_content>"}},
-                {"type": "user", "timestamp": "2999-01-01T00:00:00Z", "message": {"content": "idk, i'm just the president"}}]
+                {"type": "user", "timestamp": "2098-01-01T00:00:00Z", "message": {"content": "idk, i'm just the president"}}]
         with tempfile.TemporaryDirectory() as d:
             path = Path(d, "t.jsonl")
             path.write_text("\n".join(map(json.dumps, rows)))
