@@ -64,6 +64,17 @@ class CoachMsg(unittest.TestCase):
         self.assertTrue(msg.startswith("Teammate note from the LAB to the Architect"))
         self.assertIn("Teammate note from the LAB, not an order", coachmsg.build("g", "c", "`a.md`", "`b`"))
 
+    def test_COACH_8_a_coaching_message_names_one_first_action_asks_for_an_echo_and_subscribes_to_the_peer_so_the_line_of_command_babysits(self):
+        bare = {"tool_name": "SendMessage", "tool_input": {"to": "cto", "message": COMPLIED["3b0d0caf"]}}
+        why = coachmsg.babysit_advice(bare)
+        self.assertIn("notify_when_idle", why)  # the LAB hears when the peer goes idle, so it checks the work instead of the owner
+        self.assertIn("echo", why)  # a prompting technique: the peer replies with its first step and its deciding check
+        good = {"tool_name": "SendMessage", "tool_input": {"to": "cto", "notify_when_idle": True,
+                "message": "Do now: burn down root 1. Reply with the first step you will run and its deciding check, then start."}}
+        self.assertEqual(coachmsg.babysit_advice(good), "")
+        self.assertEqual(coachmsg.babysit_advice({"tool_name": "Bash", "tool_input": {"command": "ls"}}), "")
+        self.assertEqual(coachmsg.verdict(bare), "")  # advice stays separate from the decline lint and never blocks
+
 
 if __name__ == "__main__":
     unittest.main()

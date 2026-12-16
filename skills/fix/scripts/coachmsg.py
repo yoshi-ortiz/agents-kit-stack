@@ -48,6 +48,22 @@ def verdict(event):
             ". A refinement that names a file and a check is followed: `python3 skills/fix/scripts/coachmsg.py build GOAL CHANGED SOURCE CHECK`.")
 
 
+ECHO = re.compile(r"(?i)\b(reply with|report back|echo|confirm (with|by))\b")
+
+
+def babysit_advice(event):
+    """Advice that the LAB babysits its peer: one prompting technique (an echo of the first step and its check) and a subscription to the peer going idle."""
+    if event.get("tool_name") not in TOOLS:
+        return ""
+    data = event.get("tool_input") or {}
+    problems = []
+    if not ECHO.search(str(data.get("message", ""))):
+        problems.append("it asks for no echo: end with 'Reply with the first step you will run and its deciding check', so a drifting peer shows at once")
+    if not data.get("notify_when_idle"):
+        problems.append("it sets no notify_when_idle: without it the LAB does not hear the peer stop, and the owner ends up prompting the peer")
+    return ("Babysit this peer: " + "; ".join(problems) + ". Then check the receipt when it goes idle.") if problems else ""
+
+
 def main(argv):
     if argv[:1] == ["build"] and len(argv) in (5, 6):
         print(build(*argv[1:5], lead=argv[5] if len(argv) == 6 else ""))
@@ -57,7 +73,8 @@ def main(argv):
         for p in problems:
             print("-", p)
         return 1 if problems else 0
-    why = verdict(json.load(sys.stdin))
+    event = json.load(sys.stdin)
+    why = " ".join(w for w in (verdict(event), babysit_advice(event)) if w)
     if why:
         print(why, file=sys.stderr)  # advice only: the exit code stays 0
     return 0
