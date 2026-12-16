@@ -5,6 +5,8 @@
       python fence under skills/. `context/coverage.csv` maps a row to `audit`, `finding`, `metric` or `none`; a row
       the csv lacks, or whose `path::symbol` evidence is not in the code, reads `none`. Exit 1 while an observer
       term is `none` (LOGIC-1, AUDIT-1).
+  python3 skills/fix/scripts/coverage.py gates [--root .]
+      One line per gated rule: owner role, check, hook event, and whether the hook is registered.
   python3 skills/fix/scripts/coverage.py audit
       One `audit: <gate> inconclusive ...` line per gate fence with no compiled check: the skeleton each real check replaces.
   python3 skills/fix/scripts/coverage.py rank TRANSCRIPT... [--root .] [--top N]
@@ -21,6 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import register_hooks  # noqa: E402
 import watch  # noqa: E402
 
 CSV = "context/coverage.csv"
@@ -29,6 +32,22 @@ OBSERVABLES = ("audit", "finding", "metric", "none")
 MOVES = 3  # agent moves before the event that attribution reads; the whole run is the burn, not the evidence
 SHELL = ("<bash-input>", "<bash-stdout>", "<bash-stderr>")  # a `!` command the owner ran: output, never the owner speaking
 BANNED_START = ("# Interpret as instructions",)
+
+# A behavioral rule with a tool-level check: (id, owner role, check script and arguments, hook event).
+GATES = (
+    ("echo-request", "LAB director", "babysitgate.py", "PreToolUse"),
+    ("ask-after-order", "every role", "askgate.py", "Stop"),
+    ("genius-under-architect", "LAB director", "railgate.py session", "PreToolUse"),
+    ("lab-coaches-campus", "LAB director", "railgate.py campus-work", "PreToolUse"),
+    ("spec-rows", "Architect (CTO)", "../../suite/determdinistic/root.py", ""),  # needs [spec_rows] in the campus guardrail.toml
+)
+
+
+def gates(root="."):
+    """[{id, role, script, event, status}]: registered only when the project settings hold the hook."""
+    have = register_hooks.commands(register_hooks.read(root))
+    return [{"id": i, "role": r, "script": s, "event": e, "status": "registered" if e and register_hooks.command(s) in have else "unregistered"}
+            for i, r, s, e in GATES]
 
 
 def read_rows(root):
@@ -275,6 +294,10 @@ def main(argv, out=print):
             top = int(next(it))
         else:
             args.append(a)
+    if argv[:1] == ["gates"]:
+        for g in gates(root):
+            out(f"{g['id']} · {g['role']} · {g['script']} · {g['event'] or 'no hook'} · {g['status']}")
+        return 0
     rows = table(root)
     if argv[:1] == ["table"]:
         lines, failed = render_table(rows)
@@ -294,7 +317,7 @@ def main(argv, out=print):
         for l in render_rank(*rank(rows, paths, labels(root)), top=top, show=show):
             out(l)
         return 0
-    out("usage: coverage.py table|rank [TRANSCRIPT...] [--root DIR] [--top N]")
+    out("usage: coverage.py table|gates|rank [TRANSCRIPT...] [--root DIR] [--top N]")
     return 2
 
 

@@ -18,6 +18,8 @@ HOOKS = (
     ("PreToolUse", "Edit|Write|NotebookEdit", "proposalgate.py"),   # the board changes only through After
     ("PreToolUse", "Edit|Write|NotebookEdit|Bash", "drift_gate.py --claude-hook"),   # dementia: a derailed turn is refused
     ("PreToolUse", "SendMessage|mcp__ccd_session_mgmt__send_message", "babysitgate.py"),   # a coaching message asks for an echo
+    ("PreToolUse", "Edit|Write|NotebookEdit|Bash", "railgate.py campus-work"),   # the LAB coaches, the campus CTO works
+    ("PreToolUse", "mcp__ccd_session__start_session|mcp__ccd_session__hand_off_to_session", "railgate.py session"),   # no Genius or Manager under the LAB
     ("Stop", None, "uigate.py"),          # a UI claim needs a passing UI test of this app
     ("Stop", None, "preachgate.py"),      # an enforcement claim needs a check that exists
     ("Stop", None, "preachgate.py log"),  # done with nothing run after the last change, logged

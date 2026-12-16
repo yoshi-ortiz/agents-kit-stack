@@ -102,5 +102,11 @@ class LapGate(unittest.TestCase):
         self.assertIn("migrate billing schema", text)
 
 
+class Gates(unittest.TestCase):
+    def test_GATE_1_every_gate_with_a_hook_is_registered_in_this_checkout(self):
+        root = Path(__file__).resolve().parents[3]
+        self.assertEqual([g["id"] for g in coverage.gates(root) if g["event"] and g["status"] != "registered"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
