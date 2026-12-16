@@ -86,6 +86,10 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/facepalm.py\" stop"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/specgate.py\""
           }
         ]
       }

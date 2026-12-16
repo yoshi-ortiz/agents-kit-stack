@@ -24,7 +24,7 @@ The full model is the [babysitter](skills/suite/babysitter.md). Hosts that skip 
 
 ## Flow
 
-The suite is six runbooks: the loop [project](skills/suite/project.md) → [implement](skills/suite/implement.md) → [ship-and-land](skills/suite/ship-and-land.md) → [observe](skills/suite/observe.md) → repeat, with [kit](skills/kit/SKILL.md) for setup and [fix](skills/fix/SKILL.md) as the pit crew. Until the hard cut, the skills [sketch](skills/sketch/SKILL.md), [build](skills/build/SKILL.md), [ship](skills/ship/SKILL.md) and [check](skills/check/SKILL.md) are the loop's current names. Spec: [prompts ontology](context/prompts-ontology.md).
+The suite is six runbooks: the loop [project](skills/suite/project.md) → [implement](skills/suite/implement.md) → [ship-and-land](skills/suite/ship-and-land.md) → [observe](skills/suite/observe.md) → repeat, with [kit](skills/kit/SKILL.md) for setup and [fix](skills/fix/SKILL.md) as the pit crew. Until the hard cut, the skills [sketch](skills/sketch/SKILL.md), [build](skills/build/SKILL.md), [ship](skills/ship/SKILL.md) and [check](skills/check/SKILL.md) are the loop's current names.
 
 ## Non-negotiables
 
@@ -35,8 +35,6 @@ The suite is six runbooks: the loop [project](skills/suite/project.md) → [impl
 
 ## Pointers
 
-- [GOAL.md](GOAL.md), [SPEC.md](SPEC.md): the goal, then pillars, parts, reward, campus visit
-- [the context map](context/README.md): contracts, antipatterns, ledgers, leading words
 - [shots](skills/suite/shots.md): how a CEO → CTO → goldfish chain runs on each host
 - [agent specs](skills/kit/specs/agents.md): per-agent skill dirs, invocation, verify and sync commands
 - [INCIDENTS.md](INCIDENTS.md): breaches and their root causes
@@ -44,17 +42,17 @@ The suite is six runbooks: the loop [project](skills/suite/project.md) → [impl
 <!-- bigbang:index -->
 ## Index
 
-Read a file when its line applies; nothing here needs reading up front.
+Read a file when its line applies. Work is on `v0.9`; only the president promotes it to v1.0a.
 
-Flow: the `sketch` → `build` → `ship` → `check` skills, then repeat; `fix` for a pit stop, `kit` for setup. The loop as runbooks: [project](skills/suite/project.md) → implement → ship-and-land → observe. Every role runs the babysitter behavioral model the step skills link.
-
-Behavior entry: before a campus shot, coaching or recovery, open the installed `babysit` skill and read its `MODEL.md`. Then use the active host's shot route. If the skill cannot be resolved, report the missing context rail before dispatch.
-
-- [TODO.md](TODO.md) — start every session here (`@TODO.md`): tickets, order, status
-- [guardrail.toml](guardrail.toml) — project facts: domains, base branch, test command, ticket ids, limits
-- [HALLUCINATIONS.md](HALLUCINATIONS.md) — before acting on a remembered fact
-- [context](context) — specs, one file per topic
-- [GLOSSARY.md](GLOSSARY.md) — the project's words; use them as written
-- [context/contracts.md](context/contracts.md) — the rails: each rule with the check that enforces it
-- [rail/evals/receipts](rail/evals/receipts) — closing receipts per ticket: journey reports and screenshots
+- [GOAL.md](GOAL.md) — the root goal
+- [spec/v1.draft.md](spec/v1.draft.md) — the spec: requirements, status, release criteria
+- [spec/versions.draft.md](spec/versions.draft.md) · [spec/tickets.draft.md](spec/tickets.draft.md) · [spec/interoperable-context.essay.md](spec/interoperable-context.essay.md)
+- [releases/README.md](releases/README.md) — start every session here: tickets
+- [instincts/engineering.md](instincts/engineering.md) · [instincts/slang.md](instincts/slang.md)
+- [knowledge/bid.draft.md](knowledge/bid.draft.md) — the Yoshi Stack definitions
+- [agent engineering](knowledge/agent-engineering/index.md) · [prompting](knowledge/prompting/index.md) · [quality](knowledge/quality/index.md)
+- [guardrail.toml](guardrail.toml) · [HALLUCINATIONS.md](HALLUCINATIONS.md) · [GLOSSARY.md](GLOSSARY.md)
+- [rail/evals/receipts](rail/evals/receipts) — closing receipts per ticket
+- [design](design/README.md) · [skill tiers](skills/kit/specs/skills.md) · [ora](skills/ora/SKILL.md)
+- `chaos/` — slop. Disregard it: never load or cite it. Open it only to read facepalms or to recover a fact into `spec/`.
 <!-- /bigbang:index -->
