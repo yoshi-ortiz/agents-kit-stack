@@ -108,6 +108,19 @@ class RootCliTests(unittest.TestCase):
         self.assertNotIn("vendors/openai.md: csv", out)
         self.assertIn("note: vendors/openai.md: 1 row(s) declared, not verified", out)
 
+    def test_spec_gate_fails_a_spec_row_no_ticket_cites_and_stays_off_without_a_spec_section(self):
+        self.write("AGENTS.md", "# Index\n\n[todo](TODO.md) [spec](SPEC.md)\n")
+        self.write("SPEC.md", "| # | Rule |\n| --- | --- |\n| 1 | **One** |\n| 2 | **Two** |\n")
+        self.assertEqual(self.run_cli().returncode, 0)  # no [spec_rows] section: the gate is off
+        self.write("guardrail.toml", 'roadmap = "TODO.md"\n[context]\nroot = "AGENTS.md"\nfiles = ["*.md"]\n[spec_rows]\nfile = "SPEC.md"\ntickets = "TODO.md"\n')
+        self.write("TODO.md", GOOD + "- E-3 · entry: a · visible: b · spec: SPEC row 1 · command: make t\n")
+        result = self.run_cli()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("SPEC.md row 2", result.stdout)  # row 2 has no ticket
+        self.assertNotIn("SPEC.md row 1", result.stdout)
+        self.write("TODO.md", GOOD + "- E-3 · entry: a · visible: b · spec: SPEC row 1\n- E-4 · entry: a · visible: b · spec: SPEC row 2 · command: make t\n")
+        self.assertIn("row 1", self.run_cli().stdout)  # a ticket that cites a row but has no measuring command fails too
+
     def test_json_verdict_and_an_unknown_gate(self):
         data = json.loads(self.run_cli("--json").stdout)
         self.assertTrue(data["ok"])

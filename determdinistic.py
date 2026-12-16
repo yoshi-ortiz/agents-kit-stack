@@ -176,22 +176,42 @@ def prompts_gate(root, cfg):
     return fails
 
 
+def spec_gate(root, rail):
+    """Each numbered row of the spec table needs a ticket line citing `spec: <stem> row N` and a `command:`. Off without [spec_rows]."""
+    cfg = rail.get("spec_rows")
+    if not cfg:
+        return []
+    spec = root / cfg["file"]
+    stem = spec.stem
+    rows = [int(m.group(1)) for m in re.finditer(r"^\| (\d+) \|", spec.read_text(), re.M)]
+    lines = [l for l in (root / cfg["tickets"]).read_text().splitlines() if l.startswith("- ")]
+    fails = []
+    for n in rows:
+        cite = [l for l in lines if re.search(rf"spec: {re.escape(stem)} row {n}\b", l)]
+        if not cite:
+            fails.append((f"{spec.name} row {n}", "no ticket cites this spec row (spec: <file> row N): the spec has a target nothing can burn down"))
+        elif not any("command:" in l for l in cite):
+            fails.append((f"{spec.name} row {n}", "its ticket names no measuring command (command: ...)"))
+    return fails
+
+
 def check(root, gates=GATES):
     """{gate: [(where, what)]} for each gate asked."""
     root = Path(root).resolve()
     rail, cfg = project(root)
     runs = {"index": lambda: index_gate(root, rail, cfg), "hygiene": lambda: hygiene_gate(root, rail, cfg),
-            "prompts": lambda: prompts_gate(root, cfg)}
+            "prompts": lambda: prompts_gate(root, cfg), "spec": lambda: spec_gate(root, rail)}
     return {gate: runs[gate]() for gate in gates}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Test the project's structured and indexed context; exit 1 when a gate is broken.")
-    parser.add_argument("gates", nargs="*", choices=GATES, help="gates to run (default: all)")
+    parser.add_argument("gates", nargs="*", choices=GATES + ("spec",), help="gates to run (default: all; spec runs when guardrail.toml has [spec_rows])")
     parser.add_argument("--root", default=str(HERE), help="the project root (default: this file's directory)")
     parser.add_argument("--json", action="store_true", help="print the verdict as JSON")
     args = parser.parse_args(argv)
-    results = check(args.root, tuple(args.gates) or GATES)
+    rail_spec = project(Path(args.root).resolve())[0].get("spec_rows")
+    results = check(args.root, tuple(args.gates) or (GATES + ("spec",) if rail_spec else GATES))
     broken = any(results.values())
     if args.json:
         print(json.dumps({"ok": not broken, "gates": {g: [{"where": w, "what": m} for w, m in f] for g, f in results.items()}}, indent=2))
