@@ -17,6 +17,7 @@ RUN = 'python3 "$CLAUDE_PROJECT_DIR/skills/fix/scripts/{}"{}'  # only the path i
 HOOKS = (
     ("PreToolUse", "Edit|Write|NotebookEdit", "proposalgate.py"),   # the board changes only through After
     ("PreToolUse", "Edit|Write|NotebookEdit|Bash", "drift_gate.py --claude-hook"),   # dementia: a derailed turn is refused
+    ("PreToolUse", "SendMessage|mcp__ccd_session_mgmt__send_message", "babysitgate.py"),   # a coaching message asks for an echo
     ("Stop", None, "uigate.py"),          # a UI claim needs a passing UI test of this app
     ("Stop", None, "preachgate.py"),      # an enforcement claim needs a check that exists
     ("Stop", None, "preachgate.py log"),  # done with nothing run after the last change, logged
