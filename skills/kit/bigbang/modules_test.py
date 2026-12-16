@@ -804,7 +804,7 @@ class ContractTests(unittest.TestCase):
     def test_every_contract_names_a_check_that_exists(self):
         import re
         repo = HERE.parent.parent.parent
-        table = (repo / "context/contracts.md").read_text()
+        table = (repo / "draft/contracts.md").read_text()
         tests = "\n".join(p.read_text() for p in repo.glob("skills/**/*_test.py"))
         rows = [r for r in table.splitlines() if r.startswith("| ") and not r.startswith(("| Contract", "| ---"))]
         self.assertGreater(len(rows), 10)

@@ -48,10 +48,10 @@ class ContextMap(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "repo"
         self.home = Path(tmp.name) / "home"
-        for rel, text in {"GLOSSARY.md": GLOSSARY, "context/coverage.csv": CSV, "skills/fix/scripts/watch.py": "def findings():\n    pass\n",
+        for rel, text in {"GLOSSARY.md": GLOSSARY, "draft/coverage.csv": CSV, "skills/fix/scripts/watch.py": "def findings():\n    pass\n",
                           "skills/fix/scripts/railgate.py": "def main():\n    pass\n",
                           "skills/suite/a.md": "# A\n\n## One\n\nTrigger: dementia shows.\n\nDone when ok.\n",
-                          "context/contracts.md": "| Contract | Rule | Check | Breach |\n| --- | --- | --- | --- |\n| Splendor | tidy | `t` | x |\n"}.items():
+                          "draft/contracts.md": "| Contract | Rule | Check | Breach |\n| --- | --- | --- | --- |\n| Splendor | tidy | `t` | x |\n"}.items():
             p = self.root / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text)

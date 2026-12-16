@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-GUARDED = ("context/behaviors.csv", "context/blocks.csv", "context/team.csv", "context/domains.csv", "context/casts.csv", "rail/runbooks.layout.csv", "rail/styles.csv")
+GUARDED = ("draft/behaviors.csv", "draft/blocks.csv", "draft/team.csv", "draft/domains.csv", "draft/casts.csv", "rail/runbooks.layout.csv", "rail/styles.csv")
 TOOLS = ("Edit", "Write", "NotebookEdit")
 
 

@@ -12,7 +12,7 @@ import firing  # noqa: E402
 import runbooks_cmd as cmd  # noqa: E402
 
 CSV = "id,group,outcome,when,then,sensor,log,method\na,G,kept,start,hold,,,\n"
-T = "context/behaviors.csv"
+T = "draft/behaviors.csv"
 
 
 class Edit(unittest.TestCase):

@@ -578,8 +578,8 @@ class PitsTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("contracts", ROOT / "fix/scripts/contracts.py")
         contracts = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(contracts)
-        doc = (ROOT.parent / "context/contracts.md").read_text()
-        self.assertIn(contracts.table(), doc, "run: python3 skills/fix/scripts/contracts.py --write context/contracts.md")
+        doc = (ROOT.parent / "draft/contracts.md").read_text()
+        self.assertIn(contracts.table(), doc, "run: python3 skills/fix/scripts/contracts.py --write draft/contracts.md")
         self.assertTrue(contracts.within_cap("goldfish", "claude-haiku-5-5", "high", brief="CLI chore: rename files"))
         self.assertFalse(contracts.within_cap("goldfish", "claude-haiku-5-5", "low", brief="fix the sidebar overlap"))
         self.assertTrue(contracts.within_cap("goldfish", "sonnet", "", effort_known=False))
@@ -775,7 +775,7 @@ class PitsTests(unittest.TestCase):
         import contracts, re
         src = "".join(p.read_text() for p in ROOT.rglob("*_test.py"))
         named = [(c.name, n) for c in contracts.CONTRACTS for n in re.findall(r"`(test_[A-Za-z0-9_]+)`", c.check)]
-        named += [("context/quantum-jump.md", n) for n in re.findall(r"`(test_[A-Za-z0-9_]+)`", (ROOT.parent / "context/quantum-jump.md").read_text())]
+        named += [("draft/quantum-jump.md", n) for n in re.findall(r"`(test_[A-Za-z0-9_]+)`", (ROOT.parent / "draft/quantum-jump.md").read_text())]
         self.assertGreater(len(named), 40)
         self.assertEqual([x for x in named if f"def {x[1]}(" not in src], [])  # a renamed or never-written test fails here
         rows = contracts.table()

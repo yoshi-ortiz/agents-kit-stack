@@ -1,4 +1,4 @@
-"""watch: the quantum jump cure's reading of any agent's saved transcript (REF-23, context/quantum-jump.md).
+"""watch: the quantum jump cure's reading of any agent's saved transcript (REF-23, draft/quantum-jump.md).
 
 `jump.py --agent NAME --transcript FILE` calls `summary(...)`. Five findings, each with the quoted line and turn:
 dementia, pushback, sabotage, frustration, patronizing. It prints and decides nothing: the LAB decides with jump.py.
@@ -49,7 +49,7 @@ def rule_key(finding):
 def cooking_stub(finding):
     quote = " ".join(finding["line"].split())[:100]
     return (f"stub (pushback turn {finding['turn']}): INCIDENTS.md row (symptom: {quote} | root cause | detector | rule | cold run); "
-            "HALLUCINATIONS.md row if a false fact caused it; context/learnings.md CSV row + rail ticket")
+            "HALLUCINATIONS.md row if a false fact caused it; draft/learnings.md CSV row + rail ticket")
 
 
 def history_rows(path):

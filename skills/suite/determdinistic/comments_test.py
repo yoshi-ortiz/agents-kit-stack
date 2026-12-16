@@ -18,7 +18,7 @@ class Case(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        (self.root / "context").mkdir()
+        (self.root / "draft").mkdir()
 
     def test_NOTE_1_tags_authors_and_resolving(self):
         a = comments.add(self.root, "owner", "b:tank-log", "log this too #agent #fix")
@@ -27,7 +27,7 @@ class Case(unittest.TestCase):
         self.assertEqual([c["id"] for c in comments.open_(self.root, "agent")], [a])
         comments.resolve(self.root, "agent", a, "done")
         self.assertEqual([c["target"] for c in comments.open_(self.root)], ["role:CTO"])
-        self.assertEqual(sorted(p.name for p in (self.root / "context/comments").iterdir()), ["agent.jsonl", "owner.jsonl"])
+        self.assertEqual(sorted(p.name for p in (self.root / "draft/comments").iterdir()), ["agent.jsonl", "owner.jsonl"])
         with self.assertRaises(ValueError):
             comments.add(self.root, "owner", "x", " ")
 
@@ -40,13 +40,13 @@ class Case(unittest.TestCase):
         self.assertIn("b:x", json.loads(out.getvalue())["hookSpecificOutput"]["additionalContext"])
 
     def test_NOTE_3_cards_move_and_table_rows_are_editable(self):
-        (self.root / "context/team.csv").write_text("role,under,place,rules\nCTO,CEO,main,\n")
+        (self.root / "draft/team.csv").write_text("role,under,place,rules\nCTO,CEO,main,\n")
         self.assertTrue(cmd.run(self.root, "place_card", {"card": "role:CTO", "x": 5, "y": 6})["ok"])
         self.assertEqual(rb.read_layout(self.root)["cards"], {"role:CTO": [5, 6]})
         cmd.run(self.root, "place_card", {"card": "role:CTO", "x": None})
         self.assertEqual(rb.read_layout(self.root)["cards"], {})
         self.assertTrue(cmd.run(self.root, "edit_row", {"table": "team", "key": "CTO", "field": "rules", "value": "a b"})["ok"])
-        self.assertIn("CTO,CEO,main,a b", (self.root / "context/team.csv").read_text())
+        self.assertIn("CTO,CEO,main,a b", (self.root / "draft/team.csv").read_text())
         self.assertTrue(cmd.run(self.root, "add_row", {"table": "team", "key": "QA"})["ok"])
         self.assertFalse(cmd.run(self.root, "add_row", {"table": "team", "key": "QA"})["ok"])
         self.assertTrue(cmd.run(self.root, "delete_row", {"table": "team", "key": "QA"})["ok"])
@@ -55,34 +55,34 @@ class Case(unittest.TestCase):
     def test_NOTE_4_a_card_heading_renames_everywhere(self):
         files = {"behaviors": "id,group,outcome,when,then,sensor,log,method\na,Fix pits: dementia,o,w,t,,,\n", "domains": "sector,craft,convention,manifests\nSoftware,apps,x,\n", "architecture": "group,home\nSoftware,Kit\nFix pits: dementia,Fix\n"}
         for name, text in files.items():
-            (self.root / f"context/{name}.csv").write_text(text)
+            (self.root / f"draft/{name}.csv").write_text(text)
         self.assertTrue(cmd.run(self.root, "rename_group", {"group": "Software", "name": "Code"})["ok"])
         self.assertTrue(cmd.run(self.root, "rename_group", {"group": "Fix pits: dementia", "name": "memory"})["ok"])
-        self.assertIn("Code,apps", (self.root / "context/domains.csv").read_text())
-        self.assertIn("a,Fix pits: memory,", (self.root / "context/behaviors.csv").read_text())
-        self.assertEqual((self.root / "context/architecture.csv").read_text(), "group,home\nCode,Kit\nFix pits: memory,Fix\n")
+        self.assertIn("Code,apps", (self.root / "draft/domains.csv").read_text())
+        self.assertIn("a,Fix pits: memory,", (self.root / "draft/behaviors.csv").read_text())
+        self.assertEqual((self.root / "draft/architecture.csv").read_text(), "group,home\nCode,Kit\nFix pits: memory,Fix\n")
         self.assertFalse(cmd.run(self.root, "rename_group", {"group": "nope", "name": "x"})["ok"])
 
     def test_BLOCK_1_empty_blocks_are_inserted_wired_and_removed(self):
-        (self.root / "context/blocks.csv").write_text("id,kind,name,text,to\n")
+        (self.root / "draft/blocks.csv").write_text("id,kind,name,text,to\n")
         for key, kind in (("b1", "entity"), ("b2", "gate")):
             self.assertTrue(cmd.run(self.root, "add_block", {"id": key, "kind": kind, "x": 1, "y": 2})["ok"])
         self.assertEqual(rb.read_layout(self.root)["cards"]["block:b1"], [1, 2])
         self.assertTrue(cmd.run(self.root, "wire", {"id": "b1", "to": "b2"})["ok"])
-        self.assertIn("b1,entity,New entity,,b2", (self.root / "context/blocks.csv").read_text())
+        self.assertIn("b1,entity,New entity,,b2", (self.root / "draft/blocks.csv").read_text())
         self.assertFalse(cmd.run(self.root, "wire", {"id": "b1", "to": "nope"})["ok"])
         self.assertFalse(cmd.run(self.root, "add_block", {"id": "b3", "kind": "other", "x": 0, "y": 0})["ok"])
         self.assertTrue(cmd.run(self.root, "delete_row", {"table": "blocks", "key": "b2"})["ok"])
-        self.assertEqual((self.root / "context/blocks.csv").read_text(), "id,kind,name,text,to\nb1,entity,New entity,,\n")
+        self.assertEqual((self.root / "draft/blocks.csv").read_text(), "id,kind,name,text,to\nb1,entity,New entity,,\n")
 
     def test_EDIT_1_resizing_pins_the_cards_and_renaming_a_section_keeps_its_cards(self):
-        (self.root / "context/architecture.csv").write_text("group,home\nTeam,Team\n")
+        (self.root / "draft/architecture.csv").write_text("group,home\nTeam,Team\n")
         cmd.run(self.root, "put_shape", {"id": "s1", "kind": "section", "x": 0, "y": 0, "w": 200, "h": 100, "label": "Team"})
         self.assertTrue(cmd.run(self.root, "resize_section", {"id": "s1", "x": -20, "y": 0, "w": 300, "h": 100, "pins": [{"card": "role:CEO", "x": 5, "y": 6}]})["ok"])
         layout = rb.read_layout(self.root)
         self.assertEqual((layout["shapes"][0]["x"], layout["shapes"][0]["w"], layout["cards"]), (-20, 300, {"role:CEO": [5, 6]}))
         self.assertTrue(cmd.run(self.root, "rename_section", {"id": "s1", "label": "Crew"})["ok"])
-        self.assertEqual((self.root / "context/architecture.csv").read_text(), "group,home\nTeam,Crew\n")
+        self.assertEqual((self.root / "draft/architecture.csv").read_text(), "group,home\nTeam,Crew\n")
         self.assertEqual(rb.read_layout(self.root)["shapes"][0]["label"], "Crew")
 
     def test_PAINT_1_styles_and_free_colors_belong_to_the_board(self):

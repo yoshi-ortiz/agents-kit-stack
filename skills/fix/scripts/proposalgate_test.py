@@ -15,12 +15,12 @@ def call(tool, path, **extra):
 
 class ProposalGate(unittest.TestCase):
     def test_PROPOSE_1_a_direct_edit_of_the_board_is_refused_with_the_way_through(self):
-        for path in ("/repo/skills/suite/babysitter.md", "/repo/context/behaviors.csv", "/repo/context/blocks.csv", "/repo/rail/runbooks.layout.csv"):
+        for path in ("/repo/skills/suite/babysitter.md", "/repo/draft/behaviors.csv", "/repo/draft/blocks.csv", "/repo/rail/runbooks.layout.csv"):
             why = proposalgate.verdict(call("Edit", path), ROOT)
             self.assertIn("proposal.py propose", why, path)
 
     def test_PROPOSE_2_ui_code_tests_and_other_files_pass(self):
-        for path in ("/repo/skills/suite/determdinistic/app/review.js", "/repo/skills/fix/scripts/askgate.py", "/repo/skills/suite/determdinistic/editor.py", "/repo/context/learnings.md", "/repo/AGENTS.md", "/elsewhere/skills/suite/x.md"):
+        for path in ("/repo/skills/suite/determdinistic/app/review.js", "/repo/skills/fix/scripts/askgate.py", "/repo/skills/suite/determdinistic/editor.py", "/repo/draft/learnings.md", "/repo/AGENTS.md", "/elsewhere/skills/suite/x.md"):
             self.assertEqual(proposalgate.verdict(call("Write", path), ROOT), "", path)
 
     def test_PROPOSE_3_reads_and_other_tools_pass(self):

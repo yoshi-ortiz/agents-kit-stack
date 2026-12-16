@@ -24,6 +24,24 @@ class CookingLogic(unittest.TestCase):
         self.assertEqual(cooking.judge(reverted.replace("Breach: none", "Breach: 80 findings on clean sessions")), [])
         self.assertEqual(cooking.judge(reverted.replace("33 -> 18", "33 -> 40")), [])
 
+    def test_LOOP_3_a_one_campus_record_is_kept_only_when_its_window_passed_with_no_recurrence(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "a_test.py").write_text("def test_X_1_no_relay(): pass\n")
+            record = "Campus: homelab\nGate: ask-after-order\nTest: test_X_1_no_relay\nSince: 2026-12-01\nExpires: 2026-12-08\nBreach: none\nVerdict: kept\n"
+            self.assertEqual(cooking.judge(record, root=root), [])
+            self.assertIn("window", cooking.judge(record.replace("2026-12-08", "2999-01-01"), root=root)[0])
+            self.assertIn("test", cooking.judge(record.replace("test_X_1_no_relay", "test_missing"), root=root)[0])
+            (root / ".bigbang/facepalms").mkdir(parents=True)
+            (root / ".bigbang/facepalms/s.jsonl").write_text('{"what": "again", "rule": "ask-after-order", "ts": "2026-12-05", "session": "s"}\n')
+            self.assertIn("came back", cooking.judge(record, root=root)[0])
+            self.assertEqual(cooking.judge(record.replace("Verdict: kept", "Verdict: reverted"), root=root), [])
+
+    def test_GOAL_6_a_worse_measured_change_is_not_excused_by_an_inconclusive_verdict(self):
+        worse = KEPT.replace("33 -> 18", "1 -> 99").replace("Verdict: kept", "Verdict: inconclusive\nNeeds: more")
+        self.assertIn("rotten", cooking.judge(worse)[0])
+
     def test_COOK_3_a_kept_record_needs_a_baseline_that_ran(self):
         self.assertIn("baseline", cooking.judge(KEPT.replace("replay of 6 events", "none run"))[0])
         provisional = KEPT.replace("Verdict: kept", "Verdict: provisional\nExpires: 2026-12-10").replace("replay of 6 events", "none run")

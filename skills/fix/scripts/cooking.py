@@ -23,6 +23,7 @@ are kept: that is main-eligible, and the outward push still needs the owner's ty
 The verdict must follow the Cooking rule in skills/suite/babysitter.md: a breach reverts; less burn keeps; equal
 burn keeps only on less waste. Anything else kept is rotten food.
 """
+import json
 import re
 import subprocess
 import sys
@@ -71,8 +72,30 @@ def interval(text):
     return (float(m.group(1)), float(m.group(2))) if m else (None, None)
 
 
-def judge(text, limit=20):
+def judge_campus(text, root, today=None):
+    """[problem] a one-campus record carries (spec LOOP-3): kept only when its window passed and the gate's mistake did not come back."""
+    f = dict(re.findall(r"^(Campus|Gate|Test|Since|Expires|Breach|Verdict):\s*(.+?)\s*$", text, re.M))
+    missing = [k for k in ("Campus", "Gate", "Test", "Since", "Expires", "Breach", "Verdict") if k not in f]
+    if missing:
+        return [f"record lacks {', '.join(missing)}"]
+    if not any(re.search(rf"def {re.escape(f['Test'])}\b", p.read_text(errors="ignore")) for p in Path(root).rglob("*_test.py")):
+        return [f"test `{f['Test']}` does not exist: a change starts with a test from the real transcript"]
+    rows = [json.loads(l) for p in Path(root, ".bigbang/facepalms").glob("*.jsonl") for l in p.read_text().splitlines() if l.strip()]
+    back = sum(r.get("rule") == f["Gate"] and r.get("ts", "") > f["Since"] for r in rows)
+    if f["Verdict"] == "kept":
+        if back or f["Breach"].lower() != "none":
+            return [f"rotten food: the mistake came back {back} time(s) or the change breached; the verdict must be reverted"]
+        if date.fromisoformat(f["Expires"]) > (today or date.today()):
+            return [f"the window runs until {f['Expires']}; the verdict stays provisional"]
+    elif f["Verdict"] not in ("provisional", "reverted"):
+        return [f"verdict `{f['Verdict']}` is not provisional, kept or reverted"]
+    return []
+
+
+def judge(text, limit=20, root=Path(".")):
     """[problem] a cooking record carries; empty when it is valid and its verdict follows the rule."""
+    if re.search(r"^Gate:", text, re.M):
+        return judge_campus(text, root)
     f = fields(text)
     missing = [k for k in ("Baseline", "Change", "Waste", "Goliath burn", "Breach", "Verdict", *RESULT) if k not in f]
     if missing:
@@ -92,6 +115,8 @@ def judge(text, limit=20):
     burn, waste = f["Goliath burn"], f["Waste"]
     slices = judge_checkpoints(text, limit)
     better = f["Breach"].lower() == "none" and (burn[1] < burn[0] or (burn[1] == burn[0] and waste[1] < waste[0]))
+    if f["Verdict"] in ("inconclusive", "provisional") and (f["Breach"].lower() != "none" or burn[1] > burn[0] or waste[1] > waste[0]):
+        return ["rotten food: a worse measured change is not excused by its verdict; revert it"] + slices
     if f["Verdict"] == "kept" and not better:
         return ["rotten food: the change is kept without a better reward or with a breach; the verdict must be reverted"] + slices
     if f["Verdict"] == "reverted" and better:
@@ -159,7 +184,7 @@ def check(changed, root=Path(".")):
         return [f"method change ({', '.join(methods[:3])}) carries no cooking record under {RECORDS}"]
     problems = []
     for record in records:
-        problems += [f"{record}: {p}" for p in judge((Path(root) / record).read_text(), slice_limit(root))]
+        problems += [f"{record}: {p}" for p in judge((Path(root) / record).read_text(), slice_limit(root), root)]
     return problems
 
 

@@ -195,11 +195,35 @@ def spec_gate(root, rail):
     return fails
 
 
+APPROVED = re.compile(r"(?m)^Approved: president, \d{4}-\d{2}-\d{2}$")
+
+
+def releases_gate(root):
+    """releases/v*/ holds president-approved, end-user deliveries only; `## Delivered` in releases/README.md lists them all."""
+    index = root / "releases/README.md"
+    if not index.is_file():
+        return []
+    listed = re.search(r"(?ms)^## Delivered\n(.*?)(?=^## |\Z)", index.read_text())
+    listed = {(index.parent / t.split("#")[0]).resolve() for t in re.findall(r"\]\(([^)\s]+)\)", listed.group(1) if listed else "")}
+    pages = {p.resolve() for p in root.glob("releases/v*/**/*.md")}
+    name = lambda p: str(p.relative_to(root)) if p.is_relative_to(root) else str(p)
+    fails = [(name(p), "lists " + p.name + " as delivered, but it is not an approved release page") for p in sorted(listed - pages)]
+    for page in sorted(pages):
+        text = page.read_text()
+        if not APPROVED.search(text):
+            fails.append((name(page), "no `Approved: president, YYYY-MM-DD` line: work in progress is not a delivery"))
+        if "## What you can do" not in text:
+            fails.append((name(page), "no `## What you can do` section for the end user"))
+        if page not in listed:
+            fails.append((name(page), "approved deliveries are listed under `## Delivered` in releases/README.md"))
+    return fails
+
+
 def check(root, gates=GATES):
     """{gate: [(where, what)]} for each gate asked."""
     root = Path(root).resolve()
     rail, cfg = project(root)
-    runs = {"index": lambda: index_gate(root, rail, cfg), "hygiene": lambda: hygiene_gate(root, rail, cfg),
+    runs = {"index": lambda: index_gate(root, rail, cfg) + releases_gate(root), "hygiene": lambda: hygiene_gate(root, rail, cfg),
             "prompts": lambda: prompts_gate(root, cfg), "spec": lambda: spec_gate(root, rail)}
     return {gate: runs[gate]() for gate in gates}
 

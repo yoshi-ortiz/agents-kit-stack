@@ -20,10 +20,10 @@ class Facts(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         for rel, text in {"skills/kit/PACK.md": PACK, "skills/kit/SKILL.md": "x" * 4000, "skills/kit/bigbang/vendors.toml": VENDORS,
-                          "context/architecture.csv": "group,home\nBatteries included,Kit\nShipped skills,Kit\nVendor specs,Kit\n",
-                          "context/team.csv": "role,label,under,place,rules\nCEO,,,main,\nCTO,Mine,CEO,main,\n",
-                          "context/casts.csv": "role,Campus,Work\nCEO,Director,\nCTO,Builder,Engineer\n",
-                          "context/behaviors.csv": "id,group,outcome,when,then,sensor,log,method\n"}.items():
+                          "draft/architecture.csv": "group,home\nBatteries included,Kit\nShipped skills,Kit\nVendor specs,Kit\n",
+                          "draft/team.csv": "role,label,under,place,rules\nCEO,,,main,\nCTO,Mine,CEO,main,\n",
+                          "draft/casts.csv": "role,Campus,Work\nCEO,Director,\nCTO,Builder,Engineer\n",
+                          "draft/behaviors.csv": "id,group,outcome,when,then,sensor,log,method\n"}.items():
             p = self.root / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text)
@@ -41,9 +41,9 @@ class Facts(unittest.TestCase):
 
     def test_KIT_2_a_cast_renames_the_team_and_is_one_undo(self):
         self.assertTrue(cmd.run(self.root, "apply_cast", {"cast": "Campus"})["ok"])
-        self.assertIn("CEO,Director,", (self.root / "context/team.csv").read_text())
+        self.assertIn("CEO,Director,", (self.root / "draft/team.csv").read_text())
         self.assertTrue(cmd.run(self.root, "undo", {})["ok"])
-        self.assertIn("CTO,Mine,", (self.root / "context/team.csv").read_text())
+        self.assertIn("CTO,Mine,", (self.root / "draft/team.csv").read_text())
         self.assertFalse(cmd.run(self.root, "apply_cast", {"cast": "nope"})["ok"])
 
 

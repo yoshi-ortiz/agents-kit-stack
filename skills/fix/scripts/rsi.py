@@ -1,8 +1,8 @@
-"""rsi: closed-loop auto-healing reinforcement learning engine (SPEC.md Reward + context/learnings.md weights).
+"""rsi: closed-loop auto-healing reinforcement learning engine (SPEC.md Reward + draft/learnings.md weights).
 
 Closes the four gaps in the LAB's RSI loop with one owner and zero circular imports:
   1. Reward scoring: exact SPEC.md lexicographic Reward(goliath_burn, waste, breach) with keep/revert decision
-  2. Weight updates: scans `.bigbang/pushback.jsonl` for rules recurring across sessions not yet in `context/learnings.md`
+  2. Weight updates: scans `.bigbang/pushback.jsonl` for rules recurring across sessions not yet in `draft/learnings.md`
      and emits (or `--apply`s atomically) canonical `L-<n>` CSV rows auto-loaded by `.claude/rules/learnings.md`
   3. Expiry gate: runs `cooking.audit()` so expired `provisional` records trigger `revert` instead of silently rotting
 
@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cooking  # noqa: E402
 
 PUSHBACK_LEDGER = ".bigbang/pushback"  # a folder: one file per session
-LEARNINGS_PATH = "context/learnings.md"
+LEARNINGS_PATH = "draft/learnings.md"
 CSV_BLOCK = re.compile(r"(```csv\n)(.*?)(```)", re.S)
 
 
@@ -78,7 +78,7 @@ def evaluate_episode(baseline, current):
 
 
 def parse_learnings(path):
-    """Return (existing_rules: set[str], next_id: int) from the CSV block in `context/learnings.md`."""
+    """Return (existing_rules: set[str], next_id: int) from the CSV block in `draft/learnings.md`."""
     p = Path(path)
     if not p.is_file():
         return set(), 1
@@ -104,7 +104,7 @@ def _normalize_rule(raw_rule):
 
 
 def propose_learnings(ledger_path, learnings_path, min_sessions=2):
-    """Find rules hit across >= `min_sessions` distinct sessions that are absent from `context/learnings.md`."""
+    """Find rules hit across >= `min_sessions` distinct sessions that are absent from `draft/learnings.md`."""
     import watch
     p = Path(ledger_path)
     by_rule = {}
@@ -137,7 +137,7 @@ def propose_learnings(ledger_path, learnings_path, min_sessions=2):
 
 
 def apply_proposals(learnings_path, proposals):
-    """Atomically append unrecorded `LearningProposal` rows into `context/learnings.md`. Idempotent."""
+    """Atomically append unrecorded `LearningProposal` rows into `draft/learnings.md`. Idempotent."""
     if not proposals:
         return 0
     path = Path(learnings_path)

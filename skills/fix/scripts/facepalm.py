@@ -3,6 +3,7 @@
   python3 facepalm.py log SESSION "what happened" [GATE]  one line in .bigbang/facepalms/SESSION.jsonl
   python3 facepalm.py learn SESSION GATE                   give this session's open facepalms the gate that now blocks them
   python3 facepalm.py count                                merged on read: total, per gate, breaches, mistakes with no gate yet
+  python3 facepalm.py scan FOLDER                          log a campus's typed FACEPALMs and interrupts from its transcripts
   python3 facepalm.py hook                                 UserPromptSubmit: log a typed FACEPALM or an interrupt at once
   python3 facepalm.py stop                                 Stop: hold the reply once per facepalm that has no gate
 A facepalm is learned when a registered gate (`coverage.py gates`) blocks it; a written rule alone does not count. The same gate
@@ -25,11 +26,11 @@ def rules(root):
     return {g["id"] for g in coverage.gates(root) if g["status"] == "registered"}
 
 
-def log(root, session, what, rule="none"):
+def log(root, session, what, rule="none", ts=None):
     folder = Path(root) / ".bigbang/facepalms"
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / f"{session}.jsonl").open("a") as f:  # one writer per file
-        f.write(json.dumps({"what": what, "rule": rule, "ts": time.strftime("%Y-%m-%d"), "session": session}) + "\n")
+        f.write(json.dumps({"what": what, "rule": rule, "ts": ts or time.strftime("%Y-%m-%d"), "session": session}) + "\n")
 
 
 def rows(root):
@@ -86,15 +87,35 @@ def interrupted(transcript):
 def hook(root, event):
     """Log a typed FACEPALM or the words after an interrupt; return the note the model reads, or ''."""
     typed = PASTED.sub(" ", str(event.get("prompt", ""))).strip()
-    stopped = interrupted(event.get("transcript_path") or "")
+    stopped = event.get("stopped") or interrupted(event.get("transcript_path") or "")
     if not typed or not (stopped or re.search(r"\bFACEPALM\b|^(?i:facepalm)\b(?![.\w-])", typed)):
         return ""
     session, what = event.get("session_id") or "unknown", ("interrupted, then: " if stopped else "") + typed[:300]
     if not any(r["session"] == session and r["what"] == what for r in rows(root)):
-        log(root, session, what)
+        log(root, session, what, ts=event.get("ts"))
     return (f"Facepalm logged for session {session}. Without asking: write a test that fails on this mistake, register a gate "
             "for it, run `python3 skills/fix/scripts/facepalm.py learn SESSION GATE`, then tell the owner once: what derailed, "
             "the gate, its test.")
+
+
+def scan(root, folder):
+    """Log the facepalms and interrupts of every transcript in folder (a campus's ~/.claude/projects directory)."""
+    for path in sorted(Path(folder).glob("*.jsonl")):
+        stopped = False
+        for line in path.read_text(errors="ignore").splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if row.get("type") != "user" or row.get("isMeta") or row.get("isSidechain"):
+                continue
+            content = (row.get("message") or {}).get("content")
+            text = content if isinstance(content, str) else " ".join(c.get("text", "") for c in content or [] if isinstance(c, dict) and c.get("type") == "text")
+            if "[Request interrupted" in text:
+                stopped = True
+            elif text.strip() and not text.lstrip().startswith(("<command", "<local", "<cross-session", "<system")):
+                hook(root, {"session_id": path.stem, "prompt": text, "stopped": stopped, "ts": str(row.get("timestamp", ""))[:10]})
+                stopped = False
 
 
 def stop(root, event):
@@ -125,6 +146,9 @@ def learn(root, session, gate):
 def main(argv, root=Path(__file__).resolve().parents[3]):
     if argv[:1] == ["log"] and len(argv) >= 3:
         log(root, argv[1], argv[2], argv[3] if len(argv) > 3 else "none")
+        return 0
+    if argv[:1] == ["scan"] and len(argv) == 2:
+        scan(root, argv[1])
         return 0
     if argv[:1] == ["learn"] and len(argv) == 3:
         return learn(root, argv[1], argv[2])

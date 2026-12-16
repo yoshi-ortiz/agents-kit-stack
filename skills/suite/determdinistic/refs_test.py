@@ -14,12 +14,12 @@ import runbooks_cmd as cmd  # noqa: E402
 FILES = {
     "skills/suite/a.md": "# A\n\n## One\n\nTrigger: x.\n\nDone when y.\n",
     "skills/suite/b.md": "# B\n\n## Two\n\nTrigger: x.\n\nDone when y.\n",
-    "context/behaviors.csv": "id,group,outcome,when,then,sensor,log,method\nr,Fix pits: old,o,w,t,,,a--one\n",
-    "context/domains.csv": "sector,craft,convention,manifests\nSoftware,apps,x,\n",
-    "context/team.csv": "role,label,under,place,rules\nCEO,,,main,r\nCTO,,CEO,main,\n",
-    "context/blocks.csv": "id,kind,name,text,to\nk1,gate,G,,a--one k2\nk2,spec,S,,\n",
-    "context/architecture.csv": "group,home\nSoftware,Kit\nFix pits: old,Fix\n",
-    "context/coverage.csv": "id,kind,name,scope,observable,evidence,words,note\n",
+    "draft/behaviors.csv": "id,group,outcome,when,then,sensor,log,method\nr,Fix pits: old,o,w,t,,,a--one\n",
+    "draft/domains.csv": "sector,craft,convention,manifests\nSoftware,apps,x,\n",
+    "draft/team.csv": "role,label,under,place,rules\nCEO,,,main,r\nCTO,,CEO,main,\n",
+    "draft/blocks.csv": "id,kind,name,text,to\nk1,gate,G,,a--one k2\nk2,spec,S,,\n",
+    "draft/architecture.csv": "group,home\nSoftware,Kit\nFix pits: old,Fix\n",
+    "draft/coverage.csv": "id,kind,name,scope,observable,evidence,words,note\n",
     "rail/styles.csv": "name,value\nBlue,#000000\n",
 }
 
@@ -52,7 +52,7 @@ class Refs(unittest.TestCase):
         self.run_("rename_method", {"method": "a--one", "name": "Step #1 (CI/CD).."})
         key = "a--step-1-cicd"
         self.assertIn(key, self.targets())
-        self.assertIn(key, (self.root / "context/blocks.csv").read_text())
+        self.assertIn(key, (self.root / "draft/blocks.csv").read_text())
         self.run_("move_method", {"method": key, "runbook": "b", "after": ""})
         self.assertIn("b--step-1-cicd", self.targets())
         self.run_("rename_group", {"group": "Software", "name": "Code"})

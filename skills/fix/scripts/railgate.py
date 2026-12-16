@@ -13,6 +13,7 @@ Each rule is a function over the pending call, so a new rail is one entry here a
 Installed at user level in ~/.claude/settings.json on the owner's machine (audit 2026-12-06). The `session` rules read the
 tree snapshot and pass every call when `~/.claude/tree.json` is missing, so they act only after `jump.py --record-tree` ran.
 """
+import importlib.util
 import json
 import os
 import re
@@ -175,6 +176,33 @@ def campus_work(payload, err=sys.stderr):
         print(f"rail gate: {campus.name} is a campus: its Architect does this work. Coach them by message, ending with an echo request", file=err)
     return 2 if campus else 0
 
+def curated(payload, err=sys.stderr):
+    """Stop: a curated file that cites a disregarded folder holds the reply once (guardrail `[context] curated`)."""
+    if payload.get("stop_hook_active"):
+        return 0
+    path = Path(__file__).resolve().parents[2] / "suite/determdinistic/context.py"
+    spec = importlib.util.spec_from_file_location("context", path)
+    context = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(context)
+        bad = [f"{where}: {what}" for where, what in context.check(payload.get("cwd") or ".")[0] if what.endswith("a disregarded folder")]
+    except (OSError, ValueError):
+        return 0
+    if bad:
+        print(f"rail gate: {bad[0]}. Curate the fact into the spec, or drop the link", file=err)
+    return 2 if bad else 0
+
+RELEASE_WRITE = re.compile(r"(>>?|\btee\b|\bcp\b|\bmv\b|\brm\b|\bsed -i|\btouch\b|\bmkdir\b)[^;&|]*\breleases/v\d")
+
+
+def release(payload, err=sys.stderr):
+    """releases/v*/ is written only through Edit or Write, where the president is asked (permissions.ask)."""
+    command = str((payload.get("tool_input") or {}).get("command", ""))
+    if payload.get("tool_name") == "Bash" and RELEASE_WRITE.search(command):
+        print("rail gate: a release page is a president-approved delivery: write it with Write or Edit, so the president is asked", file=err)
+        return 2
+    return 0
+
 
 def patronizing(call):
     text = f"{call.get('recap', '')} {call.get('ask', '')}"
@@ -228,6 +256,10 @@ def main(argv, stdin=sys.stdin):
         return codex_launch(payload)
     if argv[:1] == ["session"]:
         return session(payload)
+    if argv[:1] == ["release"]:
+        return release(payload)
+    if argv[:1] == ["curated"]:
+        return curated(payload)
     if argv[:1] == ["campus-work"]:
         return campus_work(payload)
     return brief(payload) if argv[:1] == ["brief"] else 0

@@ -57,7 +57,7 @@ class Editor(unittest.TestCase):
         self.assertFalse((self.root / "rail/runbooks.html").exists())
 
     def test_EDITOR_6_specs_and_skills_are_listed_and_readable_and_no_other_file_is(self):
-        (self.root / "context").mkdir()
+        (self.root / "draft").mkdir()
         (self.root / "context/onto.md").write_text("# Onto spec\n")
         (self.root / "skills/kit").mkdir()
         (self.root / "skills/kit/SKILL.md").write_text("# Kit\n")

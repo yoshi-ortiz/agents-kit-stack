@@ -23,6 +23,8 @@ HOOKS = (
     ("UserPromptSubmit", None, "facepalm.py hook"),   # a typed FACEPALM or an interrupt is logged at once
     ("Stop", None, "facepalm.py stop"),   # a facepalm with no gate holds the reply once
     ("Stop", None, "specgate.py"),        # design findings are written to a file, not left in chat
+    ("PreToolUse", "Bash", "railgate.py release"),   # a release page is written only where the president is asked
+    ("Stop", None, "railgate.py curated"),   # a curated file never cites a disregarded folder
     ("Stop", None, "uigate.py"),          # a UI claim needs a passing UI test of this app
     ("Stop", None, "preachgate.py"),      # an enforcement claim needs a check that exists
     ("Stop", None, "preachgate.py log"),  # done with nothing run after the last change, logged

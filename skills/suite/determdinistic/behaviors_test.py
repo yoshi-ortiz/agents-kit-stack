@@ -23,13 +23,13 @@ class Behaviors(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root, self.home = Path(tmp.name) / "repo", Path(tmp.name) / "home"
-        files = {"context/behaviors.csv": CSV, "s/gate.py": "def run():\n    pass\n", "s/slop.py": "def run():\n    pass\n",
+        files = {"draft/behaviors.csv": CSV, "s/gate.py": "def run():\n    pass\n", "s/slop.py": "def run():\n    pass\n",
                  ".git/hooks/pre-commit": "#!/bin/sh\n# gone.py\npython3 s/slop.py\n",
                  ".git/hooks/helper.py": "python3 s/never.py\n", "s/never.py": "def run():\n    pass\n",
-                 "context/coverage.csv": "id,kind,name,scope,observable,evidence,words,note\nrole:CEO,role,CEO,other,none,,,\n",
-                 "context/architecture.csv": "group,home\nPhysical goods,Kit\nTeam,Team\n",
-                 "context/domains.csv": "sector,craft,convention,manifests\nPhysical goods,fabrication,*.dxf,cad\nSoftware,apps,Package.swift,\n",
-                 "context/team.csv": "role,under,place,rules\nCEO,,main,a\n",
+                 "draft/coverage.csv": "id,kind,name,scope,observable,evidence,words,note\nrole:CEO,role,CEO,other,none,,,\n",
+                 "draft/architecture.csv": "group,home\nPhysical goods,Kit\nTeam,Team\n",
+                 "draft/domains.csv": "sector,craft,convention,manifests\nPhysical goods,fabrication,*.dxf,cad\nSoftware,apps,Package.swift,\n",
+                 "draft/team.csv": "role,under,place,rules\nCEO,,main,a\n",
                  "../next/part.dxf": "x",
                  "skills/kit/domains/cad.toml": 'name = "cad"\nsummary = "Parts"\n'}
         for rel, text in files.items():

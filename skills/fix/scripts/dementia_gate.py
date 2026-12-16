@@ -1,4 +1,4 @@
-"""dementia_gate: the deterministic lever for the five-pillar Dementia Gate (context/dementia-gate.md).
+"""dementia_gate: the deterministic lever for the five-pillar Dementia Gate (draft/dementia-gate.md).
 
 One data shape (GateResult) and pure checks over:
   1. Harness-native context, env isolation & quantum-clean cure (LAB + campus, per vendor harness)

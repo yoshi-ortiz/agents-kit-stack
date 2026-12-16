@@ -24,9 +24,9 @@ import facepalm  # noqa: E402
 
 
 def manifests(root=ROOT):
-    """Each domain manifest in context/domains.csv exists, parses and passes the kit's own manifest checks."""
+    """Each domain manifest in draft/domains.csv exists, parses and passes the kit's own manifest checks."""
     import scaffold
-    names = sorted({n for r in csv.DictReader(io.StringIO((Path(root) / "context/domains.csv").read_text())) for n in r["manifests"].split()})
+    names = sorted({n for r in csv.DictReader(io.StringIO((Path(root) / "draft/domains.csv").read_text())) for n in r["manifests"].split()})
     bad = []
     for n in names:
         p = Path(root) / f"skills/kit/domains/{n}.toml"
@@ -56,7 +56,7 @@ def personas(root=ROOT):
         gaps.append("the always-loaded rule does not import babysitter.md")
     if "personalities.md" not in (Path(root) / "skills/suite/babysitter.md").read_text():
         gaps.append("babysitter.md does not link personalities.md")
-    team = (Path(root) / "context/team.csv").read_text().splitlines()[0].split(",")
+    team = (Path(root) / "draft/team.csv").read_text().splitlines()[0].split(",")
     if any("persona" in c or "character" in c for c in team):
         gaps.append("team.csv gives a role its own persona")
     if gaps:

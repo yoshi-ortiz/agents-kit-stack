@@ -1,6 +1,6 @@
 """claims: the claim ledger. One row per promise the docs make, the falsifier that could break it and its verdict.
 
-`context/claims.csv` owns every claim. A `contract` row holds only the contract's name (declared once in contracts.py);
+`draft/claims.csv` owns every claim. A `contract` row holds only the contract's name (declared once in contracts.py);
 its falsifier is the tests that contract's check names. The verdict is computed here from the falsifier's real exit
 code and a committed raw output file, never typed by hand (rail/evals/audit/PREREG.md).
 
@@ -21,7 +21,7 @@ ROOT = Path(__file__).absolute().parents[3]
 sys.path.insert(0, str(Path(__file__).absolute().parent))
 import contracts  # noqa: E402
 
-CSV = ROOT / "context" / "claims.csv"
+CSV = ROOT / "draft" / "claims.csv"
 FIELDS = ["id", "claim", "source", "kind", "falsifier", "last_run", "result", "verdict"]
 KINDS = ("contract", "measure", "goal")
 VERDICTS = ("backed", "provisional", "unfalsifiable", "refuted")
@@ -52,7 +52,7 @@ def seed(rows):
     made = []
     for i, c in enumerate(contracts.CONTRACTS, 1):
         r = old.get(c.name) or dict.fromkeys(FIELDS, "")
-        r.update(id=f"C-{i:02d}", claim=c.name, source="context/contracts.md", kind="contract", falsifier=c.name)
+        r.update(id=f"C-{i:02d}", claim=c.name, source="draft/contracts.md", kind="contract", falsifier=c.name)
         made.append(r)
     return made + other
 

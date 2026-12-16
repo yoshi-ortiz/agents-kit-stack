@@ -24,7 +24,7 @@ class Personalities(unittest.TestCase):
             self.assertTrue((ROOT / r["detector"]).is_file(), r["detector"])
 
     def test_PERSONA_2_the_sketch_and_the_runbook_name_the_same_characters(self):
-        blocks = (ROOT / "context/blocks.csv").read_text()
+        blocks = (ROOT / "draft/blocks.csv").read_text()
         for name in SPECS:
             self.assertIn(f"spec,{name},", blocks)
 

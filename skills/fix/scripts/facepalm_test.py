@@ -53,8 +53,8 @@ class Facepalm(unittest.TestCase):
             self.assertEqual(facepalm.verdict(facepalm.count(other))[0], "repeating")
 
     def test_FACE_5_a_written_rule_alone_is_not_learned(self):
-        (self.root / "context").mkdir()
-        (self.root / "context/learnings.md").write_text("```csv\nid,rule\nL-1,closing-ask\n```\n")
+        (self.root / "draft").mkdir()
+        (self.root / "draft/learnings.md").write_text("```csv\nid,rule\nL-1,closing-ask\n```\n")
         facepalm.log(self.root, "s1", "asked again", "L-1")
         self.assertEqual(len(facepalm.count(self.root)["unruled"]), 1)
 
@@ -69,6 +69,16 @@ class Facepalm(unittest.TestCase):
         order = "make it disregard chaos for curation only and facepalm reading.\n\ncommit this as the v0.9 starting point"
         self.assertEqual(facepalm.hook(self.root, {"session_id": "s1", "prompt": order}), "")
         self.assertEqual(facepalm.rows(self.root), [])
+
+    def test_FACE_10_a_scan_reads_a_campus_transcript_for_facepalms_and_interrupts(self):
+        d = self.root / "projects"
+        d.mkdir()
+        user = lambda text, ts: json.dumps({"type": "user", "timestamp": ts, "message": {"content": text}})
+        (d / "c1.jsonl").write_text("\n".join([user("FACEPALM goldfish on campus", "2026-12-10T10:00:00Z"), user("[Request interrupted by user]", "2026-12-11T10:00:00Z"),
+                                               user("no, the other repo", "2026-12-11T10:01:00Z"), user("read the facepalm file", "2026-12-12T10:00:00Z")]))
+        self.assertEqual(facepalm.main(["scan", str(d)], root=self.root), 0)
+        facepalm.main(["scan", str(d)], root=self.root)
+        self.assertEqual([(r["ts"], r["session"]) for r in facepalm.rows(self.root)], [("2026-12-10", "c1"), ("2026-12-11", "c1")])
 
     def test_FACE_7_an_interrupt_is_logged_with_the_words_that_follow(self):
         t = self.root / "t.jsonl"

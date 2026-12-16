@@ -2,7 +2,7 @@
 
   python3 skills/fix/scripts/coverage.py table [--root .]
       Rows come from the glossary, the babysitter role and rule tables, the AGENTS.md behavioral model and every
-      python fence under skills/. `context/coverage.csv` maps a row to `audit`, `finding`, `metric` or `none`; a row
+      python fence under skills/. `draft/coverage.csv` maps a row to `audit`, `finding`, `metric` or `none`; a row
       the csv lacks, or whose `path::symbol` evidence is not in the code, reads `none`. Exit 1 while an observer
       term is `none` (LOGIC-1, AUDIT-1).
   python3 skills/fix/scripts/coverage.py gates [--root .]
@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import register_hooks  # noqa: E402
 import watch  # noqa: E402
 
-CSV = "context/coverage.csv"
+CSV = "draft/coverage.csv"
 LABELS = "rail/evals/coverage/labels.csv"  # hand-labeled pushback events: the ground truth the word match is checked against
 OBSERVABLES = ("audit", "finding", "metric", "none")
 MOVES = 3  # agent moves before the event that attribution reads; the whole run is the burn, not the evidence
@@ -41,6 +41,8 @@ GATES = (
     ("lab-coaches-campus", "LAB director", "railgate.py campus-work", "PreToolUse"),
     ("facepalm-loop", "LAB director", "facepalm.py stop", "Stop"),
     ("design-written", "every role", "specgate.py", "Stop"),
+    ("no-slop-links", "every role", "railgate.py curated", "Stop"),
+    ("president-releases", "every role", "railgate.py release", "PreToolUse"),
     ("spec-rows", "Architect (CTO)", "../../suite/determdinistic/root.py", ""),  # needs [spec_rows] in the campus guardrail.toml
 )
 

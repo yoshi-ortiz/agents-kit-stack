@@ -47,7 +47,7 @@ def classify_path(relpath):
     # Companion artifacts allowed alongside adjacent commits so pre-commit hooks never deadlock:
     if p.startswith("rail/evals/cooking/"):
         return {"dev.performance", "dev.runbook", "dev.skill", "dev.vendor"}
-    if p == "context/contracts.md":
+    if p == "draft/contracts.md":
         return {"dev.docs", "dev.performance", "dev.vendor"}
     if p in ("CHANGELOG.md", "rail/runbooks.html"):  # the compiled runbook page rides with the runbook edit that rebuilt it
         return set(CHANNELS)
@@ -71,7 +71,7 @@ def classify_path(relpath):
         name in ("README.md", "SPEC.md", "FRAGMENTS.md")
         or "/specs/" in f"/{p}"
         or (p.startswith("skills/suite/") and p.count("/") >= 3 and p.endswith(".md") and name != "SKILL.md")
-        or p.startswith(("context/", "vendors/", "docs/", "design/"))
+        or p.startswith(("context/", "draft/", "vendors/", "docs/", "design/"))
         or (p.count("/") == 0 and p.endswith(".md"))
     ):
         return {"dev.docs"}

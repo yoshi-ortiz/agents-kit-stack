@@ -31,8 +31,8 @@ class Coverage(unittest.TestCase):
         (root / "skills/suite").mkdir(parents=True)
         (root / "skills/suite/babysitter.md").write_text("# B\n")
         (root / "AGENTS.md").write_text("## Behavioral model\n\n- **Lap gate.** x\n\n## Next\n")
-        (root / "context").mkdir()
-        (root / "context/coverage.csv").write_text("id,kind,name,scope,observable,evidence,words,note\n" + mapping)
+        (root / "draft").mkdir()
+        (root / "draft/coverage.csv").write_text("id,kind,name,scope,observable,evidence,words,note\n" + mapping)
         (root / "code.py").write_text("def real():\n    pass\n")
         return root
 

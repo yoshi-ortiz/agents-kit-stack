@@ -98,6 +98,28 @@ class PrettyTests(unittest.TestCase):
         rows = list(csv.reader(io.StringIO("a,b\n1,\"2,3\"\n")))
         self.assertEqual(pretty("a,b\n1,\"2,3\"\n", tabs=True, csv_file=True), "\n".join("\t".join(r) for r in rows) + "\n")
 
+    def test_cosmetic_separates_columns_with_pipes_and_falls_back_to_tabs_when_too_wide(self):
+        script = Path(__file__).resolve().parent / "determdinistic.py"
+        with tempfile.TemporaryDirectory() as d:
+            page = Path(d, "a.csv")
+            page.write_text("file,word\nAGENTS.md,\"a, b\"\n")
+            run = lambda *a: subprocess.run([sys.executable, str(script), "cosmetic", str(page), *a], capture_output=True, text=True).stdout
+            self.assertEqual(run(), "file      | word\nAGENTS.md | a, b\n")
+            self.assertEqual(run("--width", "8"), "file\tword\nAGENTS.md\ta, b\n")
+            self.assertEqual(page.read_text(), "file,word\nAGENTS.md,\"a, b\"\n")
+            doc = Path(d, "bench.md")
+            doc.write_text("# B\n\n```csv\npart,metric\ngates,\"a|b, c\"\n```\n\ntail\n")
+            write = lambda f: subprocess.run([sys.executable, str(script), "cosmetic", str(f), "--write"], capture_output=True, text=True).returncode
+            self.assertEqual(write(doc), 0)  # FACEPALM 2026-12-16: the table stays a csv code block, never a Markdown table
+            self.assertEqual(doc.read_text(), "# B\n\n```csv\npart,  metric\ngates, \"a|b, c\"\n```\n\ntail\n")
+            self.assertEqual(write(doc), 0)  # aligning twice changes nothing
+            self.assertEqual(doc.read_text(), "# B\n\n```csv\npart,  metric\ngates, \"a|b, c\"\n```\n\ntail\n")
+            self.assertEqual(write(page), 2)  # no sibling page: the table lives in the .md that holds the data
+            read_by_code = Path(d, "vendors", "x.md")
+            read_by_code.parent.mkdir()
+            read_by_code.write_text("```csv\na\n1\n```\n")
+            self.assertEqual(write(read_by_code), 2)
+
     def test_cli_fix_aligns_and_pretty_never_writes_the_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "a.md"

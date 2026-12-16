@@ -407,6 +407,25 @@ class ManagerNeverUnderLab(unittest.TestCase):
             self.assertEqual(run("Bash", command="git commit -m x"), 0)
             self.assertEqual(run("Edit", file_path=f"{self.LAB_ROOT}/TODO.md"), 0)
 
+    def test_REF_33_a_stop_is_held_while_a_curated_file_cites_a_disregarded_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "chaos").mkdir()
+            Path(d, "chaos/a.md").write_text("old\n")
+            Path(d, "AGENTS.md").write_text("[old](chaos/a.md)\n")
+            Path(d, "guardrail.toml").write_text('[context]\nfiles = ["AGENTS.md"]\ndisregard = ["chaos"]\ncurated = ["AGENTS.md"]\n')
+            self.assertEqual(railgate.curated({"cwd": d}, err=io.StringIO()), 2)
+            self.assertEqual(railgate.curated({"cwd": d, "stop_hook_active": True}, err=io.StringIO()), 0)
+            Path(d, "AGENTS.md").write_text("clean\n")
+            self.assertEqual(railgate.curated({"cwd": d}, err=io.StringIO()), 0)
+
+    def test_REF_33_a_shell_command_cannot_write_into_a_release_folder(self):
+        def run(command):
+            return railgate.release({"tool_name": "Bash", "tool_input": {"command": command}}, err=io.StringIO())
+        for command in ("echo x > releases/v1/a.md", "cp draft.md releases/v0.9.0-preview/a.md", "sed -i '' s/a/b/ releases/v1/a.md"):
+            self.assertEqual(run(command), 2, command)
+        for command in ("cat releases/v1/a.md", "ls releases/v1", "echo x > releases/TODO/BEH-1.md"):
+            self.assertEqual(run(command), 0, command)
+
 
 class PeerQA(unittest.TestCase):
     def setUp(self):
@@ -495,7 +514,7 @@ class GeniusIsTheLastLevel(unittest.TestCase):
 class NoObsoleteHierarchy(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[3]
     GONE = {"AGENTS.md": ["Specialist (goldfish"], "skills/babysit/MODEL.md": ["Specialist (goldfish"], "GLOSSARY.md": ["_Avoid_: manager", "mini-genius"],
-            "releases/README.md": ["a CEO starts from the LAB session", "needs nesting under the LAB"], "context/contracts.md": ["LAB, CEO, CTO and goldfish nest"],
+            "releases/README.md": ["a CEO starts from the LAB session", "needs nesting under the LAB"], "draft/contracts.md": ["LAB, CEO, CTO and goldfish nest"],
             "skills/fix/scripts/jump.py": ["not under the LAB"]}
 
     def test_REF_33_a_superseded_hierarchy_line_does_not_come_back(self):
@@ -906,7 +925,7 @@ class PushbackHealingTests(unittest.TestCase):
             t1.write_text(payload)
             t2.write_text(payload)
             first = watch.report("claude-code", t1, history=hist)
-            self.assertTrue(any("stub (pushback turn 2): INCIDENTS.md" in l and "context/learnings.md" in l for l in first), first)
+            self.assertTrue(any("stub (pushback turn 2): INCIDENTS.md" in l and "draft/learnings.md" in l for l in first), first)
             self.assertFalse(any("🔴 breach " in l for l in first), first)
             second = watch.report("claude-code", t2, history=hist)
             self.assertTrue(any("🔴 breach turn 2 [pushback]: repeat of pushback (first seen in sess-1)" in l for l in second), second)
@@ -1064,7 +1083,7 @@ class PushbackHealingTests(unittest.TestCase):
             [],
         )
         self.assertEqual(
-            versiongate.check_commit_msg("feat(fix): gate agent commits by domain suffix [dev.performance]\n", ["skills/fix/scripts/versiongate.py", "skills/fix/scripts/watch_test.py", "context/contracts.md"]),
+            versiongate.check_commit_msg("feat(fix): gate agent commits by domain suffix [dev.performance]\n", ["skills/fix/scripts/versiongate.py", "skills/fix/scripts/watch_test.py", "draft/contracts.md"]),
             [],
         )
         self.assertEqual(versiongate.check_commit_msg("archive: snapshot past versions into slop\n"), [])
@@ -1087,7 +1106,7 @@ class PushbackHealingTests(unittest.TestCase):
         # Vendor sources, shared distribution code, tests and rail evidence can ship together.
         vendor_files = ["vendors/openai.md", "skills/kit/specs/vendors/google.md",
                         "skills/kit/bigbang/vendors.toml", "skills/kit/bigbang/shots.py",
-                        "skills/kit/bigbang/modules_test.py", "context/contracts.md",
+                        "skills/kit/bigbang/modules_test.py", "draft/contracts.md",
                         "rail/evals/cooking/vendor.md"]
         self.assertEqual(versiongate.check_commit_msg(
             "feat(vendor): align model distribution with specifications [dev.vendor]", vendor_files), [])
@@ -1113,13 +1132,13 @@ class PushbackHealingTests(unittest.TestCase):
         self.assertEqual(rsi.evaluate_episode(base, rsi.Reward(10.0, 40.0)), "revert")   # no kaizen
         self.assertEqual(rsi.evaluate_episode(base, rsi.Reward(5.0, 10.0, breach="owner as hands")), "revert")  # breach zeroes reward
         self.assertEqual(rsi.evaluate_episode(rsi.Reward(5.0, 10.0, breach="false green"), base), "keep")
-        # 2. Automatic weight promotion from .bigbang/pushback.jsonl -> context/learnings.md (atomic & idempotent)
+        # 2. Automatic weight promotion from .bigbang/pushback.jsonl -> draft/learnings.md (atomic & idempotent)
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             (root / ".bigbang").mkdir()
-            (root / "context").mkdir()
+            (root / "draft").mkdir()
             (root / "rail/evals/cooking").mkdir(parents=True)
-            learnings = root / "context/learnings.md"
+            learnings = root / "draft/learnings.md"
             learnings.write_text("# Learnings\n\n```csv\nid,rule,pattern,detector,enforcement,incident,status\nL-1,closing-ask,x,y,z,i,enforced\n```\n")
             ledger = root / ".bigbang/pushback.jsonl"
             ledger.write_text(
@@ -1164,7 +1183,7 @@ class PushbackHealingTests(unittest.TestCase):
         rows = [
             claude("user", "shot TODO.md\nWork REF-15: reuse domains.external.md before building."),
             {"type": "assistant", "message": {"id": "m1", "role": "assistant",
-             "content": [{"type": "text", "text": "REF-15: checked context/domains.external.md, proceeding autonomously."}],
+             "content": [{"type": "text", "text": "REF-15: checked draft/domains.external.md, proceeding autonomously."}],
              "usage": {"input_tokens": 2000, "output_tokens": 120}}},
             {"type": "assistant", "message": {"id": "m2", "role": "assistant",
              "content": [{"type": "text", "text": "REF-15: green test and committed receipt."}],

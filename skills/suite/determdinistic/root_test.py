@@ -31,6 +31,20 @@ class RootCliTests(unittest.TestCase):
         return subprocess.run([sys.executable, str(SCRIPT), *args, *(["--root", str(self.root)] if root else [])],
                               capture_output=True, text=True, cwd="/")
 
+    def test_REL_1_only_a_president_approved_delivery_is_indexed_in_releases(self):
+        self.write("releases/README.md", "# Releases\n\n## Delivered\n\nNone yet.\n\n## In progress\n\n[todo](../TODO.md)\n")
+        self.assertEqual(self.run_cli("index").returncode, 0)  # work in progress is referenced, not delivered
+        self.write("releases/v1/a.md", "# A\n\n## What you can do\n\nPrint.\n")
+        out = self.run_cli("index").stdout
+        self.assertIn("releases/v1/a.md: no `Approved: president, YYYY-MM-DD` line", out)
+        self.assertIn("releases/v1/a.md: approved deliveries are listed under `## Delivered`", out)
+        self.write("releases/v1/a.md", "# A\n\nApproved: president, 2026-12-20\n\n## What you can do\n\nPrint.\n")
+        self.write("releases/README.md", "# Releases\n\n## Delivered\n\n- [A](v1/a.md)\n- [wip](../TODO.md)\n")
+        out = self.run_cli("index").stdout
+        self.assertIn("lists TODO.md as delivered", out)
+        self.write("releases/README.md", "# Releases\n\n## Delivered\n\n- [A](v1/a.md)\n")
+        self.assertEqual(self.run_cli("index").returncode, 0)
+
     def test_this_project_holds_every_gate(self):
         result = self.run_cli(root=False)
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -65,12 +79,12 @@ class RootCliTests(unittest.TestCase):
         self.assertIn("recipys.md:3: a prompt-technique file holds a JSON fence", result.stdout)
 
     def words(self, *blocks):
-        self.write("guardrail.toml", 'roadmap = "TODO.md"\nspec = "context"\n[context]\nroot = "AGENTS.md"\nfiles = ["*.md"]\ntrace = true\n')
-        self.write("context/requirements.md", "# Requirements\n\n" + "\n".join(f"## R{i} · 2026-12-01\n> {b}\n" for i, b in enumerate(blocks, 1)))
+        self.write("guardrail.toml", 'roadmap = "TODO.md"\nspec = "draft"\n[context]\nroot = "AGENTS.md"\nfiles = ["*.md"]\ntrace = true\n')
+        self.write("draft/requirements.md", "# Requirements\n\n" + "\n".join(f"## R{i} · 2026-12-01\n> {b}\n" for i, b in enumerate(blocks, 1)))
 
     def test_REF_17_instinct_cites_existing_words_and_evidence(self):
         self.words("one", "two")
-        self.write("context/instinct.md", "# Instinct\n\n- I1 · from: R1, R2 · evidence: TODO.md · reading: fine\n"
+        self.write("draft/instinct.md", "# Instinct\n\n- I1 · from: R1, R2 · evidence: TODO.md · reading: fine\n"
                    "- I2 · from: R9 · evidence: TODO.md · reading: no such word\n"
                    "- I3 · from: R1 · evidence: nowhere.md · reading: no such file\n")
         self.write("TODO.md", "## Epic: E-1 · name\n- E-2 · req: R1 · entry: a · visible: b\n")
@@ -91,7 +105,7 @@ class RootCliTests(unittest.TestCase):
         git = lambda *a: subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t", *a],
                                         capture_output=True, text=True, check=True)
         git("init", "-q"); git("add", "-A"); git("commit", "-qm", "words")
-        path = self.root / "context/requirements.md"
+        path = self.root / "draft/requirements.md"
         path.write_text(path.read_text() + "## R2 · 2026-12-02\n> two\n")
         self.assertNotIn("append-only", self.run_cli("index").stdout)
         path.write_text(path.read_text().replace("> one", "> ONE"))
