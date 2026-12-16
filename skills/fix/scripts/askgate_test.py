@@ -43,5 +43,27 @@ class AskGate(unittest.TestCase):
             self.assertEqual(json.loads((Path(d) / "log/s1.json").read_text())["asks"], 1)
 
 
+class AskAfterOrder(unittest.TestCase):
+    def stop(self, owner, reply, **extra):
+        rows = [{"type": "user", "message": {"content": owner}}, {"type": "assistant", "message": {"content": [{"type": "text", "text": reply}]}}]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "t.jsonl")
+            path.write_text("\n".join(map(json.dumps, rows)))
+            return askgate.asked_after_order({"transcript_path": str(path), **extra})
+
+    def test_ASK_ORDER_1_transcript_777aa2bd_told_to_fix_and_asked_which_to_start(self):
+        reply = "Do you want me to start with step 3's yes, or build the gates first?\n\nTLDR: Dime si aprobar."
+        self.assertIn("already ordered", self.stop("FACEPALM log and fix /addy-osmani:incremental-implementation", reply))
+
+    def test_ASK_ORDER_2_transcript_de3450e6_told_fix_them_and_asked_to_start(self):
+        self.assertTrue(self.stop("Fix them", "All untracked. Start the adapter fix now, in a fresh checkout?"))
+
+    def test_ASK_ORDER_3_a_question_from_the_owner_an_outward_step_and_a_second_stop_pass(self):
+        self.assertEqual(self.stop("what happened?", "Want me to fix it?"), "")
+        self.assertEqual(self.stop("Fix them", "Fixed. Push dev now?"), "")
+        self.assertEqual(self.stop("Fix them", "Fixed: 76 of 76 pass."), "")
+        self.assertEqual(self.stop("Fix them", "Should I go on?", stop_hook_active=True), "")
+
+
 if __name__ == "__main__":
     unittest.main()

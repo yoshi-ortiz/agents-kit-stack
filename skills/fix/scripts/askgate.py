@@ -1,9 +1,11 @@
-"""askgate: count the assistant turns that end by asking on a step the owner already decided. Log only, nothing is blocked.
+"""askgate: count the assistant turns that end by asking, and block one that asks right after the owner gave the order.
 
   python3 askgate.py < stop-event.json   Stop hook: writes ~/.claude/ask-log/<session>.json (one writer per session file)
   python3 askgate.py replay FILE...      per transcript: `<session> <turns with an ask>/<turns with a reply>`, at no model cost
 A closing ask is a permission or choice phrase in the last 250 characters of a reply, before its `TLDR:` line. It cannot tell a
 real fork from a decided step; it measures how often replies end asking, so compare the rate before and after a rule change.
+The Stop hook blocks once when the owner's last message is an order and the reply ends in a question, unless the question
+names an outward or irreversible step (push, deploy, merge, delete, publish, send, spend, install, reboot).
 """
 import json
 import re
@@ -21,6 +23,44 @@ def asks(text):
     """The ask phrases in the tail of a reply, quotes and the TLDR line skipped."""
     body = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("TLDR:"))
     return [m.group(0) for m in ASK.finditer(QUOTED.sub(" ", body).strip()[-TAIL:])]
+
+ORDER = re.compile(r"^\W*(?:please[, ]+|yes[,. ]+|ok[,. ]+)*(?:fix|edit|build|implement|apply|heal|do|go|spawn|deliver|commit|approve|run)\b"
+                   r"|\bfacepalm\b.{0,80}\bfix\b|\bplease\b.{0,40}\b(?:auto[- ]?heal|fix|implement|build)\b", re.I | re.S)
+OUTWARD = re.compile(r"\b(push|deploy|merge|delete|publish|send|spend|install|reboot)\b", re.I)
+
+
+def owner_order(path):
+    """The owner's last typed message when it is an order, else ''."""
+    last = ""
+    for line in Path(path).read_text(errors="ignore").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("type") != "user" or row.get("isMeta") or row.get("isSidechain"):
+            continue
+        content = (row.get("message") or {}).get("content")
+        text = content if isinstance(content, str) else " ".join(c.get("text", "") for c in content or [] if isinstance(c, dict) and c.get("type") == "text")
+        if text.strip() and not text.lstrip().startswith("<"):
+            last = text.strip()
+    return "" if last.endswith("?") or not ORDER.search(last) else last
+
+
+def asked_after_order(event):
+    """The reason to block a Stop, or ''. Blocks once: a second stop passes."""
+    if event.get("stop_hook_active"):
+        return ""
+    try:
+        order, texts = owner_order(event.get("transcript_path", "")), replies(event.get("transcript_path", ""))
+    except OSError:
+        return ""
+    reply = event.get("last_assistant_message") or (texts[-1] if texts else "")
+    body = "\n".join(l for l in reply.splitlines() if not l.lstrip().startswith("TLDR:"))
+    body = QUOTED.sub(" ", body).strip()
+    question = re.split(r"(?<=[.!?])\s+", body)[-1] if body.endswith("?") else ""
+    if not order or not question or OUTWARD.search(question):
+        return ""
+    return f'The owner already ordered it ("{order[:60]}"). Do not end on a question: do the step, then report the result.'
 
 
 def replies(path):
@@ -76,7 +116,11 @@ def main(argv):
             asked, total = asked + n, total + t
         print(f"total {asked}/{total}" + (f" = {100 * asked // total}%" if total else ""))
         return 0
-    record(json.load(sys.stdin))
+    event = json.load(sys.stdin)
+    record(event)
+    why = asked_after_order(event)
+    if why:
+        print(json.dumps({"decision": "block", "reason": why}))
     return 0
 
 
