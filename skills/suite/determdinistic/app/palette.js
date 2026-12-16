@@ -1,5 +1,5 @@
 // Insertable blocks: drag one from the palette onto the board, or press it to drop it in the middle.
-// Their words and wires are facts in draft/blocks.csv; only where they sit belongs to the board.
+// Their words and wires are facts in context/blocks.csv; only where they sit belongs to the board.
 import { svgEl, node, store } from './store.js';
 import { paint } from './paint.js';
 
