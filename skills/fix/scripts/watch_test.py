@@ -187,6 +187,7 @@ class JumpHygieneTests(unittest.TestCase):
             self.assertEqual(jump.main(args, stdin=io.StringIO(json.dumps([idle, cto])), out=out.append), 0)  # the caller counts as working
             self.assertTrue(out[0].startswith("none: the chain is working"))
             out = []
+            Path(d, "j").write_text(json.dumps({"cwd": HOME, "ts": datetime.fromisoformat("2026-12-03T04:00:00+00:00").timestamp(), "phase": "healed"}) + "\n")
             self.assertEqual(jump.main(args + ["--self", "local_cto"], stdin=io.StringIO(json.dumps([idle, cto])), out=out.append), 1)
         self.assertIn("from this session (a campus CTO, never the stalled CEO)", out[-1])
         self.assertNotIn("detach_session", out[-1])
@@ -204,7 +205,8 @@ class JumpHygieneTests(unittest.TestCase):
                     self.assertEqual(tankgate.gate({}, now=now, err=io.StringIO()), 0)
                     verdict, why = jump.decide([{**CEO4, "cwd": "/c", "state": "idle", "live": True, "lastActivityAt": "2026-12-03T01:00:00+00:00"}],
                                                "/c", 2, {"five": 4, "week": 90, "ts": now - 60},
-                                               jump.when("2026-12-03T05:00:00+00:00"), [])
+                                               jump.when("2026-12-03T05:00:00+00:00"),
+                                               [{"cwd": "/c", "ts": jump.when("2026-12-03T04:00:00+00:00").timestamp(), "phase": "healed"}])
                     self.assertEqual(verdict, "jump", careful)  # the careful tank never blocks the replacement CEO
                     self.assertEqual("one replacement CEO only" in why, bool(gate_code), careful)  # and it says so at the gate's own line
                 finally:
@@ -747,7 +749,7 @@ class BusyJumpTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
-            log = root / ".bigbang/jumps.jsonl"
+            log = root / ".harness/jumps.jsonl"
             git = lambda *args: subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
             git("init", "-qb", "dev")
             git("config", "user.name", "eval")
@@ -756,12 +758,12 @@ class BusyJumpTests(unittest.TestCase):
                 '[burndown]\nselect="python3 -B -m unittest -q"\n[receipts]\nserved="campus.invalid"\n')
             (root / "ROADMAP.md").write_text("## Epic: PC-0 · Campus · benchmark: live\n"
                 "- PC-4 · entry: tests · visible: green\n- PC-5 · entry: tests · visible: green\n")
-            (root / ".gitignore").write_text(".bigbang/\n")
+            (root / ".gitignore").write_text(".harness/\n")
             (root / "test_pc.py").write_text("import unittest\nclass PC(unittest.TestCase):\n"
                 "    def test_pc_4_delivery(self): pass\n    def test_pc_5_delivery(self): pass\n")
             git("add", ".")
             git("commit", "-qm", "seed")
-            (root / ".bigbang").mkdir()
+            (root / ".harness").mkdir()
             from types import SimpleNamespace
             recovery.sys.path.insert(0, str(Path(recovery.__file__).resolve().parents[2] / "kit/bigbang"))
             import burndown as bd
@@ -774,7 +776,7 @@ class BusyJumpTests(unittest.TestCase):
 
             measure("2026-12-03T00:00:00Z")
             now = jump.when("2026-12-03T01:00:00Z")
-            codex_home = root / ".bigbang/codex"
+            codex_home = root / ".harness/codex"
             rollout = codex_home / "sessions/rollout-flat.jsonl"
             rollout.parent.mkdir(parents=True)
             rows = [dict(type="session_meta", payload=dict(cwd=str(root), id="ceo")),
@@ -792,7 +794,7 @@ class BusyJumpTests(unittest.TestCase):
             def event(**kw):
                 result = []
                 args = ["--cwd", str(root), "--ticket", "PC-4", "--self", "cto", "--record", "--log", str(log),
-                        "--now", now.isoformat(), "--tank", str(root / ".bigbang/tank.json")]
+                        "--now", now.isoformat(), "--tank", str(root / ".harness/tank.json")]
                 if kw.get("delivery"):
                     args.append("--pending-delivery")
                 if child := kw.get("confirmation"):
@@ -800,7 +802,7 @@ class BusyJumpTests(unittest.TestCase):
                 jump.main(args, stdin=io.StringIO(json.dumps(kw.get("sessions", sessions))), out=result.append)
                 return result[0].split(":", 1)[0]
 
-            (root / ".bigbang/tank.json").write_text(json.dumps(tank))
+            (root / ".harness/tank.json").write_text(json.dumps(tank))
             stop = dict(cwd=str(root), session_id="ceo", transcript_path=str(rollout), hook_event_name="Stop")
             action = {**stop, "hook_event_name": "PreToolUse", "tool_name": "Bash"}
             with patch.object(recovery.spend, "CODEX", codex_home), patch.object(jump, "LOG", log):
@@ -811,7 +813,7 @@ class BusyJumpTests(unittest.TestCase):
                 self.assertEqual(quantum_hook.handle(root, stop, now, log), {})
                 self.assertEqual(event(), "none")
                 rollout.write_text(original)
-                question = root / ".bigbang/question.jsonl"
+                question = root / ".harness/question.jsonl"
                 question.write_text(json.dumps(codex("user", "where is the roadmap?")))
                 self.assertEqual(quantum_hook.handle(root, {**stop, "transcript_path": str(question)}, now, log), {})
                 self.assertEqual(event(delivery=True), "wait")
@@ -888,7 +890,7 @@ class ReplayTests(unittest.TestCase):
 
 
 class ScenarioTests(unittest.TestCase):
-    FIXTURE = Path(__file__).resolve().parents[3] / "rail/evals/cooking/fixtures/quantum-jump-scenarios.json"
+    FIXTURE = Path(__file__).resolve().parents[3] / ".harness/evals/cooking/fixtures/quantum-jump-scenarios.json"
 
     def test_REF_29_the_raw_scenarios_replay_kept_and_a_wrong_expectation_reverts(self):
         import copy
@@ -1001,7 +1003,7 @@ class PushbackHealingTests(unittest.TestCase):
                 # Fact 1: first-session pushback logs stub + JSONL row with exit 0 (no false failure on existing callers)
                 self.assertEqual(pits.main([str(s1)], out=out1.append), 0, out1)
                 self.assertTrue(any("pits: stub (pushback" in l for l in out1), out1)
-                ledger = Path(d, ".bigbang/pushback")  # a folder: one file per session
+                ledger = Path(d, ".harness/pushback")  # a folder: one file per session
                 self.assertEqual(len(watch.history_rows(ledger)), 1)
                 # Idempotent rerun on same session: still 1 ledger row and still exit 0
                 out_idem = []
@@ -1055,9 +1057,9 @@ class PushbackHealingTests(unittest.TestCase):
         import versiongate
         self.assertEqual(
             versiongate.check_commit_msg("refactor(suite): tighten the babysitter dementia gate [dev.runbook]\n",
-                                         ["skills/suite/babysitter.md", "rail/runbooks.html"]), [])
+                                         ["skills/suite/babysitting/babysitter.md", ".harness/runbooks.html"]), [])
         self.assertTrue(versiongate.check_commit_msg("refactor(suite): tighten the babysitter dementia gate [dev.runbook]\n",
-                                                     ["skills/suite/babysitter.md", "skills/fix/scripts/pits.py"]))
+                                                     ["skills/suite/babysitting/babysitter.md", "skills/fix/scripts/pits.py"]))
 
     def test_REF_37_versiongate_blocks_agentic_versioning_slop(self):
         import versiongate
@@ -1079,7 +1081,7 @@ class PushbackHealingTests(unittest.TestCase):
             [],
         )
         self.assertEqual(
-            versiongate.check_commit_msg("refactor(suite): tighten persona boundary in babysitter [dev.runbook]\n", ["skills/suite/babysitter.md", "AGENTS.md", "rail/evals/cooking/2026-12-03.md"]),
+            versiongate.check_commit_msg("refactor(suite): tighten persona boundary in babysitter [dev.runbook]\n", ["skills/suite/babysitting/babysitter.md", "AGENTS.md", ".harness/evals/cooking/2026-12-03.md"]),
             [],
         )
         self.assertEqual(
@@ -1107,7 +1109,7 @@ class PushbackHealingTests(unittest.TestCase):
         vendor_files = ["vendors/openai.md", "skills/kit/specs/vendors/google.md",
                         "skills/kit/bigbang/vendors.toml", "skills/kit/bigbang/shots.py",
                         "skills/kit/bigbang/modules_test.py", "draft/contracts.md",
-                        "rail/evals/cooking/vendor.md"]
+                        ".harness/evals/cooking/vendor.md"]
         self.assertEqual(versiongate.check_commit_msg(
             "feat(vendor): align model distribution with specifications [dev.vendor]", vendor_files), [])
         for path in vendor_files[:3]:
@@ -1132,15 +1134,15 @@ class PushbackHealingTests(unittest.TestCase):
         self.assertEqual(rsi.evaluate_episode(base, rsi.Reward(10.0, 40.0)), "revert")   # no kaizen
         self.assertEqual(rsi.evaluate_episode(base, rsi.Reward(5.0, 10.0, breach="owner as hands")), "revert")  # breach zeroes reward
         self.assertEqual(rsi.evaluate_episode(rsi.Reward(5.0, 10.0, breach="false green"), base), "keep")
-        # 2. Automatic weight promotion from .bigbang/pushback.jsonl -> draft/learnings.md (atomic & idempotent)
+        # 2. Automatic weight promotion from .harness/pushback.jsonl -> draft/learnings.md (atomic & idempotent)
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            (root / ".bigbang").mkdir()
+            (root / ".harness").mkdir()
             (root / "draft").mkdir()
-            (root / "rail/evals/cooking").mkdir(parents=True)
+            (root / ".harness/evals/cooking").mkdir(parents=True)
             learnings = root / "draft/learnings.md"
             learnings.write_text("# Learnings\n\n```csv\nid,rule,pattern,detector,enforcement,incident,status\nL-1,closing-ask,x,y,z,i,enforced\n```\n")
-            ledger = root / ".bigbang/pushback.jsonl"
+            ledger = root / ".harness/pushback.jsonl"
             ledger.write_text(
                 json.dumps({"session": "s1", "rules": ["sabotage:closing-ask", "patronizing:explain-back"]}) + "\n"
                 + json.dumps({"session": "s2", "rules": ["sabotage:closing-ask", "patronizing:explain-back"]}) + "\n"
@@ -1153,7 +1155,7 @@ class PushbackHealingTests(unittest.TestCase):
             self.assertEqual(rsi.apply_proposals(learnings, rep.proposals), 0)  # idempotent on rerun
             self.assertEqual(rsi.audit(root, today=date(2026, 12, 3)).decision, "clean")
             # 3. Expired provisional cooking record triggers `revert`
-            (root / "rail/evals/cooking/2026-12-01-old.md").write_text(
+            (root / ".harness/evals/cooking/2026-12-01-old.md").write_text(
                 "Baseline: a\nChange: b\nWaste: 40 -> 40\nGoliath burn: inf -> inf\nBreach: none\nVerdict: provisional\nExpires: 2026-12-02\n"
             )
             exp = rsi.audit(root, today=date(2026, 12, 3))
@@ -1178,7 +1180,7 @@ class PushbackHealingTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("fix_pits", repo / "skills/fix/scripts/pits.py")
         fix_pits = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(fix_pits)
-        cold_records = sorted((repo / "rail/evals/cold").glob("*.md"))
+        cold_records = sorted((repo / ".harness/evals/cold").glob("*.md"))
         self.assertTrue(any(re.search(r"^verdict:\s*pass\b", p.read_text(), re.M | re.I) for p in cold_records))
         rows = [
             claude("user", "shot TODO.md\nWork REF-15: reuse domains.external.md before building."),

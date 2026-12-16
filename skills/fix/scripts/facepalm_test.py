@@ -21,9 +21,9 @@ class Facepalm(unittest.TestCase):
         facepalm.log(self.root, "s1", "asked on a decided step", "echo-request")
         facepalm.log(self.root, "s1", "asked again", "echo-request")
         facepalm.log(self.root, "s2", "praised the owner", "ask-after-order")
-        files = sorted(p.name for p in (self.root / ".bigbang/facepalms").iterdir())
+        files = sorted(p.name for p in (self.root / ".harness/facepalms").iterdir())
         self.assertEqual(files, ["s1.jsonl", "s2.jsonl"])
-        self.assertEqual(len((self.root / ".bigbang/facepalms/s1.jsonl").read_text().splitlines()), 2)
+        self.assertEqual(len((self.root / ".harness/facepalms/s1.jsonl").read_text().splitlines()), 2)
 
     def test_FACE_2_count_merges_on_read_and_the_same_rule_twice_is_a_breach(self):
         facepalm.log(self.root, "s1", "a", "echo-request")
@@ -69,6 +69,11 @@ class Facepalm(unittest.TestCase):
         order = "make it disregard chaos for curation only and facepalm reading.\n\ncommit this as the v0.9 starting point"
         self.assertEqual(facepalm.hook(self.root, {"session_id": "s1", "prompt": order}), "")
         self.assertEqual(facepalm.rows(self.root), [])
+
+    def test_FACE_11_a_peer_or_task_message_is_not_the_owners_words(self):
+        for tag in ("cross-session-message", "agent-message", "task-notification"):
+            relayed = f'Another session sent:\n<{tag} from="x" from-name="FACEPALM fix">\nFACEPALM the log\n</{tag}>'
+            self.assertEqual(facepalm.hook(self.root, {"session_id": "s1", "prompt": relayed, "stopped": True}), "", tag)
 
     def test_FACE_10_a_scan_reads_a_campus_transcript_for_facepalms_and_interrupts(self):
         d = self.root / "projects"

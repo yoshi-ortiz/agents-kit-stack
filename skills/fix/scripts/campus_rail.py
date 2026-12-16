@@ -1,6 +1,6 @@
 """campus_rail: the LAB's rails for one campus, as a patch the owner applies and the commands that are the LAB's own to run.
 
-  python3 campus_rail.py CAMPUS [LAB]   writes .bigbang/campus-rail/<campus>.patch, prints how to apply it and the link commands
+  python3 campus_rail.py CAMPUS [LAB]   writes .harness/campus-rail/<campus>.patch, prints how to apply it and the link commands
 The patch holds what lives in the campus repo: guardrail.toml (owner-owned: it lands with an Owner-Approved trailer) turns on `goals` and
 `babysitter`; CLAUDE.md imports the LAB's campus model (skills/babysit/MODEL.md, never the LAB's AGENTS.md, which makes its reader the LAB director);
 .claude/settings.json registers the grantgate Stop hook by absolute path. Running it twice yields an empty patch. `lead_role` says who leads the
@@ -86,7 +86,7 @@ def main(argv):
     lab = Path(argv[1]) if len(argv) > 1 else LAB
     root = repo_root(campus)
     text = patch(campus, lab)
-    out = lab / ".bigbang/campus-rail" / f"{campus.name}.patch"
+    out = lab / ".harness/campus-rail" / f"{campus.name}.patch"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text)
     print(f"lead of {campus.name}: {lead_role(campus)}")

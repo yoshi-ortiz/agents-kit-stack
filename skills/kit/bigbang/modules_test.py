@@ -235,7 +235,7 @@ class GateTests(Repo):
         self.assertEqual(self.gate_fails(), [])
 
     def test_hook_refuses_a_red_merge(self):  # acceptance 12
-        hook = self.root / ".bigbang/hooks/pre-merge-commit"
+        hook = self.root / ".harness/hooks/pre-merge-commit"
         self.assertTrue(os.access(hook, os.X_OK))
         self.git("checkout", "-qb", "red")
         self.write("calc.py", "def add(a, b):\n    return a - b\n")
@@ -448,12 +448,12 @@ class TicketTests(Repo):
                    if "[receipts]" not in rail else rail.replace("[receipts]", '[receipts]\nserved = "hot.example.internal"', 1))
         self.commit("serve check")
         self.burndown()
-        row = json.loads((self.root / ".bigbang/burndown.jsonl").read_text().splitlines()[-1])
+        row = json.loads((self.root / ".harness/burndown.jsonl").read_text().splitlines()[-1])
         self.assertIn("names the served host hot.example.internal", row["why"]["ENG-101"])  # a fixture receipt is not live
         self.write("receipts/ENG-101/journey.md", "Walked https://hot.example.internal: the screen said ok\n")
         self.commit("receipt on the served host")
         self.burndown()
-        row = json.loads((self.root / ".bigbang/burndown.jsonl").read_text().splitlines()[-1])
+        row = json.loads((self.root / ".harness/burndown.jsonl").read_text().splitlines()[-1])
         self.assertNotIn("ENG-101", row.get("why", {}))
 
     def test_live_needs_a_committed_receipt(self):
@@ -461,7 +461,7 @@ class TicketTests(Repo):
         self.commit("drop the receipt")
         lines = self.burndown()
         self.assertIn("| ENG-101 | green | first seen |", lines)
-        row = json.loads((self.root / ".bigbang/burndown.jsonl").read_text().splitlines()[-1])
+        row = json.loads((self.root / ".harness/burndown.jsonl").read_text().splitlines()[-1])
         self.assertEqual(row["why"], {"ENG-101": "no receipt in receipts/ENG-101/"})
         self.write("receipts/ENG-101/journey.md", "uncommitted\n")
         lines = self.burndown()
@@ -469,8 +469,8 @@ class TicketTests(Repo):
 
     def test_brief_links_receipts_and_status_shots(self):
         self.burndown()
-        self.write(".bigbang/status/now.png", "png")
-        self.write(".bigbang/handoff-ENG-110.md", "status: ready\nNext: walk subtraction.\n")
+        self.write(".harness/status/now.png", "png")
+        self.write(".harness/handoff-ENG-110.md", "status: ready\nNext: walk subtraction.\n")
         lines = []
         with chdir(self.root):
             code = M.main(self.kit, self.pack, ["brief"], out=lines.append)
@@ -480,11 +480,11 @@ class TicketTests(Repo):
         self.assertIn("| ENG-101 | live | [journey](receipts/ENG-101/journey.md) · ![result](receipts/ENG-101/result.png) |", text)
         self.assertIn("| ENG-102 | red | — |", text)
         self.assertIn("![status](", text)
-        self.assertIn("Cached handoff: [ENG-110](.bigbang/handoff-ENG-110.md) · ready", text)
+        self.assertIn("Cached handoff: [ENG-110](.harness/handoff-ENG-110.md) · ready", text)
         self.assertIn("next: ENG-102", text)
-        self.assertEqual((self.root / ".bigbang/brief.md").read_text().rstrip("\n"), text)
+        self.assertEqual((self.root / ".harness/brief.md").read_text().rstrip("\n"), text)
         self.assertIn("spend: unmeasured · fix: run fix pits", text)
-        self.write(".bigbang/pits.jsonl", json.dumps({"session": "a", "input": 1000, "output": 10}) + "\n"
+        self.write(".harness/pits.jsonl", json.dumps({"session": "a", "input": 1000, "output": 10}) + "\n"
                    + json.dumps({"session": "a", "input": 3000, "output": 30}) + "\n"
                    + json.dumps({"session": "b", "input": 2000, "output": 20, "startup": 100, "calls": 4}) + "\n")
         lines = []
@@ -517,7 +517,7 @@ class TicketTests(Repo):
 
     def test_budget_gate_fails_over_per_ticket_and_flat_burndown(self):
         self.assertFalse([l for l in self.burndown() if "[budget]" in l])
-        self.write(".bigbang/pits.jsonl", json.dumps({"session": "a", "input": 3000, "ts": "2026-01-01T00:00:00Z"})
+        self.write(".harness/pits.jsonl", json.dumps({"session": "a", "input": 3000, "ts": "2026-01-01T00:00:00Z"})
                    + "\n" + json.dumps({"session": "b", "input": 2000, "ts": "2026-01-01T00:00:00Z"}) + "\n")
         import re
         folder = Path(self.home) / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(self.root.resolve()))
@@ -541,14 +541,14 @@ class TicketTests(Repo):
                             for l in lines), lines)
         self.assertTrue(any("burndown flat: 5,000 input spent since the live count last rose" in l
                             for l in lines), lines)
-        self.write(".bigbang/sessions.jsonl", json.dumps({"op": "start", "role": "cto", "name": "cto-2", "id": "x",
+        self.write(".harness/sessions.jsonl", json.dumps({"op": "start", "role": "cto", "name": "cto-2", "id": "x",
                                                           "ts": "2099-06-01T00:00:00Z"}) + "\n")
         self.assertTrue([l for l in self.burndown() if "burndown flat" in l])
         import loop
         dispatch = []
         self.assertEqual(loop.ledger_main(self.root, ["start", "ceo", "replacement", "new"], dispatch.append), 1)
         self.assertTrue(any("FAIL: ledger: burndown flat" in line for line in dispatch), dispatch)
-        self.assertNotIn("replacement", (self.root / ".bigbang/sessions.jsonl").read_text())
+        self.assertNotIn("replacement", (self.root / ".harness/sessions.jsonl").read_text())
         rail.write_text(rail.read_text().replace("per_live_ticket = 1000", "per_live_ticket = 9000")
                         .replace("flat_stop = 2000", "flat_stop = 9000"))
         self.assertFalse([l for l in self.burndown() if "[budget]" in l])
@@ -563,7 +563,7 @@ class TicketTests(Repo):
     def test_ledger_dispatch_waits_for_cached_goal_recovery(self):
         import loop
 
-        path = ".bigbang/handoff-ENG-110.md"
+        path = ".harness/handoff-ENG-110.md"
         args = ["start", "cto", "replacement", "session-1", "ENG-110"]
         lines = []
         self.write(path, "status: re-rail\nThe same repro stayed flat after handoff.\n")
@@ -588,7 +588,7 @@ class TicketTests(Repo):
     def test_same_base_sha_appends_one_row(self):  # acceptance 9
         first = self.burndown()
         second = self.burndown()
-        rows = (self.root / ".bigbang/burndown.jsonl").read_text().splitlines()
+        rows = (self.root / ".harness/burndown.jsonl").read_text().splitlines()
         self.assertEqual(len(rows), 1)
         self.assertEqual(first, second)
 
@@ -789,7 +789,7 @@ class FlowTests(unittest.TestCase):
 
     def test_REF_19_every_vendor_tier_is_named_in_the_role_table(self):
         import tomllib
-        shots = (HERE.parent.parent / "suite/shots.md").read_text()
+        shots = (HERE.parent.parent / "suite/fat/shots.md").read_text()
         table = shots.split("| Role | Model / effort", 1)[1].split("\n\n", 1)[0]
         vendors = tomllib.loads((HERE / "vendors.toml").read_text())
         for vendor, entry in vendors.items():
@@ -853,13 +853,13 @@ class TankTests(Repo):
 
     def test_the_tank_suite_lives_where_guardrail_names_it(self):
         rail = self.root / "guardrail.toml"
-        rail.write_text(rail.read_text().replace("[tanks]\n", '[tanks]\ndir = "rail/tanks"\n', 1))
+        rail.write_text(rail.read_text().replace("[tanks]\n", '[tanks]\ndir = ".harness/tanks"\n', 1))
         shutil.rmtree(self.root / "tanks")
         self.bigbang()  # the first run writes the sample case, the second runs it
         code, lines = self.bigbang()
-        self.assertTrue((self.root / "rail/tanks/cases.json").is_file(), lines)
-        self.assertIn('"rail/tanks/oracle/gate-red-test.sh"', (self.root / "rail/tanks/cases.json").read_text())
-        self.assertTrue((self.root / "rail/tanks/card.json").is_file(), lines)
+        self.assertTrue((self.root / ".harness/tanks/cases.json").is_file(), lines)
+        self.assertIn('".harness/tanks/oracle/gate-red-test.sh"', (self.root / ".harness/tanks/cases.json").read_text())
+        self.assertTrue((self.root / ".harness/tanks/card.json").is_file(), lines)
         self.assertFalse((self.root / "tanks").exists())
         self.assertFalse([l for l in lines if "cases.json missing" in l or "card.json missing" in l], lines)  # paid-tank fails remain: $0 run
 
@@ -1113,11 +1113,11 @@ class IndexTests(Repo):
 
     def test_REF_34_claude_rules_auto_import_babysitter_and_learnings(self):
         self.git("init", "-q", "-b", "main")
-        self.write("skills/suite/babysitter.md", "# Babysitter\n")
+        self.write("skills/suite/babysitting/babysitter.md", "# Babysitter\n")
         self.write("docs/specs/learnings.md", "# Learnings\n")
         code, lines = self.bigbang("web", "--compass", "babysitter")
         self.assertEqual(code, 0, lines)
-        self.assertEqual((self.root / ".claude/rules/babysitter.md").read_text(), "@skills/suite/babysitter.md\n")
+        self.assertEqual((self.root / ".claude/rules/babysitter.md").read_text(), "@skills/suite/babysitting/babysitter.md\n")
         self.assertEqual((self.root / ".claude/rules/learnings.md").read_text(), "@docs/specs/learnings.md\n")
         # Deleting the rule makes dry-run name the missing Claude Code @-import and re-applying restores it
         (self.root / ".claude/rules/learnings.md").unlink()
@@ -1213,7 +1213,7 @@ class PitsTests(unittest.TestCase):
             self.assertIn("pits: abcdef12 · 3 calls · input 5.0k · output 0.0k", lines)
             self.assertIn("pits: pareto 1. startup context × calls 3.0k (60%)", lines)
             self.assertTrue(any("child 1 turns 4.0k (80%)" in l for l in lines), lines)
-            ledger = sorted((Path(home) / ".bigbang/pits").glob("*.jsonl"))  # one file per session: no two writers share one
+            ledger = sorted((Path(home) / ".harness/pits").glob("*.jsonl"))  # one file per session: no two writers share one
             self.assertEqual([f.stem for f in ledger], ["abcdef12-x"])
             row = json.loads(ledger[0].read_text())
             self.assertEqual((row["calls"], row["startup"]), (3, 1000))
@@ -1388,7 +1388,7 @@ class ScaffoldTests(Repo):
         self.assertIn("1. `npm install demo@5.4.1 --save-exact`", plan)
         self.assertIn("Done when `test -f built.txt` exits 0.", plan)
         self.assertEqual((self.root / "README.md").read_text(), "demo\n")
-        self.assertTrue(any("hand .bigbang/scaffold-plan.md to a goldfish" in l for l in lines), lines)
+        self.assertTrue(any("hand .harness/scaffold-plan.md to a goldfish" in l for l in lines), lines)
         self.assertFalse((self.root / "guardrail.toml").exists())
         self.write("built.txt", "the goldfish ran the plan\n")
         with mock.patch.object(F, "fetch_json", side_effect=AssertionError("no network once locked")):
@@ -1494,7 +1494,7 @@ class ReleaseTests(Repo):
         self.pack.agents = ["claude-code", "antigravity"]
         self.bigbang("web")
         hooks_file = self.root / ".agents/hooks.json"
-        guard_script = self.root / ".bigbang/hooks/antigravity-owner-guard.py"
+        guard_script = self.root / ".harness/hooks/antigravity-owner-guard.py"
         self.assertTrue(hooks_file.is_file())
         self.assertTrue(guard_script.is_file())
         self.assertIn("bigbang-owner-guard", json.loads(hooks_file.read_text()))

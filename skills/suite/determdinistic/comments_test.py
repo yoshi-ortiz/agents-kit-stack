@@ -86,8 +86,8 @@ class Case(unittest.TestCase):
         self.assertEqual(rb.read_layout(self.root)["shapes"][0]["label"], "Crew")
 
     def test_PAINT_1_styles_and_free_colors_belong_to_the_board(self):
-        (self.root / "rail").mkdir()
-        (self.root / "rail/styles.csv").write_text("name,value\nBlue,#2f6fdb\n")
+        (self.root / ".harness").mkdir()
+        (self.root / ".harness/styles.csv").write_text("name,value\nBlue,#2f6fdb\n")
         for target, value in (("shape:s1", "Blue"), ("card:x", "#ff0000")):
             self.assertTrue(cmd.run(self.root, "set_color", {"target": target, "value": value})["ok"])
         layout = rb.read_layout(self.root)

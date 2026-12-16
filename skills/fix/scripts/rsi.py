@@ -2,7 +2,7 @@
 
 Closes the four gaps in the LAB's RSI loop with one owner and zero circular imports:
   1. Reward scoring: exact SPEC.md lexicographic Reward(goliath_burn, waste, breach) with keep/revert decision
-  2. Weight updates: scans `.bigbang/pushback.jsonl` for rules recurring across sessions not yet in `draft/learnings.md`
+  2. Weight updates: scans `.harness/pushback.jsonl` for rules recurring across sessions not yet in `draft/learnings.md`
      and emits (or `--apply`s atomically) canonical `L-<n>` CSV rows auto-loaded by `.claude/rules/learnings.md`
   3. Expiry gate: runs `cooking.audit()` so expired `provisional` records trigger `revert` instead of silently rotting
 
@@ -24,7 +24,7 @@ import threading
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cooking  # noqa: E402
 
-PUSHBACK_LEDGER = ".bigbang/pushback"  # a folder: one file per session
+PUSHBACK_LEDGER = ".harness/pushback"  # a folder: one file per session
 LEARNINGS_PATH = "draft/learnings.md"
 CSV_BLOCK = re.compile(r"(```csv\n)(.*?)(```)", re.S)
 

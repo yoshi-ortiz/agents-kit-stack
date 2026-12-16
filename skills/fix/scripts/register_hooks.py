@@ -143,11 +143,11 @@ def fire(script_args, event, root):
 
 def probe(root=ROOT):
     """[(name, ok, what it did)]: a board edit is refused, a code edit passes, and the Stop gates stay quiet on a plain reply."""
-    plain = Path(root) / ".bigbang" / "probe-transcript.jsonl"
+    plain = Path(root) / ".harness" / "probe-transcript.jsonl"
     plain.parent.mkdir(parents=True, exist_ok=True)
     plain.write_text(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Tests pass: 3 of 3."}]}}) + "\n")
     out = []
-    rc, _, err = fire("proposalgate.py", {"tool_name": "Edit", "tool_input": {"file_path": str(Path(root) / "skills/suite/babysitter.md")}, "cwd": str(root)}, root)
+    rc, _, err = fire("proposalgate.py", {"tool_name": "Edit", "tool_input": {"file_path": str(Path(root) / "skills/suite/babysitting/babysitter.md")}, "cwd": str(root)}, root)
     out.append(("proposalgate refuses a board edit", rc == 2 and "propose" in err, f"exit {rc}: {err[:90]}"))
     rc, _, err = fire("proposalgate.py", {"tool_name": "Edit", "tool_input": {"file_path": str(Path(root) / "skills/fix/scripts/askgate.py")}, "cwd": str(root)}, root)
     out.append(("proposalgate lets a code edit pass", rc == 0, f"exit {rc}"))
@@ -155,7 +155,7 @@ def probe(root=ROOT):
     for script in ("uigate.py", "preachgate.py"):
         rc, so, err = fire(script, ev, root)
         out.append((f"{script} stays quiet on a plain result", rc == 0 and "block" not in so, f"exit {rc}: {(so or err)[:80] or 'no output'}"))
-    claim = Path(root) / ".bigbang" / "probe-claim.jsonl"
+    claim = Path(root) / ".harness" / "probe-claim.jsonl"
     claim.write_text(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "After now shows the proposal on the board."}]}}) + "\n")
     with tempfile.TemporaryDirectory() as bare:  # a checkout with no UI test receipt for its app
         rc, so, _ = fire("uigate.py", {**ev, "transcript_path": str(claim), "cwd": bare}, root)

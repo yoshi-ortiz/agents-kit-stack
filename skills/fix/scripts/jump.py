@@ -5,7 +5,8 @@
   none: <why>   the chain is working, or no ticket is open: nothing to do
   wait: <why>   a jump is due but blocked (the owner is asked, the plan reading is unread, or one jumped within the
                 hour): do not start anything. The careful tank does not block it: one replacement CEO starts no extra work
-  jump: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`, from the calling campus CTO (never the
+  heal: repair the running session in place first (message it the broken step and its check); recorded with --record
+  jump: only when the chain is still stalled after a heal, or on the owner's order: start_session initiation user_asked, context fresh, cwd CAMPUS, prompt `shot ROADMAP.md`, from the calling campus CTO (never the
                 stalled CEO), never detached (the new CEO nests under its starter)   exit 1
   breach: <CEO> is top-level after a jump   printed first, for the campus's newest CEO when it was detached
   stranded: N live session(s) under the replaced CEO(s): …   the CTOs and goldfish to hand to the new CEO, by message
@@ -69,13 +70,18 @@ def locked_log(path):
 
 
 def campus_lock(cwd):
-    return locked_log(Path(cwd) / ".bigbang/jump-dispatch")
+    return locked_log(Path(cwd) / ".harness/jump-dispatch")
 
 
 def pending_jump(rows, cwd):
     """Latest unresolved busy-chain decision for a campus."""
     row = next((r for r in reversed(rows) if r.get("cwd") == cwd and r.get("phase")), {})
     return row if row.get("phase") in ("observed", "quiesce", "reserved") else None
+
+
+def healed(jumps, cwd, now):
+    """True when the running chain of this campus was already healed in place within the last day."""
+    return any(j.get("cwd") == cwd and j.get("phase") == "healed" and 0 <= now.timestamp() - j.get("ts", 0) < 24 * HOUR for j in jumps)
 
 
 def decide(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=False, caller=None):
@@ -100,9 +106,13 @@ def decide(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=Fal
         return "wait", "a session asks the owner: answer it first"
     if not tank or now.timestamp() - tank.get("ts", 0) > FRESH:
         return "wait", "no plan reading from the last hour: call get_usage once, then decide again"
-    if any(j.get("cwd") == cwd and j.get("phase") not in ("observed", "quiesce", "cancelled")
+    if any(j.get("cwd") == cwd and j.get("phase") not in ("observed", "quiesce", "cancelled", "healed")
            and now.timestamp() - j.get("ts", 0) < HOUR for j in jumps):
         return "wait", "this campus jumped within the hour: judge that CEO's first turns first"
+    if not ordered and not healed(jumps, cwd, now):
+        newest = max(chain, key=lambda s: s["lastActivityAt"])
+        return "heal", (f"send_message {newest.get('sessionId')} the broken step and its deciding check, and repair its rail in place; "
+                        f"a cold session is the fix only if it stays stalled after that")
     careful = max(tank.get("five", 0), tank.get("week", 0)) >= tankgate.careful()
     note = (f" · careful: tank at {max(tank.get('five', 0), tank.get('week', 0))}%, so this one replacement CEO only: "
             "no new CTO or goldfish until the reset") if careful else ""
@@ -169,7 +179,7 @@ def nesting_breaches(sessions, cwd=None, jumps=()):
     """Lines naming the campus's newest CEO when it is top-level after a logged jump. A CEO the owner starts is top-level by
     design; one a jump started nests under its starter (the campus CTO that ran it), and detaching it cuts the starter's
     wake on its turns. With no jump logged for the campus nothing is read."""
-    last = max((j["ts"] for j in jumps if j.get("cwd") == cwd), default=None)
+    last = max((j["ts"] for j in jumps if j.get("cwd") == cwd and j.get("phase") != "healed"), default=None)
     if last is None:
         return []
     live = [s for s in sessions if s.get("sessionId") and s.get("live", True) and not s.get("isArchived")]
@@ -308,6 +318,9 @@ def report(sessions, cwd, open_tickets, tank, now, jumps, idle=IDLE, ordered=Fal
     verdict, why = decide(sessions, cwd, open_tickets, tank, now, jumps, idle, ordered, caller)
     if verdict != "jump":
         lines.append(f"{verdict}: {why}")
+        if verdict == "heal" and record:
+            with open(record, "a") as log:
+                log.write(json.dumps({"ts": now.timestamp(), "cwd": cwd, "why": why, "phase": "healed"}) + "\n")
     else:
         lines.append(f"jump: start_session initiation user_asked, context fresh, cwd {cwd}, prompt `{PROMPT}`, from this session (a campus CTO, never the stalled CEO), in the campus folder, never detached (the CEO nests under its starter) · {why}")
         if record:
@@ -350,7 +363,7 @@ def main(argv, stdin=sys.stdin, out=print):
             out(f"unproven: {error}")
             return 2
         cwd = str(Path(opts["--cwd"]).resolve())
-        latest = next((j for j in reversed(jumps) if j.get("cwd") == cwd and j.get("phase") != "cancelled"), {})
+        latest = next((j for j in reversed(jumps) if j.get("cwd") == cwd and j.get("phase") not in ("cancelled", "healed")), {})
         if latest.get("phase"):
             import jump_progress
             try:

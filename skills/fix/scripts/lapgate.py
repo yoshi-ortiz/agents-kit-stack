@@ -7,7 +7,7 @@ The check: the owner's latest ask gives anchor words (5 letters or more, no stop
 old, the check fails when none of the anchors appears in the last W agent turns (their text and tool inputs). It prints
 `audit: lap-gate pass|fail <session> <evidence>` and never asks a model. The baseline is `watch.py` dementia, which is
 anchored on ticket ids of the first owner turn only. Replay scores each against the labeled events in
-rail/evals/coverage/labels.csv: burn avoided on `lost-goal`, findings on every other class and on clean sessions.
+.harness/evals/coverage/labels.csv: burn avoided on `lost-goal`, findings on every other class and on clean sessions.
 """
 import functools
 import glob

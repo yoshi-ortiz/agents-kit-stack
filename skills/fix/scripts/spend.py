@@ -1,4 +1,4 @@
-"""spend: the pits ledger, `.bigbang/pits.jsonl`, and the campus `[budget]` it is held to.
+"""spend: the pits ledger, `.harness/pits.jsonl`, and the campus `[budget]` it is held to.
 
 fix pits records one row per measured session. `bigbang brief` prints the `spend:` line from it, and the bigbang
 burndown probe fails a campus over its `[budget]` before the next dispatch. Numbers come from measured transcripts,
@@ -11,10 +11,10 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-LEDGER = ".bigbang/pits.jsonl"
+LEDGER = ".harness/pits.jsonl"
 
 
-DIR = ".bigbang/pits"  # one file per session, one for the tank: no two writers share a file
+DIR = ".harness/pits"  # one file per session, one for the tank: no two writers share a file
 
 
 def record(root, row):
@@ -270,11 +270,11 @@ def flat_spent(root, flat, rise_ts):
 
 
 def cache_rise(root, fresh_days=None):
-    """(timestamp of the last newly live ticket, whether a usable burndown cache exists), from `.bigbang/burndown.jsonl`
+    """(timestamp of the last newly live ticket, whether a usable burndown cache exists), from `.harness/burndown.jsonl`
     alone. With `fresh_days`, a cache whose last row is older than that is unusable: the live count was not re-read, so
     the rise is unknown and a gate must not judge flat from it."""
     try:
-        rows = [json.loads(t) for t in (Path(root) / ".bigbang/burndown.jsonl").read_text().splitlines() if t.strip()]
+        rows = [json.loads(t) for t in (Path(root) / ".harness/burndown.jsonl").read_text().splitlines() if t.strip()]
     except (OSError, ValueError):
         return None, False
     if fresh_days is not None:

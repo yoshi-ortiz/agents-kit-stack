@@ -20,7 +20,7 @@ FILES = {
     "draft/blocks.csv": "id,kind,name,text,to\nk1,gate,G,,a--one k2\nk2,spec,S,,\n",
     "draft/architecture.csv": "group,home\nSoftware,Kit\nFix pits: old,Fix\n",
     "draft/coverage.csv": "id,kind,name,scope,observable,evidence,words,note\n",
-    "rail/styles.csv": "name,value\nBlue,#000000\n",
+    ".harness/styles.csv": "name,value\nBlue,#000000\n",
 }
 
 
@@ -58,7 +58,7 @@ class Refs(unittest.TestCase):
         self.run_("rename_group", {"group": "Software", "name": "Code"})
         self.run_("edit_row", {"table": "domains", "key": "apps", "field": "craft", "value": "games"})
         self.assertEqual(self.targets(), ["Code", "b--step-1-cicd", "domain:games"])
-        self.assertIn("card:Code", (self.root / "rail/runbooks.layout.csv").read_text())
+        self.assertIn("card:Code", (self.root / ".harness/runbooks.layout.csv").read_text())
         self.assertTrue(cmd.run(self.root, "undo", {})["ok"])
         self.assertIn("domain:apps", self.targets())
 

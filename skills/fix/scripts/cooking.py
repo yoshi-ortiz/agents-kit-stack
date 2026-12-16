@@ -1,7 +1,7 @@
 """cooking: a method change is kept only on a better reward, so a change to a shared method needs a cooking record.
 
 `python3 cooking.py --staged` (the pre-commit hook) and `--range A..B` fail when a commit changes a method file and
-carries no valid record under `rail/evals/cooking/`. `--audit` fails when a `provisional` verdict has expired.
+carries no valid record under `.harness/evals/cooking/`. `--audit` fails when a `provisional` verdict has expired.
 A record holds these lines:
   Baseline: <episode>          Change: <episode>
   Waste: <n> -> <n>            lower is better (startup share of input, percent)
@@ -20,7 +20,7 @@ Each kept checkpoint follows the same rule as the whole record; a reverted one o
 checkpoints and the end of a `Shot:` may sit at most `[budget] checkpoint_minutes` apart (default 20), so a long shot
 cannot hide a regression until its last minute. `--main <record>` exits 0 only when the verdict and every checkpoint
 are kept: that is main-eligible, and the outward push still needs the owner's typed yes.
-The verdict must follow the Cooking rule in skills/suite/babysitter.md: a breach reverts; less burn keeps; equal
+The verdict must follow the Cooking rule in skills/suite/babysitting/babysitter.md: a breach reverts; less burn keeps; equal
 burn keeps only on less waste. Anything else kept is rotten food.
 """
 import json
@@ -30,8 +30,9 @@ import sys
 from datetime import date
 from pathlib import Path
 
-METHOD = re.compile(r"^(skills/suite/[^/]+\.md|skills/[a-z]+/SKILL\.md|AGENTS\.md)$")
-RECORDS = "rail/evals/cooking/"
+METHOD = re.compile(r"^(skills/suite/(babysitting|fat|domain-snob)/[^/]+\.md|skills/(sketch/project|build/implement|ship/ship-and-land|check/observe|"
+                    r"fix/facepalms|fix/fix-helper|kit/kit-helper)\.md|skills/[a-z]+/SKILL\.md|AGENTS\.md)$")
+RECORDS = ".harness/evals/cooking/"
 NUM = r"(inf|[0-9]+(?:\.[0-9]+)?)"
 
 
@@ -80,7 +81,7 @@ def judge_campus(text, root, today=None):
         return [f"record lacks {', '.join(missing)}"]
     if not any(re.search(rf"def {re.escape(f['Test'])}\b", p.read_text(errors="ignore")) for p in Path(root).rglob("*_test.py")):
         return [f"test `{f['Test']}` does not exist: a change starts with a test from the real transcript"]
-    rows = [json.loads(l) for p in Path(root, ".bigbang/facepalms").glob("*.jsonl") for l in p.read_text().splitlines() if l.strip()]
+    rows = [json.loads(l) for p in Path(root, ".harness/facepalms").glob("*.jsonl") for l in p.read_text().splitlines() if l.strip()]
     back = sum(r.get("rule") == f["Gate"] and r.get("ts", "") > f["Since"] for r in rows)
     if f["Verdict"] == "kept":
         if back or f["Breach"].lower() != "none":
@@ -220,5 +221,5 @@ if __name__ == "__main__":
     import firing
     code = main(sys.argv[1:])
     if sys.argv[1:2] in (["--staged"],):
-        firing.log("cooking", code, None, base=".bigbang/gates")
+        firing.log("cooking", code, None, base=".harness/gates")
     raise SystemExit(code)

@@ -17,7 +17,7 @@ const POSTER: S = { open: true, typed: FIX, phase: 'idle' }
 
 const STATUS = {
   idle: 'Drag a block, edit a section or add a method',
-  pending: 'Saved to rail/runbooks.flow.csv, 1 row',
+  pending: 'Saved to .harness/runbooks.flow.csv, 1 row',
   match: 'Every edit is in the runbooks',
 }
 

@@ -1,6 +1,6 @@
 """facepalm: log each owner-named mistake in its own per-session file, count across sessions, and say when a rule is learned.
 
-  python3 facepalm.py log SESSION "what happened" [GATE]  one line in .bigbang/facepalms/SESSION.jsonl
+  python3 facepalm.py log SESSION "what happened" [GATE]  one line in .harness/facepalms/SESSION.jsonl
   python3 facepalm.py learn SESSION GATE                   give this session's open facepalms the gate that now blocks them
   python3 facepalm.py count                                merged on read: total, per gate, breaches, mistakes with no gate yet
   python3 facepalm.py scan FOLDER                          log a campus's typed FACEPALMs and interrupts from its transcripts
@@ -27,7 +27,7 @@ def rules(root):
 
 
 def log(root, session, what, rule="none", ts=None):
-    folder = Path(root) / ".bigbang/facepalms"
+    folder = Path(root) / ".harness/facepalms"
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / f"{session}.jsonl").open("a") as f:  # one writer per file
         f.write(json.dumps({"what": what, "rule": rule, "ts": ts or time.strftime("%Y-%m-%d"), "session": session}) + "\n")
@@ -35,7 +35,7 @@ def log(root, session, what, rule="none", ts=None):
 
 def rows(root):
     out = []
-    for f in sorted((Path(root) / ".bigbang/facepalms").glob("*.jsonl")):
+    for f in sorted((Path(root) / ".harness/facepalms").glob("*.jsonl")):
         for line in f.read_text().splitlines():
             try:
                 out.append(json.loads(line))
@@ -65,7 +65,9 @@ def verdict(c):
     return "learned", f"{c['total']} facepalms, each with its own rule, none repeated"
 
 
-PASTED = re.compile(r"<(pasted_content|system-reminder)\b.*?</\1[^>]*>", re.S)
+PASTED = re.compile(r"<(pasted_content|system-reminder|cross-session-message|agent-message|task-notification)\b.*?</\1[^>]*>", re.S)
+# a message that only relays a peer or a task carries no words of the owner's, whatever wraps it
+RELAYED = re.compile(r"<(cross-session-message|agent-message|task-notification)\b")
 
 
 def interrupted(transcript):
@@ -86,7 +88,8 @@ def interrupted(transcript):
 
 def hook(root, event):
     """Log a typed FACEPALM or the words after an interrupt; return the note the model reads, or ''."""
-    typed = PASTED.sub(" ", str(event.get("prompt", ""))).strip()
+    prompt = str(event.get("prompt", ""))
+    typed = "" if RELAYED.search(prompt) else PASTED.sub(" ", prompt).strip()
     stopped = event.get("stopped") or interrupted(event.get("transcript_path") or "")
     if not typed or not (stopped or re.search(r"\bFACEPALM\b|^(?i:facepalm)\b(?![.\w-])", typed)):
         return ""
@@ -123,7 +126,7 @@ def stop(root, event):
     session = event.get("session_id")
     known = rules(root)
     open_ = sum(r["session"] == session and r.get("rule") not in known for r in rows(root))
-    mark = Path(root) / ".bigbang/facepalms" / f"{session}.asked"
+    mark = Path(root) / ".harness/facepalms" / f"{session}.asked"
     if event.get("stop_hook_active") or not open_ or (mark.is_file() and int(mark.read_text() or 0) >= open_):
         return ""
     mark.write_text(str(open_))
@@ -132,7 +135,7 @@ def stop(root, event):
 
 
 def learn(root, session, gate):
-    path = Path(root) / ".bigbang/facepalms" / f"{session}.jsonl"
+    path = Path(root) / ".harness/facepalms" / f"{session}.jsonl"
     if gate not in rules(root) or not path.is_file():
         return 1
     known, out = rules(root), []

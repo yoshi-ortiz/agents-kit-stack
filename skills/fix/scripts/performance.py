@@ -45,7 +45,7 @@ def manifests(root=ROOT):
 
 def personas(root=ROOT):
     """All four characters, one detector each, loaded for every exec through the same rule, with no persona that belongs to one role."""
-    text = (Path(root) / "skills/suite/personalities.md").read_text()
+    text = (Path(root) / "skills/suite/babysitting/personalities.md").read_text()
     rows = list(csv.DictReader(io.StringIO(re.search(r"```csv\n(.*?)```", text, re.S).group(1))))
     names = {r["character"] for r in rows}
     gaps = []
@@ -54,7 +54,7 @@ def personas(root=ROOT):
     gaps += [f"{r['character']}: detector {r['detector']} missing" for r in rows if not (Path(root) / r["detector"]).is_file()]
     if "babysitter.md" not in (Path(root) / ".claude/rules/babysitter.md").read_text():
         gaps.append("the always-loaded rule does not import babysitter.md")
-    if "personalities.md" not in (Path(root) / "skills/suite/babysitter.md").read_text():
+    if "personalities.md" not in (Path(root) / "skills/suite/babysitting/babysitter.md").read_text():
         gaps.append("babysitter.md does not link personalities.md")
     team = (Path(root) / "draft/team.csv").read_text().splitlines()[0].split(",")
     if any("persona" in c or "character" in c for c in team):

@@ -2,7 +2,7 @@
 
 `draft/claims.csv` owns every claim. A `contract` row holds only the contract's name (declared once in contracts.py);
 its falsifier is the tests that contract's check names. The verdict is computed here from the falsifier's real exit
-code and a committed raw output file, never typed by hand (rail/evals/audit/PREREG.md).
+code and a committed raw output file, never typed by hand (.harness/evals/audit/PREREG.md).
 
   claims.py seed                    add or refresh the contract rows from contracts.CONTRACTS
   claims.py run [--out <dir>]       run every runnable falsifier, write raw output, fill last_run, result and verdict
@@ -59,7 +59,7 @@ def seed(rows):
 
 def test_files():
     found = {}
-    for p in sorted((ROOT / "skills").rglob("*_test.py")) + sorted((ROOT / "rail").rglob("*_test.py")):
+    for p in sorted((ROOT / "skills").rglob("*_test.py")) + sorted((ROOT / ".harness").rglob("*_test.py")):
         for name in re.findall(r"def (test\w+)\(", p.read_text()):
             found.setdefault(name, p.relative_to(ROOT).as_posix())
     return found
@@ -217,7 +217,7 @@ def probe_owner_approved():
 
 
 def probe_cooking_kept():
-    recs = sorted((ROOT / "rail/evals/cooking").glob("*.md"))
+    recs = sorted((ROOT / ".harness/evals/cooking").glob("*.md"))
     tally = {}
     for p in recs:
         m = re.search(r"^Verdict:\s*(.+)$", p.read_text(), re.M)
@@ -230,7 +230,7 @@ def probe_cooking_kept():
 
 def _evidence():
     import importlib.util
-    spec = importlib.util.spec_from_file_location("audit_evidence", ROOT / "rail/evals/audit/evidence.py")
+    spec = importlib.util.spec_from_file_location("audit_evidence", ROOT / ".harness/evals/audit/evidence.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -310,7 +310,7 @@ def main(argv):
         save(seed(load()))
         return 0
     if cmd == "run":
-        out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else ROOT / "rail/evals/audit" / str(date.today()) / "ledger"
+        out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else ROOT / ".harness/evals/audit" / str(date.today()) / "ledger"
         rows = run_all(out)
         save(rows)
         tally = {v: sum(r["verdict"] == v for r in rows) for v in VERDICTS}

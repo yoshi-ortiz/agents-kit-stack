@@ -3,13 +3,13 @@ import re
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 SPECS = ("Golden Retriever", "Snob", "Subservient", "Poka-Yoke")
 BUDGET = 900  # tokens, about four characters each: the cost of carrying the characters in context
 
 
 def rows():
-    raw = (ROOT / "skills/suite/personalities.md").read_text()
+    raw = (ROOT / "skills/suite/babysitting/personalities.md").read_text()
     block = re.search(r"```csv\n(.*?)```", raw, re.S).group(1)
     return raw, list(csv.DictReader(block.splitlines()))
 
@@ -34,7 +34,7 @@ class Personalities(unittest.TestCase):
 
 
 def duet():
-    raw = (ROOT / "skills/suite/duet.md").read_text()
+    raw = (ROOT / "skills/suite/babysitting/duet.md").read_text()
     block = re.findall(r"```csv\n(.*?)```", raw, re.S)[1]
     return raw, list(csv.DictReader(block.splitlines()))
 
@@ -43,7 +43,7 @@ class Duet(unittest.TestCase):
     def test_PERSONA_4_the_duet_covers_every_stress_signal_and_the_runbook_points_to_it(self):
         _, found = duet()
         self.assertEqual({r["signal"] for r in found}, {"capitals", "repeated ask", "half-ask", "quiet"})
-        self.assertIn("duet.md", (ROOT / "skills/suite/personalities.md").read_text())
+        self.assertIn("duet.md", (ROOT / "skills/suite/babysitting/personalities.md").read_text())
 
     def test_PERSONA_5_every_staff_line_in_the_duet_passes_the_behavior_gates(self):
         import sys

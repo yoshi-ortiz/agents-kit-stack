@@ -54,7 +54,7 @@ class Editor(unittest.TestCase):
             self.assertEqual((status, got.split(";")[0]), (200, kind), path)
         for path in ("/app/../editor.py", "/blockly/../../runbooks.py", "/etc/passwd"):
             self.assertEqual(self.call("GET", path)[0], 404, path)
-        self.assertFalse((self.root / "rail/runbooks.html").exists())
+        self.assertFalse((self.root / ".harness/runbooks.html").exists())
 
     def test_EDITOR_6_specs_and_skills_are_listed_and_readable_and_no_other_file_is(self):
         (self.root / "draft").mkdir()

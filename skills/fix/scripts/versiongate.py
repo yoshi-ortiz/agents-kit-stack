@@ -3,8 +3,8 @@
 Canonical commit & tag channel suffixes:
   - dev.docs         READMEs, root/context/vendor/design docs, and suite skill exploration (`**/FRAGMENTS.md`, `**/SPEC.md`, `**/specs/**`, `skills/suite/*/*.md`)
   - dev.skill        skill definitions (`SKILL.md`, `PACK.md`), domain manifests, and skill code (`skills/{kit,sketch,build,ship,check}/`)
-  - dev.runbook      shared runbooks and harness memory rules (`skills/suite/*.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/rules/`)
-  - dev.performance  testing, evals, dementia auto-healing, and gates (`skills/fix/`, `rail/`, `*_test.py`, hooks, `guardrail.toml`)
+  - dev.runbook      shared runbooks and harness memory rules (the runbooks in `RUNBOOKS`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/rules/`)
+  - dev.performance  testing, evals, dementia auto-healing, and gates (`skills/fix/`, `.harness/`, `*_test.py`, hooks, `guardrail.toml`)
   - dev.vendor       vendor model versions, distribution, harness specifications, and their rails
 
 Modes:
@@ -14,6 +14,7 @@ Modes:
   --audit              verify repository has no rogue branches and no stranded temporary/detached worktrees
 """
 from pathlib import Path
+import fnmatch
 import re
 import subprocess
 import sys
@@ -29,14 +30,26 @@ SEMVER_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 CHANNEL_TAG_RE = re.compile(r"^(dev\.(?:docs|skill|runbook|performance|vendor))(?:\.(\d+))?$")
 
 
+# mirrors SOURCES in skills/suite/determdinistic/runbooks.py
+RUNBOOKS = ["skills/suite/babysitting/[!p]*.md", "skills/suite/babysitting/personalities.md", "skills/suite/fat/*.md",
+            "skills/suite/domain-snob/*.md", "skills/sketch/project.md", "skills/build/implement.md",
+            "skills/ship/ship-and-land.md", "skills/check/observe.md", "skills/fix/facepalms.md", "skills/fix/fix-helper.md",
+            "skills/kit/kit-helper.md"]
+
+
 def git_out(root, *args):
     run = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
     return run.stdout.strip() if run.returncode == 0 else ""
 
 
+def is_runbook(p):
+    """True for a shared runbook: the runbook editor's SOURCES."""
+    return any(fnmatch.fnmatchcase(p, g) and p.count("/") == g.count("/") for g in RUNBOOKS)
+
+
 def classify_path(relpath):
     """Return the set of allowed `dev.<channel>` suffixes for a repository-relative path."""
-    p = relpath.strip().lstrip("./")
+    p = relpath.strip().removeprefix("./")
     name = Path(p).name
     # Dedicated vendor sources must use the vendor channel; shared implementations can
     # also carry their original channel for changes unrelated to vendor distribution.
@@ -45,23 +58,23 @@ def classify_path(relpath):
     if p in ("skills/kit/bigbang/shots.py", "skills/kit/bigbang/tokens.py"):
         return {"dev.skill", "dev.vendor"}
     # Companion artifacts allowed alongside adjacent commits so pre-commit hooks never deadlock:
-    if p.startswith("rail/evals/cooking/"):
+    if p.startswith(".harness/evals/cooking/"):
         return {"dev.performance", "dev.runbook", "dev.skill", "dev.vendor"}
     if p == "draft/contracts.md":
         return {"dev.docs", "dev.performance", "dev.vendor"}
-    if p in ("CHANGELOG.md", "rail/runbooks.html"):  # the compiled runbook page rides with the runbook edit that rebuilt it
+    if p in ("CHANGELOG.md", ".harness/runbooks.html"):  # the compiled runbook page rides with the runbook edit that rebuilt it
         return set(CHANNELS)
     # 1. dev.performance: tests, evals, dementia auto-healing, hooks, guardrails
     if (
         name.endswith("_test.py")
         or name.startswith("test_")
-        or p.startswith(("skills/fix/", "rail/", ".bigbang/hooks/", ".githooks/"))
+        or p.startswith(("skills/fix/", ".harness/", ".harness/hooks/", ".githooks/"))
         or p in (".agents/hooks.json", "guardrail.toml", "determdinistic.py")
     ):
         return {"dev.performance", "dev.vendor"}
     # 2. dev.runbook: shared behavioral runbooks and harness memory/rule files
     if (
-        (p.startswith("skills/suite/") and p.count("/") == 2 and p.endswith(".md"))
+        is_runbook(p)
         or p.startswith(".claude/")
         or p in ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
     ):
@@ -176,7 +189,7 @@ def audit_repo(root="."):
     for block in blocks[1:]:  # skip primary checkout
         lines = dict(l.split(" ", 1) if " " in l else (l, "") for l in block.splitlines() if l.strip())
         wt_path = lines.get("worktree", "")
-        if "/.agents/pinned/" in wt_path or wt_path.endswith("/.bigbang/wt"):
+        if "/.agents/pinned/" in wt_path or wt_path.endswith("/.harness/wt"):
             continue  # kit dev-sync and bigbang gate sanctioned worktrees
         if "prunable" in lines:
             problems.append(f"prunable worktree `{wt_path}`: run `git worktree prune`")
@@ -221,5 +234,5 @@ if __name__ == "__main__":
     import firing
     code = main(sys.argv[1:])
     if sys.argv[1:2] in (["--pre-commit"], ["--commit-msg"]):
-        firing.log("versiongate", code, None, base=".bigbang/gates")
+        firing.log("versiongate", code, None, base=".harness/gates")
     raise SystemExit(code)

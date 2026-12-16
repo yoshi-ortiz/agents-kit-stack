@@ -179,14 +179,14 @@ class WebMcpTests(unittest.TestCase):
     def setUpClass(cls):
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
             f.write(NODE_HARNESS)
-        cls.harness = f.name
-        done = subprocess.run(["node", cls.harness, str(HELPER)], capture_output=True, text=True)
+        cls.bigbang = f.name
+        done = subprocess.run(["node", cls.bigbang, str(HELPER)], capture_output=True, text=True)
         assert done.returncode == 0, done.stderr
         cls.out = json.loads(done.stdout)
 
     @classmethod
     def tearDownClass(cls):
-        Path(cls.harness).unlink()
+        Path(cls.bigbang).unlink()
 
     def test_only_well_formed_tools_are_registered(self):
         self.assertEqual(self.out["names"], ["read.page-1", "says", "boom"])  # a bad name, no description and no run are dropped

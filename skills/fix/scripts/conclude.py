@@ -1,6 +1,6 @@
 """conclude: one verdict per cooking upgrade, kept, reverted or inconclusive, from raw transcripts at $0.
 
-  python3 skills/fix/scripts/conclude.py run                 rerun every upgrade in rail/evals/conclusive/upgrades.csv
+  python3 skills/fix/scripts/conclude.py run                 rerun every upgrade in .harness/evals/conclusive/upgrades.csv
   python3 skills/fix/scripts/conclude.py sample [--n 20]     draw the blind sample a second labeler fills in
   python3 skills/fix/scripts/conclude.py agree               agreement and kappa between that labeler and labels.csv
 Burn is the tokens of a restated ask; a lower number is better, so a gain is a negative change. The interval is a seeded
@@ -21,8 +21,8 @@ import coverage  # noqa: E402
 import lapgate  # noqa: E402
 
 SEED, DRAWS, CONF = 7, 2000, 0.95
-SPECS = "rail/evals/conclusive/upgrades.csv"
-SAMPLE = "rail/evals/coverage/blind-sample.csv"
+SPECS = ".harness/evals/conclusive/upgrades.csv"
+SAMPLE = ".harness/evals/coverage/blind-sample.csv"
 TANK = Path.home() / ".claude/tank-ledger.jsonl"
 
 

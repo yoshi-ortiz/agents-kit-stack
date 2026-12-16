@@ -33,8 +33,8 @@ class CookingLogic(unittest.TestCase):
             self.assertEqual(cooking.judge(record, root=root), [])
             self.assertIn("window", cooking.judge(record.replace("2026-12-08", "2999-01-01"), root=root)[0])
             self.assertIn("test", cooking.judge(record.replace("test_X_1_no_relay", "test_missing"), root=root)[0])
-            (root / ".bigbang/facepalms").mkdir(parents=True)
-            (root / ".bigbang/facepalms/s.jsonl").write_text('{"what": "again", "rule": "ask-after-order", "ts": "2026-12-05", "session": "s"}\n')
+            (root / ".harness/facepalms").mkdir(parents=True)
+            (root / ".harness/facepalms/s.jsonl").write_text('{"what": "again", "rule": "ask-after-order", "ts": "2026-12-05", "session": "s"}\n')
             self.assertIn("came back", cooking.judge(record, root=root)[0])
             self.assertEqual(cooking.judge(record.replace("Verdict: kept", "Verdict: reverted"), root=root), [])
 

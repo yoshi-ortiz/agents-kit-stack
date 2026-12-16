@@ -62,7 +62,7 @@ class RailCheck(unittest.TestCase):
         self.assertTrue(any(not r[1] for r in rows))
 
     def test_RAIL_2_a_worktree_inside_the_lab_checkout_is_still_stale(self):
-        inner = self.lab / ".bigbang/wt/ora-goal/skills/fix"
+        inner = self.lab / ".harness/wt/ora-goal/skills/fix"
         inner.mkdir(parents=True)
         os.symlink(inner, self.home / ".agents/skills/fix")
         ok, why = rc.skill_links(self.lab, self.home, names=("fix",))

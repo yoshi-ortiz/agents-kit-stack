@@ -1,16 +1,11 @@
 .DS_Store
 __pycache__/
 *.pyc
-.bigbang/
 private/
-.bigbang/wt/
-.bigbang/burndown.jsonl
-.bigbang/sessions.jsonl
-.bigbang/status/
-.bigbang/pits.jsonl
-.bigbang/brief.md
-.bigbang/handoff-*.md
-.bigbang/tanks/
-.bigbang/shots.jsonl
-rail/.runbooks.lock
-rail/.locks/
+# one hidden directory: tracked rail content is re-included, all other state stays ignored
+.harness/*
+!.harness/evals/
+!.harness/demo/
+!.harness/tanks/
+!.harness/*.csv
+!.harness/runbooks.html

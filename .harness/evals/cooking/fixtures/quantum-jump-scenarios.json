@@ -1,5 +1,5 @@
 {
- "note": "Raw rows from the 2026-12-02 and 2026-12-03 list_sessions output, trimmed to the fields jump.py reads. `expect` is the first word of each printed line, in order.",
+ "note": "Raw rows from the 2026-12-02 and 2026-12-03 list_sessions output, trimmed to the fields jump.py reads. `expect` is the first word of each printed line, in order. A scenario that expects `jump` without an owner order carries the earlier in-place heal (2026-12-16 rule).",
  "scenarios": [
   {
    "name": "2026-12-02 22:50 the homelab stall: the first manual jump",
@@ -34,7 +34,13 @@
     "week": 80,
     "ts": 1796251740.0
    },
-   "jumps": [],
+   "jumps": [
+    {
+     "cwd": "/Users/bebote-pro/Development/homelab-infra",
+     "ts": 1796250600.0,
+     "phase": "healed"
+    }
+   ],
    "expect": [
     "stranded",
     "jump"

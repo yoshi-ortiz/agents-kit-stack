@@ -73,5 +73,5 @@ if __name__ == "__main__":
     import firing
     got = decision(sys.argv[1])
     print(render(got))
-    firing.log("coach", 1 if got["missing"] else 0, None, base=Path(__file__).resolve().parents[3] / ".bigbang/gates")
+    firing.log("coach", 1 if got["missing"] else 0, None, base=Path(__file__).resolve().parents[3] / ".harness/gates")
     raise SystemExit(1 if got["missing"] else 0)

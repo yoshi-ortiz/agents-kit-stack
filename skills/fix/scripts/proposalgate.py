@@ -5,10 +5,11 @@ A runbook, a behavior table or the map layout is the owner's board. An agent pro
 then do the files change. A direct edit is refused with that command. A Bash write is not seen here; the gate stops the habit, not a determined bypass.
 """
 import json
+import versiongate
 import sys
 from pathlib import Path
 
-GUARDED = ("draft/behaviors.csv", "draft/blocks.csv", "draft/team.csv", "draft/domains.csv", "draft/casts.csv", "rail/runbooks.layout.csv", "rail/styles.csv")
+GUARDED = ("draft/behaviors.csv", "draft/blocks.csv", "draft/team.csv", "draft/domains.csv", "draft/casts.csv", ".harness/runbooks.layout.csv", ".harness/styles.csv")
 TOOLS = ("Edit", "Write", "NotebookEdit")
 
 
@@ -21,7 +22,7 @@ def verdict(event, root):
         rel = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
     except ValueError:
         return ""
-    if rel in GUARDED or (rel.startswith("skills/suite/") and rel.endswith(".md") and rel.count("/") == 2):  # a runbook; the app's own folder is code
+    if rel in GUARDED or versiongate.is_runbook(rel):  # a runbook; the app's own folder is code
         return (f"{rel} is the owner's board: propose the change, do not apply it. Run "
                 "`python3 skills/suite/determdinistic/proposal.py propose \"<what it does>\" '<steps json>'`; the owner accepts it in the After view.")
     return ""

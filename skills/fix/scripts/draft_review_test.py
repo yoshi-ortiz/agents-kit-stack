@@ -31,7 +31,7 @@ class DraftReviewTests(unittest.TestCase):
             self.assertEqual(got, 0)
             self.assertTrue((Path(d) / "mod.py").is_file())
             self.assertFalse((Path(d) / "mod.draft.py").exists())
-            self.assertIn("genius-1", (Path(d) / "rail/evals/drafts.tsv").read_text())
+            self.assertIn("genius-1", (Path(d) / ".harness/evals/drafts.tsv").read_text())
 
     def test_DRAFT_3_a_failing_test_or_verdict_keeps_the_draft(self):
         with tempfile.TemporaryDirectory() as d:
@@ -39,7 +39,7 @@ class DraftReviewTests(unittest.TestCase):
             self.assertEqual(dr.promote(Path(d), "mod.draft.py", reviewer="g", test="python3 -c 'raise SystemExit(1)'", verdict="pass"), 1)
             self.assertEqual(dr.promote(Path(d), "mod.draft.py", reviewer="g", test="python3 mod.draft.py", verdict="fail"), 1)
             self.assertTrue((Path(d) / "mod.draft.py").is_file())
-            self.assertEqual((Path(d) / "rail/evals/drafts.tsv").read_text().count("\n"), 2)
+            self.assertEqual((Path(d) / ".harness/evals/drafts.tsv").read_text().count("\n"), 2)
 
     def test_DRAFT_4_the_author_cannot_review_their_own_draft_and_a_non_draft_is_refused(self):
         with tempfile.TemporaryDirectory() as d:

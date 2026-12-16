@@ -19,7 +19,7 @@ class UiGate(unittest.TestCase):
         (self.root / "skills/suite/determdinistic/editor.py").write_text("e")
 
     def receipt(self, stamp, passed=True):
-        d = self.root / ".bigbang/uitests"
+        d = self.root / ".harness/uitests"
         d.mkdir(parents=True, exist_ok=True)
         (d / f"{stamp}-1.json").write_text(json.dumps({"stamp": stamp, "passed": passed}))
 

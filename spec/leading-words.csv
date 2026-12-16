@@ -4,9 +4,9 @@ AGENTS.md,head:4,waste,term
 AGENTS.md,head:4,Goliath,term
 AGENTS.md,head:4,receipt,term
 AGENTS.md,head:4,kaizen,term
-skills/suite/babysitter.md,head:4,waste,term
-skills/suite/babysitter.md,head:4,Goliath,term
-skills/suite/babysitter.md,head:4,splendor,term
+skills/suite/babysitting/babysitter.md,head:4,waste,term
+skills/suite/babysitting/babysitter.md,head:4,Goliath,term
+skills/suite/babysitting/babysitter.md,head:4,splendor,term
 skills/sketch/SKILL.md,description,frontier,term
 skills/sketch/SKILL.md,description,Goliath,term
 skills/sketch/SKILL.md,description,domain index,term
@@ -27,7 +27,7 @@ GLOSSARY.md,head:4,waste,term
 GLOSSARY.md,head:4,Goliath,term
 INCIDENTS.md,head:4,breach,pretrained
 HALLUCINATIONS.md,head:4,fact,pretrained
-skills/suite/shots.md,head:4,shot,term
+skills/suite/fat/shots.md,head:4,shot,term
 skills/kit/PACK.md,head:4,pack,pretrained
 skills/build/PACK.md,head:4,pack,pretrained
 skills/ship/PACK.md,head:4,pack,pretrained
@@ -46,23 +46,23 @@ vendors/anthropic.md,head:4,Claude,pretrained
 vendors/cursor.md,head:4,Cursor,pretrained
 vendors/google.md,head:4,Gemini,pretrained
 vendors/xai.md,head:4,xAI,pretrained
-skills/suite/worktrees.md,head:4,worktree,pretrained
-skills/suite/tone.md,head:4,waste,term
-skills/suite/project.md,head:4,behavioral loop,pretrained
-skills/suite/implement.md,head:4,implement,pretrained
-skills/suite/ship-and-land.md,head:4,ship,pretrained
-skills/suite/observe.md,head:4,observe,pretrained
-skills/suite/kit-helper.md,head:4,helper,pretrained
-skills/suite/fix-helper.md,head:4,pit crew,pretrained
+skills/suite/domain-snob/worktrees.md,head:4,worktree,pretrained
+skills/suite/babysitting/tone.md,head:4,waste,term
+skills/sketch/project.md,head:4,behavioral loop,pretrained
+skills/build/implement.md,head:4,implement,pretrained
+skills/ship/ship-and-land.md,head:4,ship,pretrained
+skills/check/observe.md,head:4,observe,pretrained
+skills/kit/kit-helper.md,head:4,helper,pretrained
+skills/fix/fix-helper.md,head:4,pit crew,pretrained
 skills/ora/SKILL.md,description,translate,pretrained
-skills/suite/personalities.md,head:4,persona,pretrained
-skills/suite/stacks.md,head:4,stacks,pretrained
-skills/suite/repo-filesystem.md,head:4,Repo,pretrained
-skills/suite/transcripts.md,head:4,transcripts,pretrained
-skills/suite/facepalms.md,head:4,facepalms,pretrained
+skills/suite/babysitting/personalities.md,head:4,persona,pretrained
+skills/suite/domain-snob/stacks.md,head:4,stacks,pretrained
+skills/suite/domain-snob/repo-filesystem.md,head:4,Repo,pretrained
+skills/suite/fat/transcripts.md,head:4,transcripts,pretrained
+skills/fix/facepalms.md,head:4,facepalms,pretrained
 skills/babysit/SKILL.md,description,coach,pretrained
 skills/babysit/MODEL.md,head:4,campus,pretrained
-skills/suite/duet.md,head:4,persona,pretrained
+skills/suite/babysitting/duet.md,head:4,persona,pretrained
 releases/README.md,head:4,ticket,term
 spec/v1.draft.md,head:4,specification,pretrained
 spec/interoperable-context.essay.md,head:4,context,pretrained

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "../.bigbang/hooks/antigravity-owner-guard.py",
+            "command": "../.harness/hooks/antigravity-owner-guard.py",
             "timeout": 10
           }
         ]
@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "../.bigbang/hooks/antigravity-drift-gate.py",
+            "command": "../.harness/hooks/antigravity-drift-gate.py",
             "timeout": 10
           }
         ]

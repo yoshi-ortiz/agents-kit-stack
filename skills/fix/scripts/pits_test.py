@@ -280,7 +280,7 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             row = spend_rows(root)[0]
             self.assertEqual((row["calls"], row["input"], row["output"]), (2, 2000, 20))
-            shutil.rmtree(root / ".bigbang/pits")
+            shutil.rmtree(root / ".harness/pits")
             repeated = self.run_cli(root, source, source)
             self.assertEqual(repeated.returncode, 0, repeated.stdout + repeated.stderr)
             self.assertIn("already counted; skipped", repeated.stdout)
@@ -644,11 +644,11 @@ class PitsTests(unittest.TestCase):
         self.assertIn("lacks", cooking.judge("Baseline: a\n")[0])
         self.assertIn("Expires", cooking.judge(good.replace("kept", "provisional"))[0])
         with tempfile.TemporaryDirectory() as tmp:
-            Path(tmp, "rail/evals/cooking").mkdir(parents=True)
-            record = Path(tmp, "rail/evals/cooking/2026-01-01-x.md")
+            Path(tmp, ".harness/evals/cooking").mkdir(parents=True)
+            record = Path(tmp, ".harness/evals/cooking/2026-01-01-x.md")
             record.write_text(good)
-            self.assertEqual(cooking.check(["skills/fix/SKILL.md", "rail/evals/cooking/2026-01-01-x.md"], tmp), [])
-            self.assertIn("no cooking record", cooking.check(["skills/suite/babysitter.md"], tmp)[0])
+            self.assertEqual(cooking.check(["skills/fix/SKILL.md", ".harness/evals/cooking/2026-01-01-x.md"], tmp), [])
+            self.assertIn("no cooking record", cooking.check(["skills/suite/babysitting/babysitter.md"], tmp)[0])
             self.assertEqual(cooking.check(["README.md"], tmp), [])
             record.write_text(good.replace("Verdict: kept", "Verdict: provisional\nExpires: 2026-01-02"))
             from datetime import date
@@ -902,7 +902,8 @@ class JumpTests(unittest.TestCase):
         jump = self.load()
         now = datetime.fromisoformat(self.NOW)
         tank = {"five": five, "week": week, "ts": now.timestamp() - age}
-        return jump.decide(sessions, self.CWD, open_tickets, tank, now, list(jumps))
+        healed = {"cwd": self.CWD, "ts": now.timestamp() - 1200, "phase": "healed"}  # already healed in place once
+        return jump.decide(sessions, self.CWD, open_tickets, tank, now, [healed, *jumps])
 
     def test_REF_22_a_stalled_chain_with_an_open_ticket_gets_the_jump(self):
         self.assertEqual(self.decide(self.chain())[0], "jump")  # idle since 22:21, 39 min, tank 80%, 2 open
@@ -961,12 +962,13 @@ class JumpTests(unittest.TestCase):
             tank.write_text(json.dumps({"five": 12, "week": 80, "ts": ts - 60}))
             args = [sys.executable, str(ROOT / "fix/scripts/jump.py"), "--cwd", self.CWD, "--open", "2", "--now", self.NOW,
                     "--tank", str(tank), "--log", str(log), "--record"]
+            log.write_text(json.dumps({"cwd": self.CWD, "ts": ts - 1200, "phase": "healed"}) + "\n")
             run = lambda: subprocess.run(args, input=json.dumps(self.chain()), text=True, capture_output=True)
             first = run()
             self.assertEqual(first.returncode, 1, first.stderr)
             self.assertIn("start_session initiation user_asked, context fresh, cwd /campus, prompt `shot ROADMAP.md`", first.stdout)
             self.assertNotIn("archive", first.stdout.lower())
-            self.assertEqual(len(log.read_text().splitlines()), 1)
+            self.assertEqual(len(log.read_text().splitlines()), 2)
             second = run()
             self.assertEqual((second.returncode, second.stdout.split(":")[0]), (0, "wait"))  # one jump per hour
 
@@ -1036,7 +1038,7 @@ class SeparateLedgers(unittest.TestCase):
         import spend
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / ".bigbang").mkdir()
+            (root / ".harness").mkdir()
             (root / spend.LEDGER).write_text(json.dumps({"ts": "2026-01-01T00:00:00Z", "session": "old", "input": 5}) + "\n")
             spend.record(root, {"ts": "2026-02-01T00:00:00Z", "session": "a/1", "input": 1, "derail": 0.1})
             spend.record(root, {"ts": "2026-03-01T00:00:00Z", "session": "b", "input": 2})

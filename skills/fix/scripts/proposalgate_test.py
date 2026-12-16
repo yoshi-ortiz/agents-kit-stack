@@ -15,7 +15,7 @@ def call(tool, path, **extra):
 
 class ProposalGate(unittest.TestCase):
     def test_PROPOSE_1_a_direct_edit_of_the_board_is_refused_with_the_way_through(self):
-        for path in ("/repo/skills/suite/babysitter.md", "/repo/draft/behaviors.csv", "/repo/draft/blocks.csv", "/repo/rail/runbooks.layout.csv"):
+        for path in ("/repo/skills/suite/babysitting/babysitter.md", "/repo/draft/behaviors.csv", "/repo/draft/blocks.csv", "/repo/.harness/runbooks.layout.csv"):
             why = proposalgate.verdict(call("Edit", path), ROOT)
             self.assertIn("proposal.py propose", why, path)
 
@@ -24,7 +24,7 @@ class ProposalGate(unittest.TestCase):
             self.assertEqual(proposalgate.verdict(call("Write", path), ROOT), "", path)
 
     def test_PROPOSE_3_reads_and_other_tools_pass(self):
-        self.assertEqual(proposalgate.verdict(call("Read", "/repo/skills/suite/babysitter.md"), ROOT), "")
+        self.assertEqual(proposalgate.verdict(call("Read", "/repo/skills/suite/babysitting/babysitter.md"), ROOT), "")
 
     def test_PROPOSE_4_the_apps_own_accept_is_not_a_tool_call_so_it_is_never_blocked(self):
         self.assertEqual(proposalgate.verdict({"tool_name": "Bash", "tool_input": {"command": "ls"}, "cwd": ROOT}, ROOT), "")

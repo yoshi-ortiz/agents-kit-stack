@@ -396,7 +396,7 @@ def main(argv: list[str], now: datetime | None = None) -> int:
     if len(argv) < 4 or argv[0] != "quote":
         print(__doc__)
         return 2
-    cache = Path(argv[argv.index("--cache") + 1]) if "--cache" in argv else Path(".bigbang/price-cache")
+    cache = Path(argv[argv.index("--cache") + 1]) if "--cache" in argv else Path(".harness/price-cache")
     cache.mkdir(parents=True, exist_ok=True)
     quote = quote_cost(argv[1], int(argv[2]), int(argv[3]), cache_dir=cache, now=now)
     if quote.total_usd is None:

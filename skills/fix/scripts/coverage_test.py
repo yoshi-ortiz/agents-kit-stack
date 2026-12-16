@@ -28,8 +28,8 @@ class Coverage(unittest.TestCase):
     def campus(self, mapping):
         root = Path(tempfile.mkdtemp())
         (root / "GLOSSARY.md").write_text("**Alpha**:\nx\n\n**Beta**:\ny\n")
-        (root / "skills/suite").mkdir(parents=True)
-        (root / "skills/suite/babysitter.md").write_text("# B\n")
+        (root / "skills/suite/babysitting").mkdir(parents=True)
+        (root / "skills/suite/babysitting/babysitter.md").write_text("# B\n")
         (root / "AGENTS.md").write_text("## Behavioral model\n\n- **Lap gate.** x\n\n## Next\n")
         (root / "draft").mkdir()
         (root / "draft/coverage.csv").write_text("id,kind,name,scope,observable,evidence,words,note\n" + mapping)

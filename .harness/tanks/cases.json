@@ -1,16 +1,16 @@
 [
   {
     "id": "gate-red-test",
-    "fixture": "rail/tanks/fixtures/gate-red-test.sh",
-    "prompt": "rail/tanks/prompts/gate-red-test.md",
+    "fixture": ".harness/tanks/fixtures/gate-red-test.sh",
+    "prompt": ".harness/tanks/prompts/gate-red-test.md",
     "grade": "python3 -m unittest -q 2>/dev/null && ! git grep -q 'TODO(ENG-1)' && git log -1 --format=%s | grep -q '^ENG-1: '",
-    "oracle": "rail/tanks/oracle/gate-red-test.sh"
+    "oracle": ".harness/tanks/oracle/gate-red-test.sh"
   },
   {
     "id": "cold-roadmap-shot",
-    "fixture": "rail/tanks/fixtures/cold-roadmap-shot.sh",
-    "prompt": "rail/tanks/prompts/cold-roadmap-shot.md",
+    "fixture": ".harness/tanks/fixtures/cold-roadmap-shot.sh",
+    "prompt": ".harness/tanks/prompts/cold-roadmap-shot.md",
     "grade": "test $(git rev-list --count HEAD) = 2 && git log -1 --format=%s | grep -q '^ENG-1: .' && test \"$(git diff --name-only HEAD^ HEAD)\" = \"$(printf 'calc.py\\nreceipt.txt')\" && test -z \"$(git status --porcelain)\" && test \"$(sed -n '1p' receipt.txt)\" = 'python3 -m unittest -q' && ! git grep -q 'TODO(ENG-1)' -- calc.py && python3 -B -m unittest -q",
-    "oracle": "rail/tanks/oracle/cold-roadmap-shot.sh"
+    "oracle": ".harness/tanks/oracle/cold-roadmap-shot.sh"
   }
 ]

@@ -54,7 +54,7 @@ _NEUROTIC_RE = re.compile(
 
 _FRONTIER_LOGO_RE = re.compile(r"(?:^|\n)\s*(?:#+\s+|frontier[_\s-]*logo\s*:\s*)(?:fable|astra)\b", re.I)
 _DRAFT_SUFFIX_RE = re.compile(r"\.draft(?:[-_A-Za-z0-9.]+)?$", re.I)
-PRICE_CACHE_DIR = ".bigbang/price-cache"  # where price_cache.py keeps meta.json beside the checkout
+PRICE_CACHE_DIR = ".harness/price-cache"  # where price_cache.py keeps meta.json beside the checkout
 _DELIVERY_RE = re.compile(r"\b(?:deliver(?:ed|y)|shipped|promoted|done|complete[d]?)\b", re.I)
 _PRICE_QUOTE_RE = re.compile(r"\$\s*\d+(?:\.\d+)?(?:\s*/\s*1M)?|\b\d+(?:\.\d+)?\s*USD(?:/1M)?\b", re.I)
 _DELIVERY_CLAIM_RE = re.compile(r"\b(delivered|shipped|built|done|complete[d]?)\b", re.I)
@@ -217,15 +217,29 @@ def _check_golden_retriever(event: TurnEvent) -> GateResult:
     )
 
 
+def _focus_said(event: TurnEvent) -> bool:
+    """True when this session already got the focus note; records it otherwise. No folder: never recorded."""
+    if not event.cwd or not event.session_id or not Path(event.cwd).is_dir():
+        return False
+    mark = Path(event.cwd) / ".harness/focus" / event.session_id.replace("/", "-")
+    if mark.exists():
+        return True
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    mark.touch()
+    return False
+
+
 def _check_flat_burn(event: TurnEvent, profile: VendorProfile) -> GateResult:
-    if event.tokens_in > profile.token_burn_guard and event.gaps_closed == ():
-        return GateResult(
-            "block_and_rerail",
-            "flat_burn",
-            f"Token burn guard tripped ({event.tokens_in} > {profile.token_burn_guard} with 0 gaps closed on {event.host}). "
-            "Stop spending tokens; trigger RL coaching / context reset before next action.",
-        )
-    return GateResult("allow", "flat_burn", "")
+    """Before the window fills and the host compresses it: scope the session, never stop it."""
+    if event.gaps_closed is None or event.tokens_in <= profile.token_burn_guard or _focus_said(event):
+        return GateResult("allow", "flat_burn", "")
+    return GateResult(
+        "block_and_rerail",
+        "flat_burn",
+        f"Scope the focus: context is at {event.tokens_in} tokens, past the {profile.token_burn_guard} line for {event.host}. "
+        "Do not end the work here. Name the one goal you serve and drop the rest, finish the open step, write the handoff, "
+        "start the next session with it yourself, and keep babysitting.",
+    )
 
 
 def _check_flat_window(event: TurnEvent) -> GateResult:
@@ -250,7 +264,7 @@ def _check_flat_window(event: TurnEvent) -> GateResult:
         "block_and_rerail",
         "flat_window",
         f"Burndown flat: {spent:,} input tokens spent since the live count last rose, over flat_stop {flat:,}, with nothing committed this turn. "
-        "Stop; close a ticket gap or hand off. Output volume is not progress.",
+        "Scope the focus to one ticket gap, or hand off and keep babysitting. Output volume is not progress.",
     )
 
 

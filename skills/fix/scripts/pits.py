@@ -1,7 +1,7 @@
 """pits: where a session's tokens went, Pareto first, from Claude or Codex JSONL, at $0.
 
 `python3 scripts/pits.py <transcript.jsonl>...` prints one block per session and appends a row per session to
-.bigbang/pits.jsonl, the attempt ledger: rerun after a runbook change, keep the change only if the numbers drop.
+.harness/pits.jsonl, the attempt ledger: rerun after a runbook change, keep the change only if the numbers drop.
 """
 import json
 import re
@@ -18,7 +18,7 @@ import spend  # noqa: E402  the ledger this script appends to
 import watch  # noqa: E402  automatic session pushback and repeat-breach logging
 
 LEDGER = spend.LEDGER
-PUSHBACK_LEDGER = ".bigbang/pushback"  # a folder: one file per session
+PUSHBACK_LEDGER = ".harness/pushback"  # a folder: one file per session
 
 
 CONTEXT_CAP = contracts.context_cap("cto")  # the role spec's cap; contracts.py reads it per role

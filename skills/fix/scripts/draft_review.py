@@ -5,7 +5,7 @@
 
 `brief` prints the file and the test command, nothing about the author. `promote` runs the test, needs a pass
 verdict and a reviewer who is not the last committer of the file, then renames the file without `.draft` and logs the
-review in rail/evals/drafts.tsv. A failed review keeps the draft, so the slop gate keeps blocking "delivered".
+review in .harness/evals/drafts.tsv. A failed review keeps the draft, so the slop gate keeps blocking "delivered".
 Stdlib only.
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ def promote(root: Path, draft: str, *, reviewer: str, test: str, verdict: str) -
         return 1
     ran = subprocess.run(test, shell=True, cwd=root, capture_output=True, text=True)
     passed = verdict == "pass" and ran.returncode == 0
-    log = root / "rail" / "evals" / "drafts.tsv"
+    log = root / ".harness" / "evals" / "drafts.tsv"
     log.parent.mkdir(parents=True, exist_ok=True)
     row = [datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), draft, reviewer, test, f"verdict={verdict}", f"test_exit={ran.returncode}", "promoted" if passed else "kept"]
     with log.open("a", encoding="utf-8") as fh:

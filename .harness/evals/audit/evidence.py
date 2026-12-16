@@ -1,6 +1,6 @@
 """audit evidence: rebuild session and owner-repeat counts from raw Claude transcripts and the verbatim requirements file.
 
-  python3 rail/evals/audit/evidence.py <out-dir>
+  python3 .harness/evals/audit/evidence.py <out-dir>
 
 Reads ~/.claude/projects/*cyber-skills* and *homelab-infra* (worktrees included), assistant `usage` fields and owner turns.
 It writes <out-dir>/sessions.csv and <out-dir>/summary.txt. No cooking record and no LAB summary is read.
@@ -135,8 +135,8 @@ def main(out):
     blocks = [norm(b) for b in re.findall(r"^> (.+)$", req, re.M)]
     rcount = len(re.findall(r"^## R\d+ ", req, re.M))
     lines.append(f"requirements.md: {rcount} verbatim R blocks, exact repeated lines {len(blocks) - len(set(blocks))}")
-    pits = [json.loads(l) for l in (ROOT / ".bigbang" / "pits.jsonl").open()]
-    lines.append(f".bigbang/pits.jsonl: {len(pits)} rows, input {sum(r['input'] for r in pits)} (a derived ledger; compare, not trusted)")
+    pits = [json.loads(l) for l in (ROOT / ".harness" / "pits.jsonl").open()]
+    lines.append(f".harness/pits.jsonl: {len(pits)} rows, input {sum(r['input'] for r in pits)} (a derived ledger; compare, not trusted)")
     (out / "summary.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

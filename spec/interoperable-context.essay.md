@@ -23,14 +23,14 @@ An owner adds or swaps an agent and it already knows the campus: its instruction
 
 ## New behavior
 
-Two classes, one table in context/README.md:
+Two classes:
 
 | Class | Members | Rule |
 | --- | --- | --- |
-| Portable | `AGENTS.md`, skills and plugins, MCP server list, `context/*.md`, `SPEC*.md`, receipts, handoffs, `learnings.md`, vendor rows | One canonical file in the repo. Per-agent copies are generated, never hand-edited. Loaded on demand, never at startup beyond the digest. |
+| Portable | `AGENTS.md`, skills and plugins, MCP server list, `spec/*.md`, receipts, handoffs, `learnings.md`, vendor rows | One canonical file in the repo. Per-agent copies are generated, never hand-edited. Loaded on demand, never at startup beyond the digest. |
 | Private | transcripts, agent memory, personalization, tokens and keys, vendor system prompts | Never copied across agents. A fact in private memory the owner wants shared is promoted into a portable file by a committed change. |
 
-A promotion step moves a durable fact from agent memory into `context/learnings.md` or the campus context, so a new agent gets it. Nothing moves the other way automatically.
+A promotion step moves a durable fact from agent memory into `draft/learnings.md` or the campus context, so a new agent gets it. Nothing moves the other way automatically.
 
 ## Commands
 
@@ -42,10 +42,10 @@ python3 skills/kit/packages.py --verify   # per-agent installs match the canonic
 ## Project structure
 
 ```
-context/README.md   portable/private table and the promotion rule
+spec/interoperable-context.essay.md   this table and the promotion rule
 skills/kit/PACK.md  the agent list; one row adds an agent
 skills/kit/specs/agents.md  per-agent discovery matrix (already exists)
-rail/evals/receipts/INTEROP-*/  one receipt per agent probe
+.harness/evals/receipts/INTEROP-*/  one receipt per agent probe
 ```
 
 ## Testing strategy
@@ -54,7 +54,7 @@ One tagged test per ticket, `test_INTEROP_<n>_<behavior>`, beside `packages_test
 
 ## Tickets (frontier only)
 
-- INTEROP-1: `context/README.md` carries the portable/private table; a test fails when a listed portable file is missing or a private path is referenced by a portable file.
+- INTEROP-1: this page carries the portable/private table; a test fails when a listed portable file is missing or a private path is referenced by a portable file.
 - INTEROP-2: a generated per-agent copy that differs from its canonical source fails `determdinistic.py` (extends the existing skill-match check to `AGENTS.md` and the MCP list).
 - INTEROP-3: a probe: a fresh session of each agent answers three fixed campus questions from portable files alone, with startup tokens equal to the baseline. Receipt per agent.
 - INTEROP-4: the promotion rule: a durable fact in agent memory reaches `learnings.md` through a committed change; a gate flags a repeated owner correction that exists only in private memory.

@@ -1,6 +1,6 @@
 """gate audit: seeded fixtures and recorded-call replay for each gate. Committed before any result exists.
 
-  python3 rail/evals/audit/gate_audit.py <out-dir>
+  python3 .harness/evals/audit/gate_audit.py <out-dir>
 
 Fixed rules (PREREG.md "Gate audit rules"), written here before the first run:
   seeded      a fixture in fixtures.json carries the expected verdict. `deny` is rc 2 for a hook, rc 1 or 2 for a CLI.

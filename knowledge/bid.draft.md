@@ -1,6 +1,6 @@
 # Yoshi Stack (draft bid)
 
-Written 2026-12-16 from the [glossary](../GLOSSARY.md), the [babysitter](../skills/suite/babysitter.md), the reconciled spec, the premises and the old SPEC. Those files own the rules; this page gathers them. Status: **enforced** means code refuses it and a test proves it; **grounded** means a source states it; **proposed** means decided, with no check.
+Written 2026-12-16 from the [glossary](../GLOSSARY.md), the [babysitter](../skills/suite/babysitting/babysitter.md), the reconciled spec, the premises and the old SPEC. Those files own the rules; this page gathers them. Status: **enforced** means code refuses it and a test proves it; **grounded** means a source states it; **proposed** means decided, with no check.
 
 ## 1. The bid
 

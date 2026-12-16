@@ -27,7 +27,7 @@ import register_hooks  # noqa: E402
 import watch  # noqa: E402
 
 CSV = "draft/coverage.csv"
-LABELS = "rail/evals/coverage/labels.csv"  # hand-labeled pushback events: the ground truth the word match is checked against
+LABELS = ".harness/evals/coverage/labels.csv"  # hand-labeled pushback events: the ground truth the word match is checked against
 OBSERVABLES = ("audit", "finding", "metric", "none")
 MOVES = 3  # agent moves before the event that attribution reads; the whole run is the burn, not the evidence
 SHELL = ("<bash-input>", "<bash-stdout>", "<bash-stderr>")  # a `!` command the owner ran: output, never the owner speaking
@@ -43,6 +43,7 @@ GATES = (
     ("design-written", "every role", "specgate.py", "Stop"),
     ("no-slop-links", "every role", "railgate.py curated", "Stop"),
     ("president-releases", "every role", "railgate.py release", "PreToolUse"),
+    ("focus-before-full", "every role", "behavioral_outcomes.py hook --host claude", "Stop"),
     ("spec-rows", "Architect (CTO)", "../../suite/determdinistic/root.py", ""),  # needs [spec_rows] in the campus guardrail.toml
 )
 
@@ -59,7 +60,7 @@ def read_rows(root):
     root, out = Path(root), []
     gl = (root / "GLOSSARY.md").read_text().splitlines()
     out += [("term:" + m.group(1), "term", m.group(1)) for l in gl if (m := re.match(r"^\*\*([^*]+)\*\*:?$", l))]
-    bs = (root / "skills/suite/babysitter.md").read_text()
+    bs = (root / "skills/suite/babysitting/babysitter.md").read_text()
     for head, kind in (("## Roles", "role"), ("## Rules", "rule")):
         block = re.search(re.escape(head) + r".*?```csv\n(.*?)```", bs, re.S)
         for r in csv.DictReader(block.group(1).splitlines()) if block else []:

@@ -63,19 +63,27 @@ class BehavioralOutcomesTests(unittest.TestCase):
         )
         report = bo.evaluate_turn(ev, include_legacy=False)
         self.assertTrue(report.blocked)
-        self.assertTrue(any("Token burn guard" in r for r in report.reasons))
+        self.assertTrue(any("Scope the focus" in r for r in report.reasons))
 
-        # Same token count on Antigravity (higher guard) or with a closed gap passes
-        with_gap = bo.TurnEvent(host="codex", session_id="s-burn-ok", tokens_in=150_000, gaps_closed=("GAP-1",), draft_reply="Closed GAP-1.")
-        self.assertFalse(bo.evaluate_turn(with_gap, include_legacy=False).blocked)
+    def test_OUT_4c_transcript_e22c3834_the_guard_never_stops_a_session_with_room_left(self):
+        def turn(tokens, session, cwd=""):
+            return bo.evaluate_turn(bo.TurnEvent(host="claude", session_id=session, tokens_in=tokens, gaps_closed=(), cwd=cwd, draft_reply="Moved."),
+                                    include_legacy=False)
+        self.assertFalse(turn(248_216, "s-room").blocked)  # the turn that stopped a LAB director mid-babysit
+        with tempfile.TemporaryDirectory() as d:
+            full = turn(720_000, "s-full", d)
+            self.assertTrue(full.blocked)
+            self.assertNotIn("Stop", " ".join(full.reasons))
+            self.assertIn("keep babysitting", " ".join(full.reasons))
+            self.assertFalse(turn(730_000, "s-full", d).blocked)  # said once per session
 
     def test_OUT_4b_flat_window_blocks_spread_out_slop_the_per_turn_guard_misses(self):
         import spend
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             (root / "guardrail.toml").write_text("[budget]\nflat_stop = 1_000\n")
-            (root / ".bigbang").mkdir()
-            (root / ".bigbang/burndown.jsonl").write_text(json.dumps({"ts": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(), "states": {"T-1": "red"}}) + "\n")
+            (root / ".harness").mkdir()
+            (root / ".harness/burndown.jsonl").write_text(json.dumps({"ts": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(), "states": {"T-1": "red"}}) + "\n")
             old = spend.transcript_input, spend.codex_input
             try:
                 spend.transcript_input, spend.codex_input = (lambda *a, **k: 5_000), (lambda *a, **k: 0)
@@ -87,10 +95,10 @@ class BehavioralOutcomesTests(unittest.TestCase):
                 self.assertFalse(bo.evaluate_turn(committed, include_legacy=False).blocked)
                 spend.transcript_input = lambda *a, **k: 500
                 self.assertFalse(bo.evaluate_turn(small, include_legacy=False).blocked)  # under flat_stop
-                (root / ".bigbang/burndown.jsonl").write_text(json.dumps({"ts": "2026-12-01T00:00:00Z", "states": {"T-1": "red"}}) + "\n")
+                (root / ".harness/burndown.jsonl").write_text(json.dumps({"ts": "2026-12-01T00:00:00Z", "states": {"T-1": "red"}}) + "\n")
                 spend.transcript_input = lambda *a, **k: 5_000
                 self.assertFalse(bo.evaluate_turn(small, include_legacy=False).blocked)  # stale cache: fail open, never freeze
-                (root / ".bigbang/burndown.jsonl").unlink()
+                (root / ".harness/burndown.jsonl").unlink()
                 spend.transcript_input = lambda *a, **k: 5_000
                 self.assertFalse(bo.evaluate_turn(small, include_legacy=False).blocked)  # no cache: fail open, never freeze
             finally:
@@ -136,7 +144,7 @@ class BehavioralOutcomesTests(unittest.TestCase):
             include_legacy=False,
         )
         self.assertEqual(codex_out["decision"], "block")
-        self.assertIn("Token burn guard", codex_out["reason"])
+        self.assertIn("Scope the focus", codex_out["reason"])
 
     def test_OUT_7_vendor_calibration_emits_metaphor_gloss_for_high_literalism_vendors(self):
         self.assertEqual(bo.metaphor_gloss(bo.vendor_profile("claude")), "")
@@ -291,7 +299,7 @@ class BehavioralOutcomesTests(unittest.TestCase):
         self.assertTrue(any("price" in r.lower() or "quote" in r.lower() for r in r_bad.reasons))
 
         with tempfile.TemporaryDirectory() as d:
-            cache = Path(d) / ".bigbang" / "price-cache"
+            cache = Path(d) / ".harness" / "price-cache"
             cache.mkdir(parents=True)
             (cache / "prices.json").write_text("{}")
             (cache / "meta.json").write_text(json.dumps({"fetched_at": "2026-12-15T00:00:00Z", "sha256": "abc123def456"}))

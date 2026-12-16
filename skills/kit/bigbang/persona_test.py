@@ -15,7 +15,7 @@ class PersonaTest(unittest.TestCase):
         glossary = (ROOT / "GLOSSARY.md").read_text()
         self.assertIn("Cyber Yoshi", agents)
         self.assertIn("repeated breach is rotten food", agents)
-        self.assertIn('if change.breach: revert("rotten food")', (ROOT / "skills/suite/babysitter.md").read_text())
+        self.assertIn('if change.breach: revert("rotten food")', (ROOT / "skills/suite/babysitting/babysitter.md").read_text())
         self.assertIn("campus visit", agents)
         for word in WORDS:
             entry = re.search(rf"^\*\*{re.escape(word)}\*\*.*?\n(?=\n\*\*|\n##|\Z)", glossary, re.S | re.M)
@@ -28,14 +28,14 @@ class PersonaTest(unittest.TestCase):
     def test_agents_digest_carries_the_behavioural_model(self):
         """Antigravity injects AGENTS.md but never follows its links: the digest must name every runbook role."""
         agents = (ROOT / "AGENTS.md").read_text()
-        runbook = (ROOT / "skills/suite/babysitter.md").read_text()
+        runbook = (ROOT / "skills/suite/babysitting/babysitter.md").read_text()
         table = runbook.split("## Roles\n", 1)[1].split("```csv\n", 1)[1].split("```", 1)[0]
         roles = [row["role"] for row in csv.DictReader(table.splitlines())]
         self.assertGreaterEqual(len(roles), 6)
         for role in roles:
             self.assertIn(role.split(" (")[0], agents, f"AGENTS.md digest lacks the role {role}")
         self.assertIn("**Coach an EXEC.**", agents)
-        shots = (ROOT / "skills/suite/shots.md").read_text()
+        shots = (ROOT / "skills/suite/fat/shots.md").read_text()
         vendors = tomllib.loads((ROOT / "skills/kit/bigbang/vendors.toml").read_text())
         for names in vendors["google"]["names"].values():
             for name in names:

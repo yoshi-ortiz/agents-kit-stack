@@ -20,10 +20,10 @@ class Base(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         (self.root / "skills/suite").mkdir(parents=True)
-        (self.root / "rail").mkdir()
+        (self.root / ".harness").mkdir()
         self.write("a", A)
         self.write("b", B)
-        (self.root / "rail/runbooks.layout.csv").write_text("kind,key,x,y,w,h,label,flow\nrunbook,a,0,0,,,loop,yes\n")
+        (self.root / ".harness/runbooks.layout.csv").write_text("kind,key,x,y,w,h,label,flow\nrunbook,a,0,0,,,loop,yes\n")
 
     def write(self, name, text):
         (self.root / f"skills/suite/{name}.md").write_text(text)
@@ -94,7 +94,7 @@ class Commands(Base):
         self.assertTrue(self.run_("unlink", method="b--two", to="a--one")["ok"])
         self.assertNotIn("Hands to", self.read("b"))
         self.assertTrue(self.run_("place", items=[{"runbook": "b", "x": 40, "y": 60}])["ok"])
-        self.assertIn("runbook,b,40,60,,,,", (self.root / "rail/runbooks.layout.csv").read_text())
+        self.assertIn("runbook,b,40,60,,,,", (self.root / ".harness/runbooks.layout.csv").read_text())
 
     def test_undo_and_redo_restore_the_files_and_refuse_a_changed_one(self):
         self.run_("rename_method", method="b--two", name="Z")

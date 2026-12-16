@@ -92,7 +92,7 @@ class LoadedContext(unittest.TestCase):
         self.assertRegex(head, r"(?m)^name: babysit$")
         for word in ("coach", "cold shot", "dementia", "pushback", "facepalm"):
             self.assertIn(word, head.lower(), f"the description lacks {word}")
-        for target in ("skills/suite/babysitter.md", "shot ROADMAP.md", "skills/fix/SKILL.md", "performance.py", "facepalm.py"):
+        for target in ("skills/suite/babysitting/babysitter.md", "shot ROADMAP.md", "skills/fix/SKILL.md", "performance.py", "facepalm.py"):
             self.assertIn(target, text, f"the skill never points at {target}")
         self.assertLess(len(text.splitlines()), 40)
 

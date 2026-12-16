@@ -42,7 +42,7 @@ class ClaimsTest(unittest.TestCase):
 
     def test_backed_row_needs_a_committed_raw_file(self):
         r = row(id="G-1", kind="measure", falsifier="probe:agents-lines", verdict="backed", result="exit 0",
-                last_run="abc:rail/evals/audit/none.txt")
+                last_run="abc:.harness/evals/audit/none.txt")
         self.assertTrue(any("backed with no committed raw output" in p for p in claims.check_rows([r], {})))
 
     def test_uncited_cured_fails_and_a_backed_citation_passes(self):
@@ -64,18 +64,20 @@ class ClaimsTest(unittest.TestCase):
 
     def test_prereg_commit_precedes_every_audit_result(self):
         root = claims.ROOT
-        log = subprocess.run("git log --diff-filter=A --format=%ct --name-only -- rail/evals/audit", shell=True, cwd=root,
+        OLD = "rail"  # the audit lived here before 2026-12-16
+        log = subprocess.run("git log --diff-filter=A --format=%ct --name-only --no-renames -- .harness/evals/audit " + OLD + "/evals/audit", shell=True, cwd=root,
                              capture_output=True, text=True).stdout.splitlines()
         times, ts = {}, 0
         for l in log:
             if l.isdigit():
                 ts = int(l)
             elif l:
-                times[l] = ts
-        pre = times.get("rail/evals/audit/PREREG.md")
+                key = l.replace(OLD + "/", ".harness/", 1)
+                times[key] = min(ts, times.get(key, ts))
+        pre = times.get(".harness/evals/audit/PREREG.md")
         if pre is None:
             self.skipTest("PREREG.md not committed on this branch")
-        later = {f: t for f, t in times.items() if f != "rail/evals/audit/PREREG.md" and "/owner-patches/" not in f}
+        later = {f: t for f, t in times.items() if f != ".harness/evals/audit/PREREG.md" and "/owner-patches/" not in f}
         self.assertTrue(all(t >= pre for t in later.values()), [f for f, t in later.items() if t < pre])
 
 

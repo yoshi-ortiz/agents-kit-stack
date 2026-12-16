@@ -1,6 +1,6 @@
 """uigate: a claim about what the board shows needs a passing UI test of the app as it is now.
 
-  python3 uigate.py run [URL] [SPEC]   drive the app in a real Chrome (uitest/run.mjs), write .bigbang/uitests/<stamp>-<time>.json and a screenshot
+  python3 uigate.py run [URL] [SPEC]   drive the app in a real Chrome (uitest/run.mjs), write .harness/uitests/<stamp>-<time>.json and a screenshot
   python3 uigate.py < stop-event.json  Stop hook: blocks a reply that claims what the UI shows when no passing receipt matches the app's files
   python3 uigate.py replay FILE...     the same check over saved transcripts, at no model cost
 A stamp is a hash of the app's files (app/*, editor.py, proposal.py). Change one and every older receipt is stale. A receipt is one file per run,
@@ -47,7 +47,7 @@ def claims(text):
 
 def receipts(root, current):
     out = []
-    for f in sorted(Path(root).glob(".bigbang/uitests/*.json")):
+    for f in sorted(Path(root).glob(".harness/uitests/*.json")):
         try:
             r = json.loads(f.read_text())
         except ValueError:
@@ -86,7 +86,7 @@ def last_text(path):
 
 def run(url, spec=SPEC, root=ROOT):
     s = stamp(root)
-    out = Path(root) / ".bigbang/uitests" / f"{s}-{int(time.time())}.json"
+    out = Path(root) / ".harness/uitests" / f"{s}-{int(time.time())}.json"
     done = subprocess.run(["node", str(Path(root) / APP / "uitest/run.mjs"), str(spec), url, s, str(out)])
     print(f"receipt: {out}")
     return done.returncode

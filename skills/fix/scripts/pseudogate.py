@@ -1,6 +1,6 @@
 """PSEUDOgate: the gate dialect of reciPYs. A gate fence is checked, then compiled into a hook, so a gate cannot stay prose.
 
-  python3 pseudogate.py lint [FILE...]        every gate fence has a trigger, an exit and a named hand-off (default: skills/suite/*.md); exit 1 when any fails
+  python3 pseudogate.py lint [FILE...]        every gate fence has a trigger, an exit and a named hand-off (default: the runbooks); exit 1 when any fails
   python3 pseudogate.py compile FENCE_FILE    print the hook script for one fence in the dialect
   python3 pseudogate.py run FENCE_FILE        Stop hook: reads the event on stdin, prints {"decision":"block",...} when the gate says stop
 A gate fence is a ```python block that starts with `# Interpret as instructions; do not execute.` Its method needs a `Trigger:` line. The fence
@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import grantgate  # noqa: E402
+import versiongate  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 MARK = "Interpret as instructions; do not execute"
@@ -145,9 +146,13 @@ def hook_output(gate, event):
     return json.dumps({"decision": "block", "reason": why}) if why else ""
 
 
+def runbook_files():
+    return sorted(p for g in versiongate.RUNBOOKS for p in ROOT.glob(g))
+
+
 def main(argv):
     if argv[:1] == ["lint"]:
-        files = [Path(a) for a in argv[1:]] or sorted((ROOT / "skills/suite").glob("*.md"))
+        files = [Path(a) for a in argv[1:]] or runbook_files()
         r = report(files)
         for f, p in r["failing"]:
             print(f"FAIL {Path(f).name}: {p}")

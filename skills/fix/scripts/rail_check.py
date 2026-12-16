@@ -52,7 +52,7 @@ def skill_links(lab=LAB, home=Path.home(), names=("fix", "kit", "babysit")):
             continue
         real = link.resolve()
         top = Path(lab).resolve()
-        if top not in (real, *real.parents) or (top / ".bigbang") in (real, *real.parents):  # a worktree kept under .bigbang is another checkout
+        if top not in (real, *real.parents) or (top / ".harness") in (real, *real.parents):  # a worktree kept under .harness is another checkout
             bad.append(f"{n}: stale, points at {real}")
     return (not bad, "; ".join(bad) if bad else "every skill resolves into the LAB checkout")
 

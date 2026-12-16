@@ -1,0 +1,6 @@
+upgrade,record,replay,fit,heldout,k,w,settings
+lap-gate-audit,.harness/evals/cooking/2026-12-07-lapgate-audit.md,lapgate,/Users/bebote-pro/.claude/projects/-Users-bebote-pro-Development-homelab-infra/*.jsonl,/Users/bebote-pro/.claude/projects/-Users-bebote-pro-Development-keynote-performance/*.jsonl,8,6,57
+cooking-judge,.harness/evals/cooking/2026-12-07-cooking-logic.md,,,,,,1
+runbook-editor,.harness/evals/cooking/2026-12-07-runbook-blocks.md,,,,,,1
+ora-skill,.harness/evals/cooking/2026-12-08-ora-skill.md,,,,,,0
+campus-coaching,.harness/evals/cooking/2026-12-08-coaching.md,,,,,,0
