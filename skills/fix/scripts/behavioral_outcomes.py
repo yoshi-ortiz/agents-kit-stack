@@ -518,6 +518,8 @@ def _claude_transcript(path: str, cwd: str) -> dict[str, Any]:
         if row.get("type") == "user":
             content = msg.get("content")
             text = content if isinstance(content, str) else " ".join(c.get("text", "") for c in content or [] if c.get("type") == "text")
+            if text.lstrip().startswith("<pasted_content"):  # an order the owner pasted starts the count of commits
+                first_ts = first_ts or str(row.get("timestamp") or "")
             if text.strip() and not text.lstrip().startswith(_NOT_A_PROMPT):
                 out["prompt"] = text
                 first_ts = first_ts or str(row.get("timestamp") or "")

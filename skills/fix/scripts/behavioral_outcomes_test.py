@@ -368,5 +368,17 @@ class BehavioralOutcomesTests(unittest.TestCase):
         self.assertTrue(any("authority" in r.lower() for r in report.reasons))
 
 
+class PastedOrder(unittest.TestCase):
+    def test_BURN_1_transcript_5ce96901_commits_after_a_pasted_order_close_the_gap(self):
+        import json, tempfile, behavioral_outcomes
+        rows = [{"type": "user", "timestamp": "2000-01-01T00:00:00Z", "message": {"content": "\n<pasted_content id=\"2ebc\">fix the tree</pasted_content>"}},
+                {"type": "user", "timestamp": "2999-01-01T00:00:00Z", "message": {"content": "idk, i'm just the president"}}]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "t.jsonl")
+            path.write_text("\n".join(map(json.dumps, rows)))
+            seen = behavioral_outcomes._claude_transcript(str(path), str(Path(__file__).resolve().parents[3]))
+        self.assertTrue(seen["gaps"])
+
+
 if __name__ == "__main__":
     unittest.main()
