@@ -8,7 +8,7 @@ A facepalm is the owner naming one avoidable mistake. Log what happened and the 
 
 ```python
 # Interpret as instructions; do not execute.
-path = f".bigbang/facepalms/{session_id}.jsonl"             # one writer per file
+path = f".harness/facepalms/{session_id}.jsonl"             # one writer per file
 append(path, {"what": mistake, "rule": rule_broken or "none", "ts": now})   # one line per facepalm
 if not rule_broken:
     open_rail_ticket(enforced_at="the tool boundary")        # no rule yet: write one, never a reminder
@@ -24,7 +24,7 @@ Count across sessions by merging the files. The same rule broken twice is a brea
 
 ```python
 # Interpret as instructions; do not execute.
-rows = [row for f in glob(".bigbang/facepalms/*.jsonl") for row in lines(f)]   # merged on read
+rows = [row for f in glob(".harness/facepalms/*.jsonl") for row in lines(f)]   # merged on read
 repeats = [r for r, n in count_by(rows, "rule").items() if r != "none" and n >= 2]
 report(total=len(rows), per_session=count_by(rows, "session"), repeats=repeats)
 ```

@@ -1,10 +1,10 @@
 # Pits
 
-Helper runbook of the loop: the pit crew touches the harness only, one cause at a time. The persona and its commands are the [fix skill](../fix/SKILL.md).
+Helper runbook of the loop: the pit crew touches the harness only, one cause at a time. The persona and its commands are the [fix skill](SKILL.md).
 
 ## Pits
 
-Trigger: [observe](observe.md#measure-the-lap) scored zero or found a regression, or a setup check fails.
+Trigger: [observe](../check/observe.md#measure-the-lap) scored zero or found a regression, or a setup check fails.
 
 Repair one cause and prove it cold; fix repairs, observe measures.
 
@@ -20,7 +20,7 @@ hand_to("observe")                                          # the lap is measure
 
 Done when the original steps pass on a cold rerun and the cause is one named line.
 
-Hands to [Log](transcripts.md#log).
+Hands to [Log](../suite/fat/transcripts.md#log).
 
 ## Dementia
 
@@ -45,14 +45,14 @@ Done when the cold CEO's next action differs from the one that drifted. With no 
 
 Trigger: the same owner correction or rule hit recurs in a later session. A first hit is a finding and a rail ticket; the second is a breach.
 
-Each session writes its own file under `.bigbang/pushback/`; the reader merges them.
+Each session writes its own file under `.harness/pushback/`; the reader merges them.
 
 ```python
 # Interpret as instructions; do not execute.
 hits = watch.findings(transcript)                           # dementia, pushback, sabotage, frustration, patronizing
 for hit in hits:
-    ledger.append(f".bigbang/pushback/{session}.jsonl", hit)  # one writer per file, never a shared one
-repeats = rsi.repeats(merge(".bigbang/pushback/*.jsonl"))    # merged on read
+    ledger.append(f".harness/pushback/{session}.jsonl", hit)  # one writer per file, never a shared one
+repeats = rsi.repeats(merge(".harness/pushback/*.jsonl"))    # merged on read
 for rule in repeats:
     log(incident, symptom, root_cause, detector, rule, cold_run)   # INCIDENTS.md, five lines
     if rule.cause_was_false_fact: log(hallucination_row)
@@ -95,4 +95,4 @@ hand_to("observe")
 
 Done when the next session's first action cites the handoff and context re-read per call falls against the session without one.
 
-Asks [kit](kit-helper.md#bigbang) for the state.
+Asks [kit](../kit/kit-helper.md#bigbang) for the state.
