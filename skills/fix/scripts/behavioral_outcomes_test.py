@@ -69,6 +69,33 @@ class BehavioralOutcomesTests(unittest.TestCase):
         with_gap = bo.TurnEvent(host="codex", session_id="s-burn-ok", tokens_in=150_000, gaps_closed=("GAP-1",), draft_reply="Closed GAP-1.")
         self.assertFalse(bo.evaluate_turn(with_gap, include_legacy=False).blocked)
 
+    def test_OUT_4b_flat_window_blocks_spread_out_slop_the_per_turn_guard_misses(self):
+        import spend
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "guardrail.toml").write_text("[budget]\nflat_stop = 1_000\n")
+            (root / ".bigbang").mkdir()
+            (root / ".bigbang/burndown.jsonl").write_text(json.dumps({"ts": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(), "states": {"T-1": "red"}}) + "\n")
+            old = spend.transcript_input, spend.codex_input
+            try:
+                spend.transcript_input, spend.codex_input = (lambda *a, **k: 5_000), (lambda *a, **k: 0)
+                small = bo.TurnEvent(host="claude", session_id="s-flat", tokens_in=10, gaps_closed=(), cwd=d, draft_reply="Looking around.")
+                report = bo.evaluate_turn(small, include_legacy=False)
+                self.assertTrue(report.blocked)  # every turn is under the per-turn guard; the window is over
+                self.assertTrue(any("Burndown flat" in r for r in report.reasons))
+                committed = bo.TurnEvent(host="claude", session_id="s-flat2", tokens_in=10, gaps_closed=("abc123",), cwd=d, draft_reply="Closed T-1.")
+                self.assertFalse(bo.evaluate_turn(committed, include_legacy=False).blocked)
+                spend.transcript_input = lambda *a, **k: 500
+                self.assertFalse(bo.evaluate_turn(small, include_legacy=False).blocked)  # under flat_stop
+                (root / ".bigbang/burndown.jsonl").write_text(json.dumps({"ts": "2026-12-01T00:00:00Z", "states": {"T-1": "red"}}) + "\n")
+                spend.transcript_input = lambda *a, **k: 5_000
+                self.assertFalse(bo.evaluate_turn(small, include_legacy=False).blocked)  # stale cache: fail open, never freeze
+                (root / ".bigbang/burndown.jsonl").unlink()
+                spend.transcript_input = lambda *a, **k: 5_000
+                self.assertFalse(bo.evaluate_turn(small, include_legacy=False).blocked)  # no cache: fail open, never freeze
+            finally:
+                spend.transcript_input, spend.codex_input = old
+
     def test_OUT_5_chat_brevity_offloads_long_report_to_filesystem(self):
         with tempfile.TemporaryDirectory() as d:
             log_dir = Path(d)

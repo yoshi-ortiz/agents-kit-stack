@@ -228,6 +228,32 @@ def _check_flat_burn(event: TurnEvent, profile: VendorProfile) -> GateResult:
     return GateResult("allow", "flat_burn", "")
 
 
+def _check_flat_window(event: TurnEvent) -> GateResult:
+    """Flat burndown across turns: input spent since the live count last rose passes the campus `[budget] flat_stop` and
+    this session committed nothing. One measure, `spend.flat_spent`, shared with the dispatch gate. Fails open on any
+    error, a missing cache or a cache older than a day, so a stale ledger never freezes a session."""
+    allow = GateResult("allow", "flat_window", "")
+    if event.gaps_closed or not event.cwd:
+        return allow
+    try:
+        import tomllib
+        import spend
+        root = Path(event.cwd)
+        flat = ((tomllib.loads((root / "guardrail.toml").read_text(encoding="utf-8")).get("budget") or {}).get("flat_stop"))
+        rise, cached = spend.cache_rise(root, fresh_days=1)  # a stale cache cannot say when the count rose
+        spent = spend.flat_spent(root, flat, rise) if flat and cached else 0
+    except Exception:
+        return allow
+    if not flat or spent <= flat:
+        return allow
+    return GateResult(
+        "block_and_rerail",
+        "flat_window",
+        f"Burndown flat: {spent:,} input tokens spent since the live count last rose, over flat_stop {flat:,}, with nothing committed this turn. "
+        "Stop; close a ticket gap or hand off. Output volume is not progress.",
+    )
+
+
 def _git_draft_files(cwd: str) -> list[str]:
     if not cwd:
         return []
@@ -439,6 +465,7 @@ def evaluate_turn(
     results.append(_check_price_quotes(event))
     results.append(_check_spec_stable(event))
     results.append(_check_flat_burn(event, profile))
+    results.append(_check_flat_window(event))
     brevity_res = _check_chat_brevity(event, log_dir, max_lines=max_chat_lines, max_chars=max_chat_chars)
     results.append(brevity_res)
 

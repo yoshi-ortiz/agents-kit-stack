@@ -263,6 +263,28 @@ def tank_fails(root, budget, now=None):
             for k in names if rows and int(rows[-1][k]) >= 100]
 
 
+def flat_spent(root, flat, rise_ts):
+    """Input tokens spent since the live count last rose: the one measure of flat burndown, 0 with no `flat_stop`."""
+    since = _ts(rise_ts) if rise_ts else None
+    return transcript_input(root, since) + codex_input(root, since) if flat else 0
+
+
+def cache_rise(root, fresh_days=None):
+    """(timestamp of the last newly live ticket, whether a usable burndown cache exists), from `.bigbang/burndown.jsonl`
+    alone. With `fresh_days`, a cache whose last row is older than that is unusable: the live count was not re-read, so
+    the rise is unknown and a gate must not judge flat from it."""
+    try:
+        rows = [json.loads(t) for t in (Path(root) / ".bigbang/burndown.jsonl").read_text().splitlines() if t.strip()]
+    except (OSError, ValueError):
+        return None, False
+    if fresh_days is not None:
+        last = _ts(rows[-1].get("ts", "")) if rows else None
+        if not last or (datetime.now(last.tzinfo) - last).total_seconds() > fresh_days * 86400:
+            return None, False
+    tickets = {t for r in rows for t in r.get("states", {})}
+    return (last_new_live(rows, tickets) or (rows[0].get("ts") if rows else None)), bool(rows)
+
+
 def budget_fails(root, budget, live, rise_ts):
     """[(problem, fix)] for a `[budget]` table: `per_live_ticket` and `flat_stop` are input tokens."""
     if not budget:
@@ -275,9 +297,8 @@ def budget_fails(root, budget, live, rise_ts):
                       "stop dispatching; the CEO reports the burndown and the largest pits cost to the owner"))
     fails += tank_fails(root, budget)
     flat = budget.get("flat_stop")
-    since = _ts(rise_ts) if rise_ts else None
     try:
-        spent = transcript_input(root, since) + codex_input(root, since) if flat else 0
+        spent = flat_spent(root, flat, rise_ts)
     except (OSError, ValueError) as error:
         fails.append((f"flat budget usage is unreadable: {error}", "repair usage evidence before dispatch"))
         return fails
