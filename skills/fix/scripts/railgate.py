@@ -7,6 +7,7 @@
           goldfish (nesting), a message to a LAB session that does not open with `method:` (bubbling), and a `shot ROADMAP.md`
           start outside a campus folder (misplacement). It reads the tree snapshot `jump.py --record-tree` writes
           (`~/.claude/tree.json`, or TREE_FILE), so it needs no session listing at hook time.
+  campus-work  for a PreToolUse hook on Edit, Write and Bash: refuses a LAB session that writes or commits in a campus.
   codex-launch  read-only preflight for an explicit model on a pending Codex launch.
 Each rule is a function over the pending call, so a new rail is one entry here and one contract, never new prose.
 Installed at user level in ~/.claude/settings.json on the owner's machine (audit 2026-12-06). The `session` rules read the
@@ -115,6 +116,7 @@ def nesting(payload, title=None, err=sys.stderr):
 
 def session(payload, err=sys.stderr, snapshot=None):
     """Exit 2 for a call that breaks nesting, bubbling or placement; 0 otherwise (and for a target the snapshot does not know)."""
+    import jump
     snapshot = tree() if snapshot is None else snapshot
     call, name = payload.get("tool_input") or {}, str(payload.get("tool_name", ""))
     problem = None
@@ -131,6 +133,10 @@ def session(payload, err=sys.stderr, snapshot=None):
     elif name.endswith(("start_session", "hand_off_to_session")) and from_lab(payload.get("cwd")) and starts_manager(call):
         problem = ("a Manager is never nested under the LAB: do not start it from here. The Super Human opens it top-level in the campus "
                    "folder; coach its Architect instead")
+    elif (name.endswith("start_session") and from_lab(payload.get("cwd")) and jump.role({"title": call.get("title", "")}) == "swe"
+          and call.get("cwd") and not from_lab(call.get("cwd"))):
+        problem = ("a campus Genius is nested under the campus Architect, not under the LAB: message the CTO to start it on its own turn, "
+                   "or ask the owner to click its card")
     elif name.endswith("start_session") and str(call.get("prompt", "")).strip() == "shot ROADMAP.md":
         folder = Path(str(call.get("cwd") or ""))
         if not call.get("cwd") or "/.claude/worktrees/" in str(folder) or not (folder / "guardrail.toml").is_file():
@@ -139,6 +145,35 @@ def session(payload, err=sys.stderr, snapshot=None):
     if problem:
         print(f"rail gate: {problem}", file=err)
     return 2 if problem else 0
+
+GIT_WRITE = re.compile(r"\bgit\s+(?:-C\s+(\S+)\s+)?(?:add|commit|push|merge|rebase|reset|checkout|switch|cherry-pick|revert|apply|am)\b")
+
+
+def campus_of(path):
+    """The campus folder (holds guardrail.toml, outside the LAB) that contains path, or None."""
+    path = Path(path).resolve()
+    return next((p for p in (path, *path.parents) if (p / "guardrail.toml").is_file() and not from_lab(p)), None)
+
+
+def campus_work(payload, err=sys.stderr):
+    """A LAB session coaches a campus Architect; it does not write or commit in the campus itself. Reads pass."""
+    cwd, call, name = payload.get("cwd"), payload.get("tool_input") or {}, payload.get("tool_name")
+    if not from_lab(cwd):
+        return 0
+    targets = []
+    if name in ("Edit", "Write", "NotebookEdit"):
+        targets = [call.get("file_path") or call.get("notebook_path")]
+    elif name == "Bash":
+        command, here = str(call.get("command", "")), cwd
+        for part in re.split(r"&&|\|\||[;\n|]", command):
+            if m := re.match(r"\s*cd\s+(\S+)", part):
+                here = Path(here) / Path(m[1].strip("\"'")).expanduser()
+            elif m := GIT_WRITE.search(part):
+                targets.append(Path(here) / Path((m[1] or ".").strip("\"'")).expanduser())
+    campus = next(filter(None, (campus_of(Path(cwd) / t) for t in targets if t)), None)
+    if campus:
+        print(f"rail gate: {campus.name} is a campus: its Architect does this work. Coach them by message, ending with an echo request", file=err)
+    return 2 if campus else 0
 
 
 def patronizing(call):
@@ -193,6 +228,8 @@ def main(argv, stdin=sys.stdin):
         return codex_launch(payload)
     if argv[:1] == ["session"]:
         return session(payload)
+    if argv[:1] == ["campus-work"]:
+        return campus_work(payload)
     return brief(payload) if argv[:1] == ["brief"] else 0
 
 
@@ -204,6 +241,6 @@ if __name__ == "__main__":
         session = json.loads(raw).get("session_id")
     except (ValueError, AttributeError):
         session = None
-    if session and (sys.argv[1:2] in (["brief"], ["session"])):
+    if session and (sys.argv[1:2] in (["brief"], ["session"], ["campus-work"])):
         firing.log("railgate-" + sys.argv[1], code, session)
     raise SystemExit(code)

@@ -386,6 +386,27 @@ class ManagerNeverUnderLab(unittest.TestCase):
             handoff = {"tool_name": "mcp__ccd_session__hand_off_to_session", "tool_input": {"title": "CEO frimware"}, "cwd": self.LAB_ROOT}
             self.assertEqual(railgate.session(handoff, err=io.StringIO(), snapshot={}), 2)
 
+    def test_REF_33_the_lab_cannot_start_a_genius_in_a_campus_it_belongs_to_the_campus_architect(self):
+        def start(caller, **call):
+            return railgate.session({"tool_name": "mcp__ccd_session__start_session", "tool_input": call, "cwd": caller}, err=io.StringIO(), snapshot={})
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "guardrail.toml").write_text('base = "main"\n')
+            self.assertEqual(start(self.LAB_ROOT, title="Genius: RAM rule 3", prompt="go", cwd=d), 2)  # the campus CTO starts its goldfish
+            self.assertEqual(start(self.LAB_ROOT, title="Genius: lint the gates", prompt="go"), 0)  # a LAB goldfish in the LAB folder stays
+            self.assertEqual(start(d, title="Genius: RAM rule 3", prompt="go", cwd=d), 0)  # started from the campus: allowed here
+
+    def test_REF_33_the_lab_does_not_write_or_commit_in_a_campus_its_architect_does(self):
+        def run(tool, **call):
+            return railgate.campus_work({"tool_name": tool, "tool_input": call, "cwd": self.LAB_ROOT}, err=io.StringIO())
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "guardrail.toml").write_text('base = "main"\n')
+            self.assertEqual(run("Edit", file_path=f"{d}/guardrail.toml"), 2)
+            self.assertEqual(run("Bash", command=f"cd {d} && git commit -m x"), 2)
+            self.assertEqual(run("Bash", command=f"git -C {d} push refri-pc dev"), 2)
+            self.assertEqual(run("Bash", command=f"cd {d} && git show 800605f7 --stat; ls"), 0)  # 777aa2bd: the LAB may read
+            self.assertEqual(run("Bash", command="git commit -m x"), 0)
+            self.assertEqual(run("Edit", file_path=f"{self.LAB_ROOT}/TODO.md"), 0)
+
 
 class PeerQA(unittest.TestCase):
     def setUp(self):
