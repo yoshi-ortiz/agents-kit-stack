@@ -19,7 +19,7 @@ The Super Human is the owner: majority stakeholder, company owner and full board
 | Cure dementia | Recover the Goliath, authority and the next unmet walk from campus evidence. Repair the context or rail that caused the drift. Replay the same symptom and show that the next action changed. Use the [host route](../suite/shots.md) for any authorized restart. |
 | Build the lever | When the owner has to repeat a correction, preserve the exact evidence, trace the first wrong decision, and put a reusable check where that decision is made. Replay a failing case and an allowed case. If the host only supports observation, record a detector and name the unproved tool gate. |
 
-Use [behavior gates](../../context/behavior-gates.md) to distinguish a runbook instruction, a transcript detector and a tool that actually refuses the action. An installed context entry proves the route is available. A cold receipt proves the behavior on that host.
+Use behavior gates to distinguish a runbook instruction, a transcript detector and a tool that actually refuses the action. An installed context entry proves the route is available. A cold receipt proves the behavior on that host.
 
 For a cold receipt or handoff, use the existing campus receipt and ledger: name the campus, Goliath, role, host, session, checkout revision, deciding command, projected result, observed result and next action. Compare sessions by their saved evidence and checkout revision; a newer chat or worktree timestamp alone does not supersede a receipt. The LAB cites campus receipts when cooking a shared change. Each campus lead keeps its own dispatch and records.
 

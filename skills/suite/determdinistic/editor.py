@@ -58,7 +58,7 @@ def model(root):
 
 def docs(root):
     """The specs and skill files that are not suite runbooks: readable in the editor, never written by it."""
-    found = [*root.glob("context/*.md"), *root.glob("*.md"), *root.glob("skills/*/SKILL.md"), *root.glob("skills/suite/*/SKILL.md"),
+    found = [*root.glob("draft/*.md"), *root.glob("*.md"), *root.glob("skills/*/SKILL.md"), *root.glob("skills/suite/*/SKILL.md"),
              *root.glob("skills/suite/*/SPEC.md"), *root.glob("skills/suite/determdinistic/recipys.md")]
     out = {}
     for p in sorted(set(found)):
@@ -83,8 +83,8 @@ def state(root):
     """What the page watches: `data` is the runbooks and layout, `app` is the page's own files."""
     logs = [*root.glob(".bigbang/*.jsonl"), *root.glob(".bigbang/gates/*/*.jsonl"), *Path.home().glob(".claude/gates/*/*.jsonl")]
     app = sorted(APP.iterdir())
-    return {"data": stamp([*rb.sources(root), root / rb.LAYOUT, root / "rail/styles.csv", root / "GLOSSARY.md", root / "context/coverage.csv", root / "context/contracts.md"]),
-            "behaviors": stamp([root / "context/behaviors.csv", *[root / f"context/{n}.csv" for n in ("architecture", "domains", "team", "blocks", "casts")], *sorted(root.glob("skills/kit/domains/*.toml")), *sorted(logs), *sorted(root.glob("context/comments/*.jsonl"))]),
+    return {"data": stamp([*rb.sources(root), root / rb.LAYOUT, root / "rail/styles.csv", root / "GLOSSARY.md", root / "draft/coverage.csv", root / "draft/contracts.md"]),
+            "behaviors": stamp([root / "draft/behaviors.csv", *[root / f"draft/{n}.csv" for n in ("architecture", "domains", "team", "blocks", "casts")], *sorted(root.glob("skills/kit/domains/*.toml")), *sorted(logs), *sorted(root.glob("draft/comments/*.jsonl"))]),
             "app": stamp([p for p in app if p.suffix != ".css"]), "css": stamp([p for p in app if p.suffix == ".css"])}
 
 

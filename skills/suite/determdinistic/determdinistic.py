@@ -278,8 +278,14 @@ def tables_in(text, cap=TABLE_CAP):
     return ("\ufeff" if text.startswith("\ufeff") else "") + "".join(out)
 
 
-def csv_view(rows, tabs=False):
-    """Printable lines for parsed CSV rows: tab-separated, or padded into columns."""
+def csv_view(rows, tabs=False, pipes=0):
+    """Printable lines for parsed CSV rows: tab-separated, or padded into columns. With `pipes` (a width), columns are
+    separated by | when the table fits in it, else by tabs."""
+    if pipes and not tabs:
+        widths = [max(display_width(r[i]) for r in rows if i < len(r)) for i in range(max(map(len, rows), default=0))]
+        if sum(widths) + 3 * (len(widths) - 1) > pipes:
+            return csv_view(rows, tabs=True)
+        return [" | ".join(padded(c, widths[i]) if i < len(r) - 1 else c for i, c in enumerate(r)) for r in rows]
     if tabs:
         return ["\t".join(row) for row in rows]
     widths = [max(display_width(r[i]) for r in rows if i < len(r)) for i in range(max(map(len, rows), default=0))]
@@ -302,12 +308,12 @@ def mermaid_ascii(source, ascii_only=False):
     return done.stdout.rstrip("\n") + "\n", None
 
 
-def pretty(text, tabs=False, csv_file=False, ascii_only=False, notes=None):
+def pretty(text, tabs=False, csv_file=False, ascii_only=False, notes=None, pipes=0):
     """A human view: pipe tables aligned, fenced csv blocks in columns, fenced mermaid blocks drawn as box diagrams.
     Never fed back to a parser. A diagram that cannot be drawn stays Mermaid source; `notes` collects why."""
     if csv_file:
         rows = list(csv.reader(io.StringIO(text)))
-        return "\n".join(csv_view(rows, tabs)) + "\n" if rows else ""
+        return "\n".join(csv_view(rows, tabs, pipes)) + "\n" if rows else ""
     out, block, kind, opener = [], None, None, ""
     for line in tables_in(text).splitlines(keepends=True):
         fence = FENCE.match(line.rstrip("\r\n"))
@@ -318,7 +324,7 @@ def pretty(text, tabs=False, csv_file=False, ascii_only=False, notes=None):
             body = "".join(block)
             if kind == "csv":
                 rows = list(csv.reader(io.StringIO(body)))
-                out.extend([opener, *(l + "\n" for l in csv_view(rows, tabs)), line])
+                out.extend([opener, *(l + "\n" for l in csv_view(rows, tabs, pipes)), line])
             else:
                 drawn, why = mermaid_ascii(body, ascii_only)
                 if drawn is None:
@@ -798,7 +804,44 @@ def tickets_main():
     return int(bool(diagnostics))
 
 
+# pages whose csv blocks a gate or script parses: they stay CSV
+PARSED = re.compile(r"(^|/)(skills|vendors)/|(^|/)learnings\.md$")
+
+
+def aligned_csv(text):
+    """The same cells as CSV, padded after each comma so the columns line up. Readers skip that space (skipinitialspace)."""
+    rows = []
+    for row in csv.reader(io.StringIO(text), skipinitialspace=True):
+        cells = []
+        for cell in row:
+            out = io.StringIO()
+            csv.writer(out, lineterminator="").writerow([cell.strip()])
+            cells.append("" if out.getvalue() == '""' else out.getvalue())
+        rows.append(cells)
+    widths = [max(display_width(r[i]) for r in rows if i < len(r)) for i in range(max(map(len, rows), default=0))]
+    return "".join("".join(padded(c + ",", widths[i] + 2) if i < len(r) - 1 else c for i, c in enumerate(r)) + "\n" for r in rows)
+
+
+def cosmetic_main():
+    parser = argparse.ArgumentParser(prog=f"{Path(sys.argv[0]).name} cosmetic", description="Print a .csv file, or a page's csv blocks, as legible tables. The source is never rewritten.")
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--write", action="store_true", help="align the columns inside a page's csv blocks, in place; refused for pages that code parses")
+    parser.add_argument("--width", type=int, default=160, help="widest table drawn with | separators; wider ones use tabs")
+    args = parser.parse_args(sys.argv[2:])
+    if args.write:
+        page = args.path.resolve()
+        if page.suffix != ".md" or PARSED.search(page.as_posix()):
+            parser.error(f"--write takes a .md page that no code parses, not {args.path}")
+        text = page.read_text(encoding="utf-8")
+        page.write_text(re.sub(r"^```csv\n(.*?)^```\n", lambda m: "```csv\n" + aligned_csv(m.group(1)) + "```\n", text, flags=re.M | re.S), encoding="utf-8")
+        return 0
+    sys.stdout.write(pretty(args.path.read_text(encoding="utf-8"), csv_file=args.path.suffix == ".csv", pipes=args.width))
+    return 0
+
+
 def main():
+    if sys.argv[1:2] == ["cosmetic"]:
+        return cosmetic_main()
     if sys.argv[1:2] == ["query"]:
         return query_main()
     if sys.argv[1:2] == ["tickets"]:

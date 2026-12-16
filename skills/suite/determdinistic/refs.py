@@ -21,8 +21,8 @@ def dangling(root):
     files = [rb.parse(p, p.relative_to(root).as_posix()) for p in rb.sources(root)]
     books = {f["slug"] for f in files}
     methods = {f"{f['slug']}--{m['slug']}" for f in files for m in f["methods"]}
-    behaviors, blocks = rows(root, "context/behaviors.csv"), rows(root, "context/blocks.csv")
-    domains, team, arch = rows(root, "context/domains.csv"), rows(root, "context/team.csv"), rows(root, "context/architecture.csv")
+    behaviors, blocks = rows(root, "draft/behaviors.csv"), rows(root, "draft/blocks.csv")
+    domains, team, arch = rows(root, "draft/domains.csv"), rows(root, "draft/team.csv"), rows(root, "draft/architecture.csv")
     layout = rows(root, "rail/runbooks.layout.csv")
     import behaviors as facts
     ids = {r["id"] for r in blocks}

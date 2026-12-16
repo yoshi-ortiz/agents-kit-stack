@@ -58,14 +58,14 @@ def level(root, evidence, hooks):
 def build(root, home=None):
     root, home = Path(root), Path(home) if home else Path.home()
     terms = glossary(root)
-    table = root / "context/coverage.csv"
+    table = root / "draft/coverage.csv"
     rows = {r["id"]: r for r in csv.DictReader(table.read_text().splitlines())} if table.is_file() else {}
     for name in terms:
         rows.setdefault("term:" + name, {"id": "term:" + name, "kind": "term", "name": name, "evidence": "", "observable": "none", "note": ""})
     hooks = hook_commands(root, home)
     methods = [(f"{f['slug']}--{m['slug']}", (m["name"] + "\n" + m["prose_text"] + "\n" + "\n".join(b for b, _ in m["gates"])).lower())
                for p in rb.sources(root) for f in [rb.parse(p, p.relative_to(root).as_posix())] for m in f["methods"]]
-    contracts_file = root / "context/contracts.md"
+    contracts_file = root / "draft/contracts.md"
     contracts = [[c.strip() for c in l.strip("|").split("|")] for l in (contracts_file.read_text().splitlines() if contracts_file.is_file() else [])
                  if l.startswith("|") and not l.startswith(("| ---", "| Contract"))]
     low = {t.lower(): t for t in terms}

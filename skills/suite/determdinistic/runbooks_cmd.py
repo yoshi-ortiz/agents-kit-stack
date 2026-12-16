@@ -17,7 +17,7 @@ import runbooks as rb
 SUITE = "skills/suite"
 LAYOUT_HEAD = ["kind", "key", "x", "y", "w", "h", "label", "flow"]
 UNDO = "rail/.locks/undo.json"
-BEHAVIORS = "context/behaviors.csv"
+BEHAVIORS = "draft/behaviors.csv"
 FENCE_OF = {"recipe": "python", "prompt": "csv", "flow": "mermaid"}
 
 
@@ -46,7 +46,7 @@ class Files:
 
     def documents(self):
         """Everything that may link to a runbook method."""
-        found = {p.relative_to(self.root).as_posix() for pat in ("*.md", "context/*.md", "skills/**/*.md") for p in self.root.glob(pat)}
+        found = {p.relative_to(self.root).as_posix() for pat in ("*.md", "draft/*.md", "skills/**/*.md") for p in self.root.glob(pat)}
         return sorted(n for n in found | set(self.plan) if n.endswith(".md") and self.read(n) is not None)
 
 
@@ -426,7 +426,7 @@ def write_behaviors(f, rows, head):
     f.write(BEHAVIORS, out.getvalue())
 
 
-MOVES = "context/comments/moves.jsonl"
+MOVES = "draft/comments/moves.jsonl"
 
 
 def rekey(f, old, new):
@@ -436,7 +436,7 @@ def rekey(f, old, new):
         return
     short = old.removeprefix("block:")
     for table, column in (("behaviors", "method"), ("blocks", "to")):
-        text = f.read(f"context/{table}.csv")
+        text = f.read(f"draft/{table}.csv")
         if not text:
             continue
         reader = csv.DictReader(io.StringIO(text))
@@ -453,7 +453,7 @@ def rekey(f, old, new):
         if any((r["kind"], r["key"]) in keys for r in rows):
             write_layout(f, [r if (r["kind"], r["key"]) not in keys else {**r, "key": keys[r["kind"], r["key"]]} for r in rows
                              if (r["kind"], r["key"]) not in keys or keys[r["kind"], r["key"]]])
-    root = f.root / "context/comments"
+    root = f.root / "draft/comments"
     if new and root.is_dir() and any(old in p.read_text() for p in root.glob("*.jsonl")):  # comments are append-only: record the move
         f.write(MOVES, (f.read(MOVES) or "") + json.dumps({"moves": old, "to": new, "ts": time.time()}) + "\n")
 
@@ -484,7 +484,7 @@ BLOCKS = ("entity", "noul", "spec", "gate")
 def table_rows(f, table):
     if table not in TABLES:
         raise Refused("table is behaviors, domains, team or blocks")
-    reader = csv.DictReader(io.StringIO(f.read(f"context/{table}.csv") or ""))
+    reader = csv.DictReader(io.StringIO(f.read(f"draft/{table}.csv") or ""))
     return list(reader), reader.fieldnames
 
 
@@ -493,7 +493,7 @@ def write_table(f, table, rows, head):
     w = csv.DictWriter(out, head, lineterminator="\n")
     w.writeheader()
     w.writerows(rows)
-    f.write(f"context/{table}.csv", out.getvalue())
+    f.write(f"draft/{table}.csv", out.getvalue())
 
 
 def one_line(value):
@@ -529,14 +529,14 @@ def drop_empty_groups(f):
     import behaviors
     used, homes = set(behaviors.KIT_GROUPS), {}
     for table, column in (("behaviors", "group"), ("domains", "sector")):
-        used |= {r[column] for r in csv.DictReader(io.StringIO(f.read(f"context/{table}.csv") or ""))}
-    reader = csv.DictReader(io.StringIO(f.read("context/architecture.csv") or ""))
+        used |= {r[column] for r in csv.DictReader(io.StringIO(f.read(f"draft/{table}.csv") or ""))}
+    reader = csv.DictReader(io.StringIO(f.read("draft/architecture.csv") or ""))
     rows = list(reader)
     if not rows:
         return
     homes = {r["group"]: r["home"] for r in rows}
     gone = [r["group"] for r in rows if r["group"] != "Team" and r["group"] not in used]
-    domains = {r["sector"] for r in csv.DictReader(io.StringIO(f.read("context/domains.csv") or ""))}
+    domains = {r["sector"] for r in csv.DictReader(io.StringIO(f.read("draft/domains.csv") or ""))}
     new = [{"group": g, "home": next((homes[s] for s in domains if s in homes), "Kit") if g in domains else "Fix"} for g in sorted(used - set(homes))]
     if gone or new:
         write_table(f, "architecture", [r for r in rows if r["group"] not in gone] + new, reader.fieldnames)
@@ -638,8 +638,8 @@ def prune(f):
 
 
 def apply_cast(f, cast):
-    """Rename the team from one column of context/casts.csv. Identities, rules and gates do not change."""
-    names = {r["role"]: r.get(cast) for r in csv.DictReader(io.StringIO(f.read("context/casts.csv") or ""))}
+    """Rename the team from one column of draft/casts.csv. Identities, rules and gates do not change."""
+    names = {r["role"]: r.get(cast) for r in csv.DictReader(io.StringIO(f.read("draft/casts.csv") or ""))}
     rows, head = table_rows(f, "team")
     if not names or all(v is None for v in names.values()):
         raise Refused("no such cast")
@@ -688,7 +688,7 @@ def rename_section(f, id, label):
     if not label:
         raise Refused("a section needs a name")
     put_shape(f, id, "section", row["x"], row["y"], row["w"], row["h"], label)
-    reader = csv.DictReader(io.StringIO(f.read("context/architecture.csv") or ""))
+    reader = csv.DictReader(io.StringIO(f.read("draft/architecture.csv") or ""))
     rows = list(reader)
     if any(r["home"] == row["label"] for r in rows):
         write_table(f, "architecture", [{**r, "home": label} if r["home"] == row["label"] else r for r in rows], reader.fieldnames)
@@ -702,7 +702,7 @@ def rename_group(f, group, name):
     new = group[:group.index(": ") + 2] + name if ": " in group else name
     found = False
     for table, column in (("behaviors", "group"), ("domains", "sector"), ("architecture", "group")):
-        reader = csv.DictReader(io.StringIO(f.read(f"context/{table}.csv") or ""))
+        reader = csv.DictReader(io.StringIO(f.read(f"draft/{table}.csv") or ""))
         rows = list(reader)
         if any(r[column] == group for r in rows):
             found = True

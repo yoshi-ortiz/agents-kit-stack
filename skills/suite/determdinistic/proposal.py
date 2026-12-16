@@ -144,7 +144,7 @@ def _amend(root, name, args):
 
 
 def _stamp(root, waiting):
-    return (str(root), waiting["ts"], tuple(sorted((str(p), p.stat().st_mtime_ns) for pattern in ("context/*.csv", "rail/*.csv", "skills/suite/*.md") for p in Path(root).glob(pattern))))
+    return (str(root), waiting["ts"], tuple(sorted((str(p), p.stat().st_mtime_ns) for pattern in ("draft/*.csv", "rail/*.csv", "skills/suite/*.md") for p in Path(root).glob(pattern))))
 
 
 def preview(root):

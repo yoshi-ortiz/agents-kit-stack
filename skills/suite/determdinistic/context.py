@@ -156,7 +156,7 @@ def check(root):
             fails.append((str(path.relative_to(root)), f"{where} from {cfg['root']} (max {cfg['depth']})"))
     for path in sorted(reached):
         for start, rows in csv_blocks(path):
-            parsed = list(csv.reader(io.StringIO("\n".join(rows))))
+            parsed = list(csv.reader(io.StringIO("\n".join(rows)), skipinitialspace=True))
             width = len(parsed[0]) if parsed else 0
             for i, row in enumerate(parsed[1:], 1):
                 if len(row) != width:

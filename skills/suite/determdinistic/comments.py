@@ -13,7 +13,7 @@ import time
 import uuid
 from pathlib import Path
 
-FOLDER = "context/comments"
+FOLDER = "draft/comments"
 TAG = re.compile(r"(?<!\w)#([a-z][\w-]*)", re.I)
 
 

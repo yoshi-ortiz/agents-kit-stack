@@ -17,6 +17,9 @@ For Markdown operations, run `determdinistic.py` beside this skill using its abs
   columns (`--tabs`: tab-separated) and fenced `mermaid` blocks drawn as box diagrams (`--ascii`: plain ASCII); a `.csv`
   file works too. It never rewrites the source: CSV padding is data, so the stored file stays compact. Diagrams need
   node and `npm install --prefix ~/.cache/determdinistic beautiful-mermaid@1.1.3`; without them the source stays.
+- Cosmetic: `python3 SCRIPT cosmetic FILE` prints a `.csv` file, or a page's `csv` blocks, as `|` separated columns, and tabs
+  when a table is wider than `--width` (160). `--write` aligns the columns inside a `.md` page's `csv` blocks, which stay `csv` blocks. It refuses `skills/`, `vendors/` and
+  `learnings.md`, whose blocks code parses.
 - Run: `python3 SCRIPT run FILE.md` runs each fence that ends its info string with `run` (```python run, ```bash run) and compares its stdout with the ```output fence after it. It exits 1 when an output is missing or stale, or a cell fails. Add `--write` to record the outputs. A cell runs alone, in the file's folder, with `TZ=UTC`, `LC_ALL=C` and a 20-second timeout. A fence that starts with `# Interpret as instructions; do not execute` never runs.
 - For totals, ordered list counts, or table analytics, read `--help` or
   `query --help`.
