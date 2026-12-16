@@ -54,8 +54,11 @@ class RegisterHooks(unittest.TestCase):
         import subprocess
         for c in commands(rh.merge({})):
             line = c.replace("$CLAUDE_PROJECT_DIR", str(rh.ROOT))
-            done = subprocess.run(line, shell=True, input="{}", capture_output=True, text=True, cwd=rh.ROOT)
-            self.assertNotIn("can't open file", done.stderr, c)  # the failure the first registration had
+            for payload in ("{}", json.dumps({"session_id": "new", "cwd": str(rh.ROOT), "transcript_path": str(rh.ROOT / "nope.jsonl"), "hook_event_name": "Stop"})):
+                done = subprocess.run(line, shell=True, input=payload, capture_output=True, text=True, cwd=rh.ROOT)
+                self.assertNotIn("can't open file", done.stderr, c)  # the failure the first registration had
+                self.assertNotIn("Traceback", done.stderr, f"{c} crashes on a new session: the host reports 'a hook gave no usable answer'")
+                self.assertIn(done.returncode, (0, 2), c)
 
 
 if __name__ == "__main__":

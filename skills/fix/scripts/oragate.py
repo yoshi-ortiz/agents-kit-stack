@@ -12,7 +12,11 @@ TLDR = re.compile(r"^TLDR: (\S+(?: \S+){0,24})$")
 def last_text(path):
     """The text of the last assistant message in a transcript jsonl, '' when there is none."""
     out = ""
-    for line in Path(path).read_text().splitlines():
+    try:
+        lines = Path(path).read_text().splitlines()
+    except OSError:  # a new session has no transcript yet
+        return out
+    for line in lines:
         try:
             row = json.loads(line)
         except ValueError:

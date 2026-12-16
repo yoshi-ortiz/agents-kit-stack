@@ -31,7 +31,11 @@ def is_grant(text):
 def turns(path):
     """[(role, text)] in order: owner messages and the last text of each assistant turn."""
     out = []
-    for line in Path(path).read_text(errors="ignore").splitlines():
+    try:
+        lines = Path(path).read_text(errors="ignore").splitlines()
+    except OSError:  # a new session has no transcript yet
+        return out
+    for line in lines:
         try:
             row = json.loads(line)
         except ValueError:
@@ -55,7 +59,11 @@ def turns(path):
 def codex_turns(path):
     """Read owner messages and final Codex replies without tools or progress text."""
     result = []
-    for line in Path(path).read_text(errors="ignore").splitlines():
+    try:
+        lines = Path(path).read_text(errors="ignore").splitlines()
+    except OSError:  # a new session has no transcript yet
+        return result
+    for line in lines:
         try:
             row = json.loads(line)
         except ValueError:

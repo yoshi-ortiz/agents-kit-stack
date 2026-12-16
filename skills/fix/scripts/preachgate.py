@@ -96,7 +96,11 @@ LOG = Path.home() / ".claude" / "preach-log.jsonl"
 def turns(path):
     """[{text, tools: [(name, command)], tokens_in, tokens_out}] per owner turn of a transcript."""
     out, cur, seen = [], None, set()
-    for line in Path(path).read_text(errors="ignore").splitlines():
+    try:
+        lines = Path(path).read_text(errors="ignore").splitlines()
+    except OSError:  # a new session has no transcript yet
+        return out
+    for line in lines:
         try:
             row = json.loads(line)
         except ValueError:

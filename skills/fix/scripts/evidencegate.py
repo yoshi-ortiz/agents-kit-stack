@@ -32,7 +32,11 @@ def ghosts(reply, root):
 
 def last_reply(path):
     text = ""
-    for line in Path(path).read_text(errors="ignore").splitlines():
+    try:
+        lines = Path(path).read_text(errors="ignore").splitlines()
+    except OSError:  # a new session has no transcript yet; an empty path is the current folder
+        return text
+    for line in lines:
         try:
             row = json.loads(line)
         except ValueError:
