@@ -84,7 +84,7 @@ def mine(path):
             reply = text
             continue
         if order and reply:
-            (bad if complaint(text) else good).append({"bad": complaint(text), "order": order[:600], "reply": reply[:1500]})
+            (bad if complaint(text) else good).append({"bad": complaint(text), "order": order[:600], "reply": reply[:1500], "said": text[:300]})
         if not complaint(text):
             order = text
         reply = None
@@ -113,8 +113,10 @@ if __name__ == "__main__":
     if sys.argv[1] == "mine":
         print(f"added {add(CASES, [c for p in sys.argv[2:] for c in mine(p)])} cases to {CASES}")
     elif sys.argv[1] == "missed":
-        for c in missed(sys.argv[2], read(sys.argv[3] if len(sys.argv) > 3 else CASES)):
-            print(json.dumps(c, ensure_ascii=False)[:300])
+        import replay
+        left = missed(sys.argv[2], read(sys.argv[3] if len(sys.argv) > 3 else CASES))
+        for name, n in sorted(((k, sum(replay.classify(c.get("said", "")) == k for c in left)) for k in {replay.classify(c.get("said", "")) for c in left}), key=lambda x: -x[1]):
+            print(f"{n:4d}  {name}")
     else:
         gate, old, new = sys.argv[1:4]
         a, b = run(gate, old, read(sys.argv[4] if len(sys.argv) > 4 else CASES)), run(gate, new, read(sys.argv[4] if len(sys.argv) > 4 else CASES))
