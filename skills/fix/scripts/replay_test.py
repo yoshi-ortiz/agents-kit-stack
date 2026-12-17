@@ -28,6 +28,15 @@ class Replay(unittest.TestCase):
         self.assertEqual(replay.classify("advertised the behavioral model as enforced while the hooks target Desktop names"), "unverified-claim")
         self.assertEqual(replay.classify("STOP WITH THE SELF HELPLESNESS"), "self-helpless")
 
+    def test_REPLAY_8_an_interrupt_is_its_own_class_and_one_during_a_tool_is_another(self):
+        self.assertEqual(replay.classify("[Request interrupted by user]"), "interrupted")
+        self.assertEqual(replay.classify("[Request interrupted by user for tool use]"), "stopped-tool")
+
+    def test_REPLAY_9_a_session_pointer_and_a_behave_order_and_empty_words_get_a_class(self):
+        self.assertEqual(replay.classify("@[FACEPALM]\n\n<system-reminder>\n<session-mentions>[[\"x\"]]</session-mentions>"), "session-pointer")
+        self.assertEqual(replay.classify("FACEPALM\neverything is psicotic, please just behave as defined"), "off-definition")
+        self.assertEqual(replay.classify(""), "no-words")
+
     def test_REPLAY_5_thirty_percent_is_held_out_the_same_way_every_run(self):
         data = [fp(f"mistake {i}") for i in range(100)]
         held = [r for r in data if replay.held_out(r)]
