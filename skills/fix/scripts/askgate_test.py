@@ -106,7 +106,9 @@ class ProgressIsATree(AskAfterOrder):
         table = "| Orden | Paso | Comando |\n| --- | --- | --- |\n| 1 | GPU | x |"
         tree = "```text\nhost/\n\u251c\u2500\u2500 arbiter/ \u2705\n\u2514\u2500\u2500 menu/ \U0001f536\n```"
         for owner in ("draw the progress tree with what's done on the gpu", "dame el avance"):
-            self.assertIn("tree", self.stop(owner, table), owner)
+            self.assertEqual(self.stop(owner, table), "", owner)   # a spec progress table alone is fine (owner, 2026-12-16)
+            self.assertIn("tree", self.stop(owner, "Vamos bien, casi todo listo."), owner)
+            self.assertIn("not both", self.stop(owner, tree + "\n\n" + table), owner)
             self.assertEqual(self.stop(owner, tree), "", owner)
         self.assertEqual(self.stop("is the test still in progress?", "Sigue corriendo."), "")
         for talk in ("this is what i mean by progress briefing, take ux note", "we're missing a spanish briefing prompt. should only brief progress"):

@@ -90,9 +90,11 @@ def asked_after_order(event):
         typed = last_typed(event.get("transcript_path", ""))
     except OSError:
         typed = ""
-    if PROGRESS.search(typed) and "\u2514\u2500\u2500" not in reply:
-        return ("A progress brief is the codebase tree: one folder per line with its status mark, in a text block, "
-                "then what was not checked and one recommendation. No table")
+    if PROGRESS.search(typed):
+        tree, table = "\u2514\u2500\u2500" in reply, bool(re.search(r"(?m)^\s*\|[ :|-]*-{3}[ :|-]*\|", reply))
+        if tree == table:
+            return ("A progress brief is one short view: the codebase tree (keep its `#` comments, emojis only mark priority "
+                    "and focus) or a spec progress table, not both")
     body = "\n".join(l for l in reply.splitlines() if not l.lstrip().startswith("TLDR:"))
     body = QUOTED.sub(" ", body).strip()
     question = re.split(r"(?<=[.!?])\s+", body)[-1] if body.endswith("?") else ""
