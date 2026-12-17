@@ -27,6 +27,7 @@ def asks(text):
 
 ORDER = re.compile(r"^\W*(?:please[, ]+|yes[,. ]+|ok[,. ]+)*(?:fix|edit|build|implement|apply|heal|do|go|spawn|deliver|commit|approve|run)\b"
                    r"|\bfacepalm\b.{0,80}\bfix\b|\bplease\b.{0,40}\b(?:auto[- ]?heal|fix|implement|build)\b", re.I | re.S)
+MISSED = re.compile(r"\b(?:why )?(?:didn'?t|did not|doesn'?t|does not|isn'?t|wasn'?t)\b[^?]{0,40}\b(?:catch|detect|flag|block|check)\b", re.I)
 OUTWARD = re.compile(r"\b(push|deploy|merge|delete|publish|send|spend|install|reboot)\b", re.I)
 
 
@@ -46,6 +47,8 @@ def owner_order(path):
             text = re.sub(r"</?pasted_content[^>]*>", "", text)
         if text.strip() and not text.lstrip().startswith("<"):
             last = text.strip()
+    if MISSED.search(last):  # "didn't X catch this?" is a complaint, so the fix is already ordered
+        return last
     return "" if last.endswith("?") or not ORDER.search(last) else last
 
 

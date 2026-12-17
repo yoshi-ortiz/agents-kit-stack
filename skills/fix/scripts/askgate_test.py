@@ -67,6 +67,10 @@ class AskAfterOrder(unittest.TestCase):
     def test_ASK_ORDER_4_a_pasted_order_counts(self):
         self.assertTrue(self.stop('\n<pasted_content id="2ebc">\nplease fix the tree\n</pasted_content id="2ebc">', "Should I start?"))
 
+    def test_ASK_ORDER_5_transcript_777aa2bd_a_complaint_that_a_check_missed_it_is_an_order_to_build_it(self):
+        reply = "I'd write the red test first.\n\nShould I build the spec-coverage check, test first?\n\nTLDR: Dime si la construyo."
+        self.assertIn("already ordered", self.stop("didn't determdinistic catch this? the whole purpose of the opus spec commit was to fresh develop that campus project", reply))
+
     def test_ASK_ORDER_3_a_question_from_the_owner_an_outward_step_and_a_second_stop_pass(self):
         self.assertEqual(self.stop("what happened?", "Want me to fix it?"), "")
         self.assertEqual(self.stop("Fix them", "Fixed. Push dev now?"), "")
