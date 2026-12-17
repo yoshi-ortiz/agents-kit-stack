@@ -53,7 +53,7 @@ def owner_order(path):
     return "" if last.endswith("?") or not ORDER.search(last) else last
 
 
-STAFF = re.compile(r"\b(escr[ií]bele|d[ií]selo|dile t[uú]|cont[eé]stale|abre la tarjeta)\b", re.I)
+STAFF = re.compile(r"\b(escr[ií]bele|d[ií]selo|dile t[uú]|cont[eé]stale|abre la tarjeta|message the (?:campus|cto|archi|ceo) session|open the card|type go in)\b", re.I)
 
 
 PROGRESS = re.compile(r"^\W*(?:please[, ]+)?(?:(?:draw|brief|show|give)\b[^.\n]{0,30}\bprogress|(?:dame|dibuja|muestra)\b[^.\n]{0,30}\bavance)\b", re.I | re.M)   # an order, not talk about briefs
