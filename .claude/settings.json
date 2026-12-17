@@ -105,6 +105,10 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/prosegate.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/tankclaimgate.py\""
           }
         ]
       }
