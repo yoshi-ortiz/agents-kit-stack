@@ -40,7 +40,6 @@ GATES = (
     ("genius-under-architect", "LAB director", "railgate.py session", "PreToolUse"),
     ("lab-coaches-campus", "LAB director", "railgate.py campus-work", "PreToolUse"),
     ("facepalm-loop", "LAB director", "facepalm.py stop", "Stop"),
-    ("design-written", "every role", "specgate.py", "Stop"),
     ("no-slop-links", "every role", "railgate.py curated", "Stop"),
     ("president-releases", "every role", "railgate.py release", "PreToolUse"),
     ("focus-before-full", "every role", "behavioral_outcomes.py hook --host claude", "Stop"),
