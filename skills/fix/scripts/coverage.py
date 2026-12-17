@@ -38,6 +38,8 @@ GATES = (
     ("echo-request", "LAB director", "babysitgate.py", "PreToolUse"),
     ("no-nest-order", "LAB director", "babysitgate.py", "PreToolUse"),
     ("ask-after-order", "every role", "askgate.py", "Stop"),
+    ("tank-claim", "every role", "tankclaimgate.py", "Stop"),
+    ("prose-paragraph", "every role", "prosegate.py", "Stop"),
     ("genius-under-architect", "LAB director", "railgate.py session", "PreToolUse"),
     ("lab-coaches-campus", "LAB director", "railgate.py campus-work", "PreToolUse"),
     ("facepalm-loop", "LAB director", "facepalm.py stop", "Stop"),
