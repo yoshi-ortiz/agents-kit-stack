@@ -120,6 +120,10 @@ def nesting(payload, title=None, err=sys.stderr):
             wrong.append("a Genius runs Sonnet at low effort or Haiku at high effort: pass model and effort")
         if not re.search(r"(?im)^\s*eval:\s*\S", str(call.get("prompt", ""))):
             wrong.append("a Genius hill-climbs an eval: the brief needs an `Eval: <command and the number it prints>` line")
+        if not (re.search(r"(?im)^\s*role:\s*(sre|architect|qa|designer|swe|security|data)\b", str(call.get("prompt", "")))
+                and re.search(r"(?im)^\s*skill:\s*[\w.-]+:[\w.-]+", str(call.get("prompt", "")))):
+            wrong.append("a Genius works as a domain expert: the brief needs `Role: sre|architect|qa|designer|swe|security|data` and "
+                         "`Skill: publisher:skill`, which it loads first with the kit")
         problem = "; ".join(wrong) or None
     if problem:
         print(f"rail gate: {problem}", file=err)
@@ -261,7 +265,7 @@ def hands_on(payload):
                 typed = True
     if typed:
         return (f"{HELD}: you committed code yourself with no goldfish open. Before your next ticket call start_session with a title "
-                "that opens `Genius:`, model claude-sonnet-5-5 at effort low, and an `Eval: <command and its number>` line in the prompt; "
+                "that opens `Genius:`, model claude-sonnet-5-5 at effort low, and `Role:`, `Skill: publisher:skill` and `Eval: <command and its number>` lines in the prompt; "
                 "then read its diff and run the deciding check")
 
 
