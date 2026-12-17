@@ -19,13 +19,23 @@ def texts(row):
     return [c] if isinstance(c, str) else [b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text"]
 
 
-def scan(root, hours=36):
+def tail_lines(path, size=20000):
+    """The last lines of a transcript without reading the whole file: enough to see the final act of a session."""
+    with open(path, "rb") as f:
+        f.seek(0, 2)
+        start = max(0, f.tell() - size)
+        f.seek(start)
+        lines = f.read().decode(errors="ignore").splitlines()
+        return lines[1:] if start else lines  # a cut-off first line is partial; a whole file has none
+
+
+def scan(root, hours=36, fast=False):
     out = []
     for f in glob.glob(os.path.join(root, "**", "*.jsonl"), recursive=True):
         if time.time() - os.path.getmtime(f) > hours * 3600:
             continue
         last_text, last_order = "", ""
-        for line in open(f, errors="ignore"):
+        for line in (tail_lines(f) if fast else open(f, errors="ignore")):
             try:
                 row = json.loads(line)
             except ValueError:

@@ -25,6 +25,13 @@ class HookCheckTests(unittest.TestCase):
         self.assertIn(f"{len(rh.HOOKS)} of {len(rh.HOOKS)}", line)
         self.assertNotIn("--write", line)
 
+    def test_a_frozen_peer_session_is_named_with_its_reset_so_silence_is_never_read_as_idle(self):
+        import hookcheck
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as projects:
+            Path(projects, "aaaa1111.jsonl").write_text(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "You've hit your 5-hour limit · resets 4:50pm (America/Mexico_City)"}]}}))
+            line = hookcheck.status(d, projects=projects)
+        self.assertIn("frozen: aaaa1111 (resets 4:50pm", line)
+
     def test_the_session_start_hook_prints_one_json_context_line_and_never_blocks(self):
         import hookcheck
         import io
