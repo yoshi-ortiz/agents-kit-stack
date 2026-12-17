@@ -12,12 +12,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coachmsg  # noqa: E402
 
 MIN = 200
+NEST = __import__("re").compile(r"\bnest\w*\b[^.\n]{0,40}\bgoldfish|\bgoldfish\b[^.\n]{0,40}\bnested\b", __import__("re").I)
 
 
 def verdict(event):
     if event.get("tool_name") not in coachmsg.TOOLS:
         return ""
     text = str((event.get("tool_input") or {}).get("message", ""))
+    if NEST.search(text):
+        return "Do not order nesting: goldfishgate already enforces how the CTO starts goldfish, and nested goldfish show on the sidebar, not in ListAgents."
     if len(text) < MIN or coachmsg.ECHO.search(text):
         return ""
     return "Babysit this peer: end with 'Reply with the first step you will run and its deciding check', so a drifting peer shows at once."

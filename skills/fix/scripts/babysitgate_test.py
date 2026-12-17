@@ -28,6 +28,15 @@ class BabysitGate(unittest.TestCase):
         bad = subprocess.run([sys.executable, str(HERE / "babysitgate.py")], input="not json", capture_output=True, text=True)
         self.assertEqual(bad.returncode, 0)  # a read error allows the call
 
+    def test_BABY_4_a_message_that_orders_the_peer_to_nest_goldfish_is_refused(self):
+        # owner facepalm, 2026-12-16: goldfish are nested sessions on the sidebar and goldfishgate already enforces it
+        result = run("Nest the goldfish under you and start PC-21. Reply with the first step you will run and its deciding check.")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("goldfishgate", result.stderr)
+
+    def test_BABY_5_naming_a_goldfish_without_ordering_the_nesting_goes(self):
+        self.assertEqual(run("PC-21 goldfish report is due. Reply with the first step you will run and its deciding check.").returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
