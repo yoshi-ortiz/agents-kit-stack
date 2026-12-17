@@ -96,6 +96,7 @@ class NoMicromanagingTheOwner(AskAfterOrder):
             self.assertIn("line of command", self.stop("is the golliath focused?", reply), reply)
         self.assertEqual(self.stop("is it focused?", "Le di la orden yo; nada que hacer de tu lado."), "")
         self.assertEqual(self.stop("status", "Escríbele tú.", stop_hook_active=True), "")
+        self.assertEqual(self.stop("status", "Evidencia: «escríbele», «abre la tarjeta»."), "")  # quoting the mistake is not the mistake
 
 
 if __name__ == "__main__":
