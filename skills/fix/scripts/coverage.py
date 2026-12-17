@@ -36,6 +36,7 @@ BANNED_START = ("# Interpret as instructions",)
 # A behavioral rule with a tool-level check: (id, owner role, check script and arguments, hook event).
 GATES = (
     ("echo-request", "LAB director", "babysitgate.py", "PreToolUse"),
+    ("no-nest-order", "LAB director", "babysitgate.py", "PreToolUse"),
     ("ask-after-order", "every role", "askgate.py", "Stop"),
     ("genius-under-architect", "LAB director", "railgate.py session", "PreToolUse"),
     ("lab-coaches-campus", "LAB director", "railgate.py campus-work", "PreToolUse"),
