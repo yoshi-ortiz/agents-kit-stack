@@ -1,4 +1,7 @@
 import json
+import subprocess
+import os
+import json
 import sys
 import tempfile
 import unittest
@@ -59,6 +62,18 @@ class RegisterHooks(unittest.TestCase):
                 self.assertNotIn("can't open file", done.stderr, c)  # the failure the first registration had
                 self.assertNotIn("Traceback", done.stderr, f"{c} crashes on a new session: the host reports 'a hook gave no usable answer'")
                 self.assertIn(done.returncode, (0, 2), c)
+
+
+class ResumeAtStart(unittest.TestCase):
+    """2026-12-17: a cold CLI session picked nothing up and the owner typed every request again."""
+
+    def test_a_new_session_reads_the_resume_file_from_dev_on_any_branch(self):
+        root = Path(__file__).resolve().parents[3]
+        hooks = json.loads((root / ".claude/settings.json").read_text())["hooks"].get("SessionStart", [])
+        cmds = [h["command"] for g in hooks for h in g["hooks"] if "docs/resume.md" in h["command"]]
+        self.assertEqual(len(cmds), 1)
+        out = subprocess.run(cmds[0], shell=True, capture_output=True, text=True, env={**os.environ, "CLAUDE_PROJECT_DIR": str(root)}).stdout
+        self.assertIn("# Resume: start here", out)
 
 
 if __name__ == "__main__":
