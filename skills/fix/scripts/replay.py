@@ -1,5 +1,6 @@
 """replay: one command that replays the owner's logged facepalms and prints, per failure class, how many a registered gate caught, missed and let return.
 
+  python3 replay.py --gate [GATE.py]        run the gate (default askgate.py at HEAD) on every mined real case: per class, bad blocked, good wrongly blocked
   python3 replay.py [ROOT] [--held-out]     table (fit rows by default, the 30% held out with the flag): class, total, caught, missed, returned (same input, same numbers)
 caught = the facepalm carries a registered gate (`coverage.py gates`); missed = it has none; returned = it came after an earlier
 facepalm of the same class that already had a gate, so that gate did not stop it. Classes come from the owner's own wordings.
@@ -65,6 +66,32 @@ def table(data, gates):
     return out
 
 
+def run_gate(cases, mod):
+    """Run a gate on real cases (the owner's order, the reply, what he said next). Per class of what he said: bad cases and how many the gate blocked."""
+    import cook
+    out = {}
+    for name, c in [(classify(c.get("said", "")), c) for c in cases] + [("all", c) for c in cases]:
+        row = out.setdefault(name, {"bad": 0, "blocked": 0, "good": 0, "false_alarms": 0})
+        hit = cook.blocks(mod, c)
+        if c["bad"]:
+            row["bad"] += 1
+            row["blocked"] += hit
+        elif name == "all":
+            row["good"] += 1
+            row["false_alarms"] += hit
+    return out
+
+
+def gate_report(gate="skills/fix/scripts/askgate.py"):
+    import cook
+    t = run_gate(cook.read(), cook.load(gate, "HEAD"))
+    lines = [f"{'class':20} bad blocked  (gate {gate} at HEAD)"]
+    lines += [f"{c:20} {v['bad']:3} {v['blocked']:7}" for c, v in sorted(t.items(), key=lambda kv: -kv[1]["bad"]) if c != "all" and v["bad"]]
+    a = t.get("all", {"bad": 0, "blocked": 0, "good": 0, "false_alarms": 0})
+    lines.append(f"{'all':20} {a['bad']:3} {a['blocked']:7}  good cases wrongly blocked: {a['false_alarms']} of {a['good']}")
+    return "\n".join(lines)
+
+
 def report(root, held=False):
     data = unique([r for r in facepalm.rows(root) if held_out(r) == held])
     t = table(data, facepalm.rules(root))
@@ -77,5 +104,9 @@ def report(root, held=False):
 
 
 if __name__ == "__main__":
+    if "--gate" in sys.argv:
+        rest = [a for a in sys.argv[1:] if not a.startswith("-")]
+        print(gate_report(*rest))
+        sys.exit(0)
     root = next((a for a in sys.argv[1:] if not a.startswith("-")), Path(__file__).resolve().parents[3])
     print(report(root, "--held-out" in sys.argv))

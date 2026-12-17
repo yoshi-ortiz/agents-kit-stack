@@ -55,6 +55,21 @@ class Replay(unittest.TestCase):
             self.assertEqual(replay.report(d), replay.report(d))
             self.assertIn("prose-not-delivery", replay.report(d))
 
+    def test_REPLAY_7_a_gate_is_run_on_real_cases_and_blocks_are_counted_per_class(self):
+        class Gate:
+            @staticmethod
+            def asked_after_order(event):
+                return "no" if event["last_assistant_message"].endswith("?") else ""
+        cases = [
+            {"bad": True, "order": "do it", "reply": "ok?", "said": "FACEPALM it asked again, a question"},
+            {"bad": True, "order": "do it", "reply": "done", "said": "FACEPALM it asked again, a question"},
+            {"bad": False, "order": "do it", "reply": "fine?", "said": "ok"},
+            {"bad": False, "order": "do it", "reply": "fine", "said": "ok"},
+        ]
+        out = replay.run_gate(cases, Gate)
+        self.assertEqual(out["asks-decided"], {"bad": 2, "blocked": 1, "good": 0, "false_alarms": 0})
+        self.assertEqual(out["all"], {"bad": 2, "blocked": 1, "good": 2, "false_alarms": 1})
+
 
 if __name__ == "__main__":
     unittest.main()
