@@ -33,7 +33,7 @@ Open LAB work, in order:
 | --- | --- | --- |
 | Shipping (priority) | signed path built, stub tests only, never run on the PC; **do not sign yet** | campus `dev`: `drive/docs/specs/pc.md`, `change-and-deploy.md` |
 | PC read | done, read-only, raw logs | campus `receipts/pc-read-2026-12-17/` |
-| Disk (urgent) | thin pool 701/794 GiB, root disk 11 GiB left; CTO Shipping asked for a free-up list, no delete | campus |
+| Disk (urgent) | thin pool 701/794 GiB, root disk 11 GiB left; ranked free-up list ready in `pc.md#freeing-space` (dev 07a2bb74), nothing deleted | campus |
 | Signing blocker | PC `origin` is GitHub, `task release:sign` pushes to Gitea | `pc.md` |
 | GPU | parked; fixes on `dev`, nothing on the PC; `fix/gpu-menu` WIP unmerged | `drive/docs/specs/gpu-service.md` |
 | LAB self-healing | gates on `dev`, unpushed; suite has one old failure | `skills/fix/scripts/` |
@@ -42,7 +42,7 @@ Campus = `/Users/bebote-pro/Development/gear/homelab-infra`. The LAB coaches its
 
 ## Next, in order
 
-1. Read the CTO Shipping disk list; bring the owner the safe deletions as exact commands.
+1. Run the safe lines of `pc.md#freeing-space` (container trim, host caches) on the owner's yes; the rest one line at a time.
 2. Repoint the PC's `origin` to Gitea (PC change: owner's typed yes).
 3. Only then the first signed release (`pc.md`, ordered steps).
 4. LAB: make this handoff a gate (a session with commits or a campus order ends with it fresh), test first.
