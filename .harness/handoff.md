@@ -2,7 +2,32 @@
 
 Written 2026-12-17 by the LAB (desktop session 1d0de25d). Facts from git, receipts and session reports. No session transcript is needed.
 
-## State
+## The LAB (start here if you were asked to pick up the LAB)
+
+You are the LAB director in `cyber-skills`, branch `dev`, not pushed. The LAB's only focus is **self-healing**: when the owner facepalms, a test and a gate stop the same mistake from returning. You coach campus CTOs by message; you do not write in a campus.
+
+Run these first:
+
+    git log --oneline -20
+    python3 skills/fix/scripts/replay.py          # facepalm classes: total, caught, missed, returned
+    python3 skills/fix/scripts/coverage.py gates  # each rule and whether its hook is registered
+
+Built 2026-12-16/17 (tests green except the one old failure below):
+
+| Gate | Stops |
+| --- | --- |
+| `askgate.py` | asking again after his order; handing him staff errands; a progress brief with no tree or table |
+| `tankgate.py` / `railgate.py` | a CTO using hidden subagents (also from a terminal); a CTO typing code with no goldfish; a goldfish brief with no `Skill:` and `Eval:` |
+| `babysitgate.py` | the LAB ordering nesting or a card |
+
+Open LAB work, in order:
+
+1. `replay.py` only counts which facepalm rows carry a gate label. It does not run the gates on the real transcripts, so no number proves a mistake stopped returning. Build that: red test first.
+2. Require this handoff before a session ends (the amnesia cure). A change to `AGENTS.md` or a runbook needs a cooking record (`skills/fix/scripts/cooking.py`).
+3. `replay_test.py` is not listed in `guardrail.toml` (the one failing suite test, `REF_21`); his file, needs his yes.
+4. `receiptgate.py` blocks a campus report of a repo test because it wants a screenshot.
+
+## Campus state
 
 | Stream | State | Where |
 | --- | --- | --- |
@@ -35,4 +60,6 @@ Buddy, not president. Short, emoji bullets, ASCII trees with `#` comments for pr
 
 ## Pick up with
 
-`Read .harness/handoff.md and continue the first open step.`
+In a terminal or any agent, from `/Users/bebote-pro/Development/cyber-skills`:
+
+    Read .harness/handoff.md. You are the LAB. Run its three commands, then start open LAB work 1.
