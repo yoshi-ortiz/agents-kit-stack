@@ -14,8 +14,16 @@ SUFFIX = r"(?:json|jsonl|jpg|jpeg|png|mp4|mkv|md|py|csv|patch|sh|toml|sqlite3)"
 CITED = re.compile(rf"`([^`\s]+/[^`\s]+\.{SUFFIX})(?::\d+)?`|\]\(([^)\s]+\.{SUFFIX})(?::\d+)?\)")
 
 
-def ghosts(reply, root):
-    """Sorted cited paths that resolve to no file. Placeholders, globs, URLs and home paths are left alone."""
+def campuses(root):
+    """Sibling campuses (a guardrail.toml beside the folder) whose files a reply may cite by their own relative path."""
+    home = Path.home() / "Development"
+    found = [d for base in (home, home / "gear") if base.is_dir() for d in base.iterdir() if (d / "guardrail.toml").is_file()]
+    return [d for d in found if d.resolve() != Path(root).resolve()]
+
+
+def ghosts(reply, root, others=None):
+    """Sorted cited paths that resolve to no file here or in a sibling campus. Placeholders, globs, URLs and home paths are left alone."""
+    others = campuses(root) if others is None else others
     out = set()
     for m in CITED.finditer(reply):
         p = m.group(1) or m.group(2)
@@ -24,6 +32,8 @@ def ghosts(reply, root):
         if Path(p).is_absolute():
             if not Path(p).exists():
                 out.add(p)
+            continue
+        if any((Path(o) / p).exists() for o in others):
             continue
         if not (Path(root) / p).exists() and not next(Path(root).rglob(p.lstrip("./")), None):
             out.add(p)

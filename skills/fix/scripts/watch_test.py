@@ -615,6 +615,14 @@ class NoGhostEvidence(unittest.TestCase):
         run = subprocess.run(["python3", "-B", str(script)], input=json.dumps({"transcript_path": str(log), "cwd": str(self.r)}), capture_output=True, text=True)
         self.assertIn("Ghost evidence", run.stdout)
 
+    def test_REF_36_a_path_that_lives_in_a_sibling_campus_is_not_a_ghost(self):
+        other = self.r.parent / (self.r.name + "-campus")
+        (other / "drive" / "docs").mkdir(parents=True)
+        (other / "drive" / "docs" / "models.md").write_text("x")
+        self.addCleanup(__import__("shutil").rmtree, other, True)
+        self.assertEqual(self.g.ghosts("See `drive/docs/models.md`.", self.r, [other]), [])
+        self.assertEqual(self.g.ghosts("See `drive/docs/models.md`.", self.r, []), ["drive/docs/models.md"])
+
     def test_REF_36_real_files_urls_commands_and_short_names_pass(self):
         reply = ("See `docs/evidence/zero.json`, `zero.json`, `evidence/zero.json`, [x](https://a.b/c.md), `python3 -m a.b --out run/new.json`, "
                  "`<out>/annotated.jpg`, `receipts/*.json` and `~/nowhere`.")
