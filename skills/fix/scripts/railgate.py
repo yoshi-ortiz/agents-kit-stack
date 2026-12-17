@@ -171,7 +171,9 @@ GIT_WRITE = re.compile(r"\bgit\s+(?:-C\s+(\S+)\s+)?(?:add|commit|push|merge|reba
 def campus_of(path):
     """The campus folder (holds guardrail.toml, outside the LAB) that contains path, or None."""
     path = Path(path).resolve()
-    return next((p for p in (path, *path.parents) if (p / "guardrail.toml").is_file() and not from_lab(p)), None)
+    # a folder whose `.claude/worktrees` holds this path is the checkout the worktree was cut from: the same repo, never a campus
+    return next((p for p in (path, *path.parents) if (p / "guardrail.toml").is_file() and not from_lab(p)
+                 and (p / ".claude" / "worktrees") not in path.parents), None)
 
 
 def campus_work(payload, err=sys.stderr):

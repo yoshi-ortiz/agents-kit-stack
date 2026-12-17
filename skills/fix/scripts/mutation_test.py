@@ -68,5 +68,27 @@ class MutationTests(unittest.TestCase):
         self.assertEqual(noisy, [], "gates that block the clean twin")
 
 
+class WorktreeIsNotACampusTests(unittest.TestCase):
+    def test_a_lab_worktree_nested_in_the_lab_checkout_may_write_in_itself(self):
+        """The hook script runs from the worktree's own copy, so the LAB root is the worktree; the checkout above it must not read as a campus."""
+        d = Path(tempfile.mkdtemp())
+        wt = d / ".claude" / "worktrees" / "w"
+        wt.mkdir(parents=True)
+        (d / "guardrail.toml").write_text("base = 'dev'\n")
+        (wt / "guardrail.toml").write_text("base = 'dev'\n")
+        real = railgate.from_lab
+        railgate.from_lab = lambda c: bool(c) and str(Path(c).resolve()).startswith(str(wt.resolve()))
+        try:
+            call = {"cwd": str(wt), "tool_name": "Write", "tool_input": {"file_path": str(wt / "rail" / "x.py")}}
+            self.assertEqual(railgate.campus_work(call, err=io.StringIO()), 0)
+            elsewhere = d.parent / "campus-x"
+            elsewhere.mkdir(exist_ok=True)
+            (elsewhere / "guardrail.toml").write_text("base = 'dev'\n")
+            call["tool_input"]["file_path"] = str(elsewhere / "f.py")
+            self.assertEqual(railgate.campus_work(call, err=io.StringIO()), 2)  # a real campus is still protected
+        finally:
+            railgate.from_lab = real
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=0)
