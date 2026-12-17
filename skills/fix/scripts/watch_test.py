@@ -497,6 +497,15 @@ class GeniusIsTheLastLevel(unittest.TestCase):
         self.assertEqual(gate("", lab_root, subagent_type="Explore"), 0)   # a read-only search writes nothing
         self.assertEqual(gate("", "/elsewhere", subagent_type="general-purpose"), 0)   # an unknown caller elsewhere is never frozen
 
+    def test_REF_33_a_cli_architect_is_named_by_its_transcript_so_no_hidden_subagent(self):
+        # session e6e94fb2, 2026-12-16: a terminal CTO has no desktop session file; it ran 7 hidden subagents the owner never saw
+        with tempfile.TemporaryDirectory() as d:
+            tr = Path(d, "t.jsonl")
+            tr.write_text(json.dumps({"type": "custom-title", "customTitle": "CTO \u2022 Contract upgrade", "sessionId": "e6e94fb2"}) + "\n")
+            call = {"tool_name": "Agent", "session_id": "e6e94fb2", "transcript_path": str(tr), "cwd": d,
+                    "tool_input": {"subagent_type": "shot", "isolation": "worktree"}}
+            self.assertEqual(railgate.nesting(call, err=io.StringIO()), 2)
+
     def test_REF_33_a_specialist_starts_nothing(self):
         for title in ("Genius: cross planner", "PC-4 goldfish: header"):
             self.assertEqual(jump.role({"title": title}), "swe")

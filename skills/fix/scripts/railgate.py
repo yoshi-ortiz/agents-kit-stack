@@ -89,10 +89,19 @@ def caller_title(session_id, root=APP_SESSIONS):
     return ""
 
 
+def transcript_title(path):
+    """The last title a transcript records; a terminal session has one there and none in the desktop app's files."""
+    try:
+        found = re.findall(r'"customTitle":\s*("(?:[^"\\]|\\.)*")', Path(path).read_text(errors="ignore"))
+    except (OSError, TypeError):
+        return ""
+    return json.loads(found[-1]) if found else ""
+
+
 def nesting(payload, title=None, err=sys.stderr):
     """Manager > Architect > Genius, and the Genius is the last level. Exit 2 refuses; an unknown caller passes."""
     import jump
-    title = caller_title(payload.get("session_id")) if title is None else title
+    title = caller_title(payload.get("session_id")) or transcript_title(payload.get("transcript_path")) if title is None else title
     who, name, call = jump.role({"title": title}), str(payload.get("tool_name", "")), payload.get("tool_input") or {}
     starts = name.endswith(("start_session", "hand_off_to_session"))
     problem = None
