@@ -22,6 +22,7 @@ Built 2026-12-16/17 (tests green except the one old failure below):
 
 Open LAB work, in order:
 
+0. Owner, 2026-12-17: one declaration per action that runs as a CLI and as a web card, cooked in the LAB, then passed to the campus (ship and sign, shut down, connect). Start from `runbooks.py` and the campus release card. Spec first; not built.
 1. `replay.py` only counts which facepalm rows carry a gate label. It does not run the gates on the real transcripts, so no number proves a mistake stopped returning. Build that: red test first.
 2. Require this handoff before a session ends (the amnesia cure). A change to `AGENTS.md` or a runbook needs a cooking record (`skills/fix/scripts/cooking.py`).
 3. `replay_test.py` is not listed in `guardrail.toml` (the one failing suite test, `REF_21`); his file, needs his yes.
