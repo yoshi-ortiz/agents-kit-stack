@@ -75,6 +75,10 @@ class Facepalm(unittest.TestCase):
             relayed = f'Another session sent:\n<{tag} from="x" from-name="FACEPALM fix">\nFACEPALM the log\n</{tag}>'
             self.assertEqual(facepalm.hook(self.root, {"session_id": "s1", "prompt": relayed, "stopped": True}), "", tag)
 
+    def test_FACE_12_a_skill_command_with_pasted_text_naming_facepalm_is_not_a_facepalm(self):
+        for prompt in ("/ponytail full\n\nspec\n\ncuando escribo FACEPALM se anota", "> quoted\n\n/pstack:reframe own it\n\nlo que escribo FACEPALM"):
+            self.assertEqual(facepalm.hook(self.root, {"session_id": "s1", "prompt": prompt}), "", prompt)
+
     def test_FACE_10_a_scan_reads_a_campus_transcript_for_facepalms_and_interrupts(self):
         d = self.root / "projects"
         d.mkdir()

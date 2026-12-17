@@ -67,6 +67,7 @@ def verdict(c):
 
 PASTED = re.compile(r"<(pasted_content|system-reminder|cross-session-message|agent-message|task-notification)\b.*?</\1[^>]*>", re.S)
 # a message that only relays a peer or a task carries no words of the owner's, whatever wraps it
+SLASH = re.compile(r"^\s*/[\w:-]+", re.M)  # a skill command carries pasted text, not the owner's reaction
 RELAYED = re.compile(r"<(cross-session-message|agent-message|task-notification)\b")
 
 
@@ -89,7 +90,7 @@ def interrupted(transcript):
 def hook(root, event):
     """Log a typed FACEPALM or the words after an interrupt; return the note the model reads, or ''."""
     prompt = str(event.get("prompt", ""))
-    typed = "" if RELAYED.search(prompt) else PASTED.sub(" ", prompt).strip()
+    typed = "" if RELAYED.search(prompt) or SLASH.search(prompt) else PASTED.sub(" ", prompt).strip()
     stopped = event.get("stopped") or interrupted(event.get("transcript_path") or "")
     if not typed or not (stopped or re.search(r"\bFACEPALM\b|^(?i:facepalm)\b(?![.\w-])", typed)):
         return ""
