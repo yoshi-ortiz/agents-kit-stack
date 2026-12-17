@@ -15,6 +15,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import facepalm  # noqa: E402
 
 CLASSES = (
+    ("no-words", r"\A\s*\Z"),
+    ("stopped-tool", r"interrupted by user for tool use"),
+    ("interrupted", r"Request interrupted"),
+    ("session-pointer", r"session-mentions|^@\["),
+    ("off-definition", r"psicotic|psychotic|behave as defined"),
     ("self-helpless", r"helples|no tool can"),
     ("voice-misread", r"voice call"),
     ("misread-target", r"chaos|CONTEXT/|\bDIR\b|root context|unslop|ubiquitous"),
