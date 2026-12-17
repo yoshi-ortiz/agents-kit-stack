@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+import sys
 import unittest
 from pathlib import Path
 
@@ -41,8 +42,11 @@ class BabysitGate(unittest.TestCase):
 class NoCardOrder(unittest.TestCase):
     """2026-12-16: every goldfish the CTO started on a turn the LAB opened became a card the owner had to click."""
 
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import babysitgate as gate
+
     def test_the_lab_messages_that_made_cards_are_refused_and_a_cancel_passes(self):
-        send = lambda text: babysitgate.verdict({"tool_name": "SendMessage", "tool_input": {"message": text}})
+        send = lambda text: self.gate.verdict({"tool_name": "SendMessage", "tool_input": {"message": text}})
         for text in ("2. Make one click enough: replace the Mesa card with one Genius card whose brief is the queue.",
                      "On yes, merge through dev-gate and then propose the next Genius card."):
             self.assertIn("card", send(text), text)
