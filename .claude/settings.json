@@ -101,6 +101,10 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/railgate.py\" curated"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/prosegate.py\""
           }
         ]
       }
