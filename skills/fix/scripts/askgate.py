@@ -53,6 +53,9 @@ def owner_order(path):
     return "" if last.endswith("?") or not ORDER.search(last) else last
 
 
+STAFF = re.compile(r"\b(escr[ií]bele|d[ií]selo|dile t[uú]|cont[eé]stale|abre la tarjeta)\b", re.I)
+
+
 def asked_after_order(event):
     """The reason to block a Stop, or ''. Blocks once: a second stop passes."""
     if event.get("stop_hook_active"):
@@ -62,6 +65,9 @@ def asked_after_order(event):
     except OSError:
         return ""
     reply = event.get("last_assistant_message") or (texts[-1] if texts else "")
+    if STAFF.search(QUOTED.sub(" ", reply)):
+        return ("You are the next line of command: do not hand the owner your staff work (writing to, answering or opening cards for a "
+                "campus session). Direct the staff yourself, or report the limit in one line with no errand")
     body = "\n".join(l for l in reply.splitlines() if not l.lstrip().startswith("TLDR:"))
     body = QUOTED.sub(" ", body).strip()
     question = re.split(r"(?<=[.!?])\s+", body)[-1] if body.endswith("?") else ""

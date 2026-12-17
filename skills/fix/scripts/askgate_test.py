@@ -86,5 +86,17 @@ class AskAfterOrder(unittest.TestCase):
         self.assertEqual(self.stop("Fix them", "Should I go on?", stop_hook_active=True), "")
 
 
+class NoMicromanagingTheOwner(AskAfterOrder):
+    """2026-12-16: the LAB handed the owner its own staff work; he is not the CTO's line manager, the LAB is."""
+
+    def test_ASK_STAFF_1_the_replies_he_corrected_are_held_and_a_result_passes(self):
+        for reply in ("Dos cosas van en el chat de CTO easy: **Escríbele:** une la rama.", "Recomiendo que sí. **Tú:** abre la tarjeta `Genius: pin Mesa`.",
+                      "No puedo ordenarle anidar; díselo tú.", "Para que deje de pedirlas, escríbele una vez en su chat:",
+                      "Te pregunta si archiva la goldfish. Contéstale en su chat."):
+            self.assertIn("line of command", self.stop("is the golliath focused?", reply), reply)
+        self.assertEqual(self.stop("is it focused?", "Le di la orden yo; nada que hacer de tu lado."), "")
+        self.assertEqual(self.stop("status", "Escríbele tú.", stop_hook_active=True), "")
+
+
 if __name__ == "__main__":
     unittest.main()
