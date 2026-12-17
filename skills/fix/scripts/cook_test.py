@@ -18,6 +18,20 @@ class Cook(unittest.TestCase):
         self.assertEqual(cook.verdict({"caught": 1, "false_alarms": 0}, {"caught": 1, "false_alarms": 1}), "reverted")
         self.assertEqual(cook.verdict({"caught": 1, "false_alarms": 0}, {"caught": 1, "false_alarms": 0}), "inconclusive")
 
+    def test_COOK_3_mine_reads_claude_and_codex_and_marks_the_reply_before_a_complaint_bad(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        u = lambda t: {"type": "user", "message": {"content": t}}
+        a = lambda t: {"type": "assistant", "message": {"content": [{"type": "text", "text": t}]}}
+        (d / "c.jsonl").write_text("\n".join(json.dumps(r) for r in [u("do x"), a("done x?"), u("FACEPALM you asked"), a("ok"), u("/skill cuando escribo FACEPALM"), a("hi"), u("thanks")]))
+        got = cook.mine(d / "c.jsonl")
+        self.assertEqual([(c["bad"], c["order"]) for c in got], [(True, "do x"), (False, "do x"), (False, "/skill cuando escribo FACEPALM")])
+        self.assertEqual(got[0]["reply"], "done x?")
+        self.assertEqual(sum(c["bad"] for c in got), 1)
+        m = lambda r, t: {"type": "response_item", "payload": {"type": "message", "role": r, "content": [{"type": "input_text" if r == "user" else "output_text", "text": t}]}}
+        (d / "x.jsonl").write_text("\n".join(json.dumps(r) for r in [m("user", "do y"), m("assistant", "done y"), m("user", "FACEPALM")]))
+        self.assertEqual([(c["bad"], c["reply"]) for c in cook.mine(d / "x.jsonl")], [(True, "done y")])
+
 
 if __name__ == "__main__":
     unittest.main()
