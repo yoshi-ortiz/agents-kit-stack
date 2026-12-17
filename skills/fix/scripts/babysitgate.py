@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coachmsg  # noqa: E402
 
 MIN = 200
+CARD = __import__("re").compile(r"\b(?:propose|offer)\b[^.\n]{0,60}\b(?:card|genius|goldfish)\b|\bgenius card\b", __import__("re").I)
 NEST = __import__("re").compile(r"\bnest\w*\b[^.\n]{0,40}\bgoldfish|\bgoldfish\b[^.\n]{0,40}\bnested\b", __import__("re").I)
 
 
@@ -19,6 +20,9 @@ def verdict(event):
     if event.get("tool_name") not in coachmsg.TOOLS:
         return ""
     text = str((event.get("tool_input") or {}).get("message", ""))
+    if CARD.search(text):
+        return ("Do not order a card: a goldfish a CTO starts on a turn you opened needs the owner's click. Leave the CTO be, "
+                "or have the owner type the order in its chat once")
     if NEST.search(text):
         return "Do not order nesting: goldfishgate already enforces how the CTO starts goldfish, and nested goldfish show on the sidebar, not in ListAgents."
     if len(text) < MIN or coachmsg.ECHO.search(text):

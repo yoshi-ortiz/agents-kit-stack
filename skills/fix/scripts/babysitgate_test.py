@@ -38,5 +38,16 @@ class BabysitGate(unittest.TestCase):
         self.assertEqual(run("PC-21 goldfish report is due. Reply with the first step you will run and its deciding check.").returncode, 0)
 
 
+class NoCardOrder(unittest.TestCase):
+    """2026-12-16: every goldfish the CTO started on a turn the LAB opened became a card the owner had to click."""
+
+    def test_the_lab_messages_that_made_cards_are_refused_and_a_cancel_passes(self):
+        send = lambda text: babysitgate.verdict({"tool_name": "SendMessage", "tool_input": {"message": text}})
+        for text in ("2. Make one click enough: replace the Mesa card with one Genius card whose brief is the queue.",
+                     "On yes, merge through dev-gate and then propose the next Genius card."):
+            self.assertIn("card", send(text), text)
+        self.assertEqual(send("CTO: cancel the approval card; the LAB briefs the owner."), "")
+
+
 if __name__ == "__main__":
     unittest.main()

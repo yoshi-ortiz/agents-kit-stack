@@ -37,6 +37,7 @@ BANNED_START = ("# Interpret as instructions",)
 GATES = (
     ("echo-request", "LAB director", "babysitgate.py", "PreToolUse"),
     ("no-nest-order", "LAB director", "babysitgate.py", "PreToolUse"),
+    ("no-card-order", "LAB director", "babysitgate.py", "PreToolUse"),
     ("ask-after-order", "every role", "askgate.py", "Stop"),
     ("tank-claim", "every role", "tankclaimgate.py", "Stop"),
     ("prose-paragraph", "every role", "prosegate.py", "Stop"),
