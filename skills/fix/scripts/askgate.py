@@ -15,7 +15,8 @@ from pathlib import Path
 LOG = Path.home() / ".claude" / "ask-log"
 TAIL = 250
 ASK = re.compile(r"\b(want me to|shall i|should i|would you like|do you want|say go|say the word|let me know if|is that what you meant|"
-                 r"which (one|option|upgrade|do you)|a/b(/c)?\b|ok to proceed|go ahead\?)", re.I)
+                 r"which (one|option|upgrade|do you)|a/b(/c)?\b|ok to proceed|go ahead\?|yes or no|"
+                 r"say\b[^.\n]{0,15}\band i'?ll|say if you want|tell me if you want)", re.I)
 QUOTED = re.compile(r'```.*?```|`[^`\n]*`|"[^"\n]*"', re.S)
 
 

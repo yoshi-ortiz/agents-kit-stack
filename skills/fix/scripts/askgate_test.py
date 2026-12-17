@@ -14,6 +14,12 @@ class AskGate(unittest.TestCase):
                   "Should I register the hook?", "Let me know if you'd like the rest."):
             self.assertTrue(askgate.asks(t), t)
 
+    def test_ASK_5_the_asks_this_session_ended_with_are_found(self):
+        # session 9ad0f63c, 2026-12-16: replies the owner called litigation; the quotes are stripped before matching
+        for t in ('Say "sí" and I\'ll send that to the CTO.', "Yes or no?", "Tell me if you want it built.",
+                  "Say if you want a cooking record written.", 'Say "guárdalo" and I\'ll put it in .harness/.', "Say so and I'll do it."):
+            self.assertTrue(askgate.asks(t), t)
+
     def test_ASK_1_a_plain_result_is_not(self):
         for t in ("Built it. 12 tests pass.", "Broken: the hook is not registered.", "I want me-time is not an ask."):
             self.assertEqual(askgate.asks(t), [], t)
