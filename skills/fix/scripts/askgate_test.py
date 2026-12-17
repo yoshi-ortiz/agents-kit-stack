@@ -71,6 +71,14 @@ class AskAfterOrder(unittest.TestCase):
         reply = "I'd write the red test first.\n\nShould I build the spec-coverage check, test first?\n\nTLDR: Dime si la construyo."
         self.assertIn("already ordered", self.stop("didn't determdinistic catch this? the whole purpose of the opus spec commit was to fresh develop that campus project", reply))
 
+    def test_ASK_ORDER_6_transcript_1d0de25d_an_affirmed_order_in_his_words_then_an_answered_question(self):
+        # 2026-12-16: he had already approved the contract; the reply asked him again
+        reply = "Leí el campus y tu archivo.\n\n¿Tu borrador reemplaza lo aceptado el 15 de diciembre, o los permisos siguen en CT 101?\n\nTLDR: Decide si reemplaza."
+        owner = "sounds good.\nthe campus is @[CTO • ARCHI Upgrade], don't prompt it yet.\n\nread only context that environment"
+        self.assertIn("already ordered", self.stop(owner, reply))
+        # session bd0f1f32: a yes followed by a question only his eyes can answer passes (bare yes as an order blocked 7 such turns)
+        self.assertEqual(self.stop("Sí, corta", "El mat está fuera. ¿Desbloqueó y cortó bien: sí, funcionó, o no?"), "")
+
     def test_ASK_ORDER_3_a_question_from_the_owner_an_outward_step_and_a_second_stop_pass(self):
         self.assertEqual(self.stop("what happened?", "Want me to fix it?"), "")
         self.assertEqual(self.stop("Fix them", "Fixed. Push dev now?"), "")

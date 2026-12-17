@@ -26,6 +26,7 @@ def asks(text):
     return [m.group(0) for m in ASK.finditer(QUOTED.sub(" ", body).strip()[-TAIL:])]
 
 ORDER = re.compile(r"^\W*(?:please[, ]+|yes[,. ]+|ok[,. ]+)*(?:fix|edit|build|implement|apply|heal|do|go|spawn|deliver|commit|approve|run)\b"
+                   r"|^\W*sounds good\b"
                    r"|\bfacepalm\b.{0,80}\bfix\b|\bplease\b.{0,40}\b(?:auto[- ]?heal|fix|implement|build)\b", re.I | re.S)
 MISSED = re.compile(r"\b(?:why )?(?:didn'?t|did not|doesn'?t|does not|isn'?t|wasn'?t)\b[^?]{0,40}\b(?:catch|detect|flag|block|check)\b", re.I)
 OUTWARD = re.compile(r"\b(push|deploy|merge|delete|publish|send|spend|install|reboot)\b", re.I)
