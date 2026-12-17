@@ -42,6 +42,11 @@ class Replay(unittest.TestCase):
         prose = out["prose-not-delivery"]
         self.assertEqual((prose["total"], prose["caught"], prose["missed"], prose["returned"]), (2, 0, 2, 0))
 
+    def test_REPLAY_6_one_mistake_logged_twice_by_the_hooks_counts_once(self):
+        a = fp("FACEPALM: GOLDFISH ARE NESTED SESSIONS ON SIDEBAR, THAT HOOK ALREADY WORKED")
+        b = fp("<!-- attach -->\n> FACEPALM: GOLDFISH ARE NESTED SESSIONS ON SIDEBAR, THAT HOOK ALREADY WORKED\n\n/pstack:correct", session="t")
+        self.assertEqual(len(replay.unique([a, b, fp("another mistake")])), 2)
+
     def test_REPLAY_3_the_command_prints_the_same_numbers_twice(self):
         with tempfile.TemporaryDirectory() as d:
             folder = Path(d) / ".harness/facepalms"

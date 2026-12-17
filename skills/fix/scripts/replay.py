@@ -39,6 +39,17 @@ def classify(what):
     return "other"
 
 
+def unique(data):
+    """One mistake the hooks logged twice (typed, then the attached copy) counts once, by its words without markup."""
+    seen, out = set(), []
+    for r in data:
+        key = re.sub(r"<!-- attach -->|^\s*>\s?|\W+", "", r.get("what", "")[:200], flags=re.M).lower()[:60]
+        if not any(key.startswith(k) or k.startswith(key) for k in seen):
+            seen.add(key)
+            out.append(r)
+    return out
+
+
 def table(data, gates):
     out = {}
     seen = {}
@@ -55,7 +66,7 @@ def table(data, gates):
 
 
 def report(root, held=False):
-    data = [r for r in facepalm.rows(root) if held_out(r) == held]
+    data = unique([r for r in facepalm.rows(root) if held_out(r) == held])
     t = table(data, facepalm.rules(root))
     lines = [f"{'class':20} total caught missed returned"]
     for c, v in sorted(t.items(), key=lambda kv: -kv[1]["total"]):
