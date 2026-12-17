@@ -473,6 +473,27 @@ class PeerQA(unittest.TestCase):
         self.assertEqual(self.peerqa.unreviewed(self.r, self.base), [])
 
 
+class CtoLeads(unittest.TestCase):
+    """session 5cad7bb2 "CTO easy", 2026-12-16: it typed and committed the GPU work itself and started no goldfish."""
+
+    def turn(self, title, *calls):
+        with tempfile.TemporaryDirectory() as d:
+            rows = [{"type": "custom-title", "customTitle": title}]
+            rows += [{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": n, "input": i}]}} for n, i in calls]
+            tr = Path(d, "t.jsonl")
+            tr.write_text("\n".join(map(json.dumps, rows)))
+            return railgate.hands_on({"session_id": "x", "transcript_path": str(tr)})
+
+    def test_REF_33_a_cto_that_commits_code_with_no_goldfish_is_held_at_its_brief(self):
+        commit = ("Bash", {"command": "cd /c && git add -A && git commit -q -m 'feat(gpu): boot log [dev.gpu]'"})
+        self.assertIn("goldfish", self.turn("CTO easy", commit))
+        start = ("mcp__ccd_session__start_session", {"title": "Genius: PC-23 boot log"})
+        self.assertIsNone(self.turn("CTO easy", start, commit))   # it leads one
+        self.assertIsNone(self.turn("CTO easy", ("Bash", {"command": "git commit -m 'docs(specs): mark it'"})))
+        self.assertIsNone(self.turn("Genius: PC-23", commit))     # the goldfish types
+        self.assertIsNone(self.turn("COOKING", commit))
+
+
 class GeniusIsTheLastLevel(unittest.TestCase):
     def run_gate(self, caller, tool, **call):
         return railgate.nesting({"tool_name": tool, "tool_input": call}, title=caller, err=io.StringIO())

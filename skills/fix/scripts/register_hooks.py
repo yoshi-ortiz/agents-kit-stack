@@ -22,6 +22,7 @@ HOOKS = (
     ("PreToolUse", "mcp__ccd_session__start_session|mcp__ccd_session__hand_off_to_session", "railgate.py session"),   # no Genius or Manager under the LAB
     ("UserPromptSubmit", None, "facepalm.py hook"),   # a typed FACEPALM or an interrupt is logged at once
     ("Stop", None, "facepalm.py stop"),   # a facepalm with no gate holds the reply once
+    ("PreToolUse", "mcp__ccd_turn__wrap_up", "railgate.py brief"),   # a decided ask; a CTO that types its own code
     ("PreToolUse", "Bash", "railgate.py release"),   # a release page is written only where the president is asked
     ("Stop", None, "railgate.py curated"),   # a curated file never cites a disregarded folder
     ("Stop", None, "uigate.py"),          # a UI claim needs a passing UI test of this app

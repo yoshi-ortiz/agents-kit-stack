@@ -42,6 +42,7 @@ GATES = (
     ("prose-paragraph", "every role", "prosegate.py", "Stop"),
     ("genius-under-architect", "LAB director", "railgate.py session", "PreToolUse"),
     ("lab-coaches-campus", "LAB director", "railgate.py campus-work", "PreToolUse"),
+    ("cto-leads-goldfish", "Architect (CTO)", "railgate.py brief", "PreToolUse"),
     ("facepalm-loop", "LAB director", "facepalm.py stop", "Stop"),
     ("no-slop-links", "every role", "railgate.py curated", "Stop"),
     ("president-releases", "every role", "railgate.py release", "PreToolUse"),

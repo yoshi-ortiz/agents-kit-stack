@@ -226,9 +226,45 @@ def invalid_topic(call):
     return dementia_gate.prefix_topic_error(str(call.get("ask") or ""))
 
 
+HELD = "a CTO leads, it does not type"
+
+
+def hands_on(payload):
+    """A CTO's brief is held once when it committed code itself and never started a goldfish (docs commits pass)."""
+    import jump
+    path = payload.get("transcript_path")
+    title = caller_title(payload.get("session_id")) or transcript_title(path)
+    if jump.role({"title": title}) != "cto":
+        return None
+    try:
+        lines = Path(path).read_text(errors="ignore").splitlines()
+    except (OSError, TypeError):
+        return None
+    typed = False
+    for line in lines:
+        try:
+            content = (json.loads(line).get("message") or {}).get("content")
+        except (ValueError, AttributeError):
+            continue
+        for b in content if isinstance(content, list) else []:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_result" and HELD in str(b.get("content")):
+                return None   # said once
+            name, call = str(b.get("name", "")), b.get("input") or {}
+            if name.endswith("start_session") and jump.role({"title": call.get("title", "")}) == "swe":
+                return None   # it leads one
+            command = str(call.get("command", ""))
+            if name == "Bash" and re.search(r"\bgit\b[^\n;&|]*\bcommit\b", command) and not re.search(r"\bdocs[(:]", command):
+                typed = True
+    if typed:
+        return (f"{HELD}: you committed code yourself with no goldfish open. Before your next ticket call start_session with a title "
+                "that opens `Genius:`, a named model and effort, then read its diff and run the deciding check")
+
+
 def brief(payload, err=sys.stderr):
     call = payload.get("tool_input") or {}
-    problems = [p for p in (decided_ask(call), invalid_topic(call), wrong_language(call, owner_language(payload.get("cwd") or ".")), patronizing(call)) if p]
+    problems = [p for p in (decided_ask(call), invalid_topic(call), wrong_language(call, owner_language(payload.get("cwd") or ".")), patronizing(call), hands_on(payload)) if p]
     for problem in problems:
         print(f"rail gate: {problem}", file=err)
     return 2 if problems else 0
