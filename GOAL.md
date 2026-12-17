@@ -1,9 +1,9 @@
 # Goal
 
-**Root focus: the owner's words for the LAB, [spec/lab-verbatim.draft.md](spec/lab-verbatim.draft.md). Read them before anything below.**
-
 Run once, dementia cured for life. One `bigbang` run puts a checkout on a strong agentic rail; from then on **/kit**, /check and **/fix** keep every agent
 on it, on every host, and the owner never steers the same thing twice. Pillars, parts and reward: [spec/v1.draft.md](spec/v1.draft.md).
+
+**Root focus: the owner's words for the LAB, [spec/lab-verbatim.draft.md](spec/lab-verbatim.draft.md). Read them before anything below.**
 
 ## Agent domain tools
 SKILLS
