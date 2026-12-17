@@ -2,6 +2,12 @@
 
 Written 2026-12-17 by the LAB director. Facts from git and transcripts. The owner's rules at the end are his words; follow them.
 
+## The owner never retypes
+
+A hook prints this file at every session start, in any account and on any branch. **Any message from the owner, even one word, means: do the first open step of "Do, in order" and report it.** Do not ask him to repeat what is here. One LAB at a time: if another LAB session is running, read only and say so in one line.
+
+His asks, 2026-12-17, verbatim: "i can't afford typing so long for no fixes nor results" · "you are required to deep spec the signing ux" · "i expect to only sso" · "lanza un nuevo goldfish para definir una cli powerful feature rich, con algun framework light, we can develop a small gap if any".
+
 ## You are the LAB director, on a fresh CLI session
 
 Start in a worktree cut from `dev` (so the project hooks exist; the first line of the session says `gates live here: 18 of 18`):
