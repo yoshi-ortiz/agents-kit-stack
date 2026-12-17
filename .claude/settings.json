@@ -65,6 +65,15 @@
           }
         ],
         "matcher": "Bash"
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/skills/fix/scripts/railgate.py\" brief"
+          }
+        ],
+        "matcher": "mcp__ccd_turn__wrap_up"
       }
     ],
     "Stop": [
