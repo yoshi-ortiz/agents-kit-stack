@@ -1,24 +1,35 @@
 """replay: one command that replays the owner's logged facepalms and prints, per failure class, how many a registered gate caught, missed and let return.
 
-  python3 replay.py [ROOT]     table: class, total, caught, missed, returned (same input, same numbers)
+  python3 replay.py [ROOT] [--held-out]     table (fit rows by default, the 30% held out with the flag): class, total, caught, missed, returned (same input, same numbers)
 caught = the facepalm carries a registered gate (`coverage.py gates`); missed = it has none; returned = it came after an earlier
 facepalm of the same class that already had a gate, so that gate did not stop it. Classes come from the owner's own wordings.
 Reads `.harness/facepalms/*.jsonl` only. Stdlib, no model.
 """
 import re
 import sys
+import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import facepalm  # noqa: E402
 
 CLASSES = (
+    ("self-helpless", r"helples|no tool can"),
+    ("voice-misread", r"voice call"),
+    ("misread-target", r"chaos|CONTEXT/|\bDIR\b|root context|unslop|ubiquitous"),
+    ("wrong-format", r"\bcsv\b|blockcode|render"),
+    ("decides-for-owner", r"declared|decided for|split it from"),
     ("asks-decided", r"\bask|question|approval"),
     ("prose-not-delivery", r"prose|nothing is implemented|recap|under.?deliver"),
     ("wrong-role", r"goldfish|nested|nest|campus|CTO|started the|relay"),
-    ("unverified-claim", r"\bUI\b|claim|without (checking|reading)|ghost|verified|hallucinat"),
+    ("unverified-claim", r"\bUI\b|claim|advertised|enforced|without (checking|reading)|ghost|verified|hallucinat"),
     ("owner-brief", r"emoji|button|brief|poll|widget|legib"),
 )
+
+
+def held_out(row):
+    """30% of the facepalms, fixed by a hash of their words, so classes are fit on the other 70% and scored on these."""
+    return zlib.crc32(row.get("what", "").encode()) % 10 < 3
 
 
 def classify(what):
@@ -43,8 +54,8 @@ def table(data, gates):
     return out
 
 
-def report(root):
-    data = facepalm.rows(root)
+def report(root, held=False):
+    data = [r for r in facepalm.rows(root) if held_out(r) == held]
     t = table(data, facepalm.rules(root))
     lines = [f"{'class':20} total caught missed returned"]
     for c, v in sorted(t.items(), key=lambda kv: -kv[1]["total"]):
@@ -55,4 +66,5 @@ def report(root):
 
 
 if __name__ == "__main__":
-    print(report(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[3]))
+    root = next((a for a in sys.argv[1:] if not a.startswith("-")), Path(__file__).resolve().parents[3])
+    print(report(root, "--held-out" in sys.argv))

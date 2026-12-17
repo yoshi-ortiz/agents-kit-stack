@@ -19,6 +19,21 @@ class Replay(unittest.TestCase):
         self.assertEqual(replay.classify("YOU ARE SUPPOSED TO JUST GIVE ME A PRESIDENTIAL BUTTON"), "owner-brief")
         self.assertEqual(replay.classify("something new"), "other")
 
+    def test_REPLAY_4_the_unclassified_owner_wordings_get_their_class(self):
+        self.assertEqual(replay.classify("not the bid what the fuck! the CONTEXT/ DIR!"), "misread-target")
+        self.assertEqual(replay.classify("disregard the root chaos/ dir as slop"), "misread-target")
+        self.assertEqual(replay.classify("must be csv blockcodes, that won't render right in md"), "wrong-format")
+        self.assertEqual(replay.classify("LAB declared the grid parked and split it from the release"), "decides-for-owner")
+        self.assertEqual(replay.classify("interrupted, then: Spoken on a voice call, by a caller: No, te pregunto."), "voice-misread")
+        self.assertEqual(replay.classify("advertised the behavioral model as enforced while the hooks target Desktop names"), "unverified-claim")
+        self.assertEqual(replay.classify("STOP WITH THE SELF HELPLESNESS"), "self-helpless")
+
+    def test_REPLAY_5_thirty_percent_is_held_out_the_same_way_every_run(self):
+        data = [fp(f"mistake {i}") for i in range(100)]
+        held = [r for r in data if replay.held_out(r)]
+        self.assertEqual(held, [r for r in data if replay.held_out(r)])
+        self.assertTrue(20 <= len(held) <= 40)
+
     def test_REPLAY_2_caught_missed_and_returned_are_counted_per_class(self):
         data = [fp("asked again", "echo-request"), fp("asks a question the owner answered"), fp("prose again"), fp("more prose")]
         out = replay.table(data, {"echo-request"})
