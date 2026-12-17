@@ -122,6 +122,11 @@ def nesting(payload, title=None, err=sys.stderr):
             wrong.append("a Genius hill-climbs an eval: the brief needs an `Eval: <command and the number it prints>` line")
         if not re.search(r"(?im)^\s*skill:\s*[\w.-]+:[\w.-]+", str(call.get("prompt", ""))):
             wrong.append("a Genius loads its method: the brief needs `Skill: publisher:skill`, which it loads first with the kit")
+        prompt = str(call.get("prompt", ""))
+        if not re.search(r"(?im)^\s*owner'?s (?:exact )?words?:\s*\S", prompt):
+            wrong.append("a brief carries the owner's words, copied: add an `Owner's words: \"...\"` line, so the goldfish does the job he asked for and no wider")
+        if re.search(r"(?i)\b(?:by|via|with)\s+(?:a\s+)?send_?message\b|reply (?:to me )?by send_?message", prompt):
+            wrong.append("a goldfish started here cannot message back without the owner's click: tell it to report by commit and a REPORT.md in its destination folder")
         problem = "; ".join(wrong) or None
     if problem:
         print(f"rail gate: {problem}", file=err)

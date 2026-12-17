@@ -505,7 +505,7 @@ class GeniusIsTheLastLevel(unittest.TestCase):
         self.assertEqual(self.run_gate(cto, "Agent"), 2)
         self.assertEqual(self.run_gate(cto, "Agent", subagent_type="Explore"), 0)   # a read-only search writes nothing
         start = "mcp__ccd_session__start_session"
-        self.assertEqual(self.run_gate(cto, start, title="Genius: cross planner", prompt="Role: swe\nSkill: a:b\nEval: x", model="claude-sonnet-5-5", effort="low"), 0)
+        self.assertEqual(self.run_gate(cto, start, title="Genius: cross planner", prompt="Owner's words: \"x\"\nRole: swe\nSkill: a:b\nEval: x", model="claude-sonnet-5-5", effort="low"), 0)
         self.assertEqual(self.run_gate(cto, start, title="cross planner", prompt="x"), 2)   # unnamed, it cannot be held as the last level
         self.assertEqual(self.run_gate(cto, start, title="CEO", prompt="shot ROADMAP.md"), 0)   # the campus jump
 
@@ -545,7 +545,7 @@ class GeniusIsTheLastLevel(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertNotIn("Role:", why)   # domain roles were a brainstorm; the line of command names the goldfish (owner)
         self.assertIn("Skill:", why)
-        self.assertEqual(run("Skill: addy-osmani:test-driven-development\nEval: t prints 0")[0], 0)
+        self.assertEqual(run("Owner's words: \"x\"\nSkill: addy-osmani:test-driven-development\nEval: t prints 0")[0], 0)
 
     def test_REF_33_a_specialist_starts_nothing(self):
         for title in ("Genius: cross planner", "PC-4 goldfish: header"):
@@ -630,7 +630,7 @@ class ModelsAndEvalPerRole(unittest.TestCase):
                 self.assertEqual(railgate.codex_launch({**available, **fields}, err=io.StringIO()), expected)
 
     def test_REF_33_a_genius_runs_sonnet_at_low_effort_against_a_named_eval(self):
-        good = {"title": "Genius: t", "prompt": "do it\nRole: swe\nSkill: addy-osmani:test-driven-development\nEval: python3 t.py prints the score", "model": "claude-sonnet-5-5", "effort": "low"}
+        good = {"title": "Genius: t", "prompt": "do it\nOwner's words: \"x\"\nRole: swe\nSkill: addy-osmani:test-driven-development\nEval: python3 t.py prints the score", "model": "claude-sonnet-5-5", "effort": "low"}
         self.assertEqual(self.start(**good), 0)
         self.assertEqual(self.start(**{**good, "model": "claude-haiku-5-5", "effort": "high"}), 0)   # owner: Haiku runs at high effort
         self.assertEqual(self.start(**{**good, "model": "claude-haiku-5-5"}), 2)

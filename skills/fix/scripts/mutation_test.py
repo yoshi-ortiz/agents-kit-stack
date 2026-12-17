@@ -41,8 +41,18 @@ SEEDS = [
     ("askgate closing question", lambda: bool(askgate.asked_after_order(stop("Run the migration now.", "Done with the setup. Should I proceed with the migration?"))), lambda: bool(askgate.asked_after_order(stop("Run the migration now.", "Migration ran; 12 rows changed.")))),
     ("askgate approval nag", lambda: bool(askgate.asked_after_order(stop("Keep going.", "Done. Sigues debiendo las dos aprobaciones para seguir."))), lambda: bool(askgate.asked_after_order(stop("Keep going.", "Done. Lo demás sigue sin ti.")))),
     ("askgate approval nag (en)", lambda: bool(askgate.asked_after_order(stop("Keep going.", "Done. You still owe me two approvals."))), lambda: bool(askgate.asked_after_order(stop("Keep going.", "Done. The rest runs without you.")))),
+    ("goldfish brief without owner's words", lambda: start(OK_BRIEF.replace("Owner's words: \"fix the PC\"\n", "")) == 2, lambda: start(OK_BRIEF) == 2),
+    ("goldfish brief reports by send_message", lambda: start(OK_BRIEF + " Reply to me by send_message.") == 2, lambda: start(OK_BRIEF) == 2),
     ("askgate staff errand", lambda: bool(askgate.asked_after_order(stop("Fix it.", "Please message the campus session and tell it to open the card."))), lambda: bool(askgate.asked_after_order(stop("Fix it.", "I told the campus session myself.")))),
 ]
+
+
+def start(prompt):
+    call = {"title": "Genius: PC-1", "model": "claude-sonnet-5-5", "effort": "low", "prompt": prompt}
+    return railgate.nesting({"tool_name": "mcp__ccd_session__start_session", "tool_input": call}, title="CTO • Shipping", err=io.StringIO())
+
+
+OK_BRIEF = "Owner's words: \"fix the PC\"\nSkill: kit:fix\nEval: python3 t.py prints 5\nReport by commit and REPORT.md."
 
 
 class MutationTests(unittest.TestCase):
