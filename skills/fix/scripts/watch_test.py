@@ -534,7 +534,7 @@ class GeniusIsTheLastLevel(unittest.TestCase):
         self.assertIn("low effort", err.getvalue())
         self.assertIn("Eval:", err.getvalue())
 
-    def test_REF_33_a_genius_brief_names_its_domain_role_and_the_skill_it_loads(self):
+    def test_REF_33_a_genius_brief_names_the_skill_it_loads(self):
         # 2026-12-16: campus goldfish loaded no skill and wore no domain role
         start = {"title": "Genius: x", "model": "claude-sonnet-5-5", "effort": "low"}
         def run(prompt):
@@ -543,9 +543,9 @@ class GeniusIsTheLastLevel(unittest.TestCase):
             return code, err.getvalue()
         code, why = run("Eval: t prints 0")
         self.assertEqual(code, 2)
-        self.assertIn("Role:", why)
+        self.assertNotIn("Role:", why)   # domain roles were a brainstorm; the line of command names the goldfish (owner)
         self.assertIn("Skill:", why)
-        self.assertEqual(run("Role: sre\nSkill: addy-osmani:test-driven-development\nEval: t prints 0")[0], 0)
+        self.assertEqual(run("Skill: addy-osmani:test-driven-development\nEval: t prints 0")[0], 0)
 
     def test_REF_33_a_specialist_starts_nothing(self):
         for title in ("Genius: cross planner", "PC-4 goldfish: header"):
