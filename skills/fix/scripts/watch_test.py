@@ -527,6 +527,13 @@ class GeniusIsTheLastLevel(unittest.TestCase):
                     "tool_input": {"subagent_type": "shot", "isolation": "worktree"}}
             self.assertEqual(railgate.nesting(call, err=io.StringIO()), 2)
 
+    def test_REF_33_one_refusal_names_every_rule_of_a_genius_start(self):
+        # session 5cad7bb2, 2026-12-16: refused for effort, fixed, then refused again for the Eval line
+        err = io.StringIO()
+        railgate.nesting({"tool_name": "mcp__ccd_session__start_session", "tool_input": {"title": "Genius: x", "model": "claude-sonnet-5-5", "effort": "high", "prompt": "do it"}}, title="CTO easy", err=err)
+        self.assertIn("low effort", err.getvalue())
+        self.assertIn("Eval:", err.getvalue())
+
     def test_REF_33_a_specialist_starts_nothing(self):
         for title in ("Genius: cross planner", "PC-4 goldfish: header"):
             self.assertEqual(jump.role({"title": title}), "swe")

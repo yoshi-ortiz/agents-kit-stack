@@ -115,10 +115,12 @@ def nesting(payload, title=None, err=sys.stderr):
     if (not problem and starts and jump.role({"title": call.get("title", "")}) == "swe"
             and call.get("initiation") != "offer" and not call.get("proposal_id")):
         model, effort = str(call.get("model") or ""), call.get("effort")
+        wrong = []
         if not re.search(r"sonnet|haiku", model) or effort != ("high" if "haiku" in model else "low"):
-            problem = "a Genius runs Sonnet at low effort or Haiku at high effort: pass model and effort"
-        elif not re.search(r"(?im)^\s*eval:\s*\S", str(call.get("prompt", ""))):
-            problem = "a Genius hill-climbs an eval: the brief needs an `Eval: <command and the number it prints>` line"
+            wrong.append("a Genius runs Sonnet at low effort or Haiku at high effort: pass model and effort")
+        if not re.search(r"(?im)^\s*eval:\s*\S", str(call.get("prompt", ""))):
+            wrong.append("a Genius hill-climbs an eval: the brief needs an `Eval: <command and the number it prints>` line")
+        problem = "; ".join(wrong) or None
     if problem:
         print(f"rail gate: {problem}", file=err)
     return 2 if problem else 0
@@ -259,7 +261,8 @@ def hands_on(payload):
                 typed = True
     if typed:
         return (f"{HELD}: you committed code yourself with no goldfish open. Before your next ticket call start_session with a title "
-                "that opens `Genius:`, a named model and effort, then read its diff and run the deciding check")
+                "that opens `Genius:`, model claude-sonnet-5-5 at effort low, and an `Eval: <command and its number>` line in the prompt; "
+                "then read its diff and run the deciding check")
 
 
 def brief(payload, err=sys.stderr):
