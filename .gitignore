@@ -9,3 +9,7 @@ private/
 !.harness/tanks/
 !.harness/*.csv
 !.harness/runbooks.html
+# campus cases stay local: only the LAB's own chats are tracked
+.harness/evals/cases/*
+!.harness/evals/cases/-Users-bebote-pro-Development-cyber-skills.jsonl
+!.harness/evals/cases/codex-cyber-skills.jsonl

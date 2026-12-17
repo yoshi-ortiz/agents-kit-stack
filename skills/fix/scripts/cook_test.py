@@ -32,6 +32,15 @@ class Cook(unittest.TestCase):
         (d / "x.jsonl").write_text("\n".join(json.dumps(r) for r in [m("user", "do y"), m("assistant", "done y"), m("user", "FACEPALM")]))
         self.assertEqual([(c["bad"], c["reply"]) for c in cook.mine(d / "x.jsonl")], [(True, "done y")])
 
+    def test_COOK_4_each_chat_folder_has_its_own_case_file_and_a_codex_session_is_named_by_its_folder(self):
+        import json, tempfile, pathlib
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / ".codex").mkdir()
+        (d / ".codex/a.jsonl").write_text(json.dumps({"type": "session_meta", "payload": {"cwd": "/x/campus-one"}}))
+        self.assertEqual(cook.source(d / ".codex/a.jsonl"), "codex-campus-one")
+        self.assertEqual(cook.source(pathlib.Path("/h/.claude/projects/-p-one/s.jsonl")), "-p-one")
+        self.assertEqual(cook.source(pathlib.Path("/h/.codex/sessions/2026/a.jsonl")), "codex-unknown")
+
 
 if __name__ == "__main__":
     unittest.main()

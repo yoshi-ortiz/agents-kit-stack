@@ -4,7 +4,7 @@
   python3 cook.py mine TRANSCRIPT.jsonl...    add cases mined from Claude or Codex transcripts to the cases file (a facepalm or interrupt = bad, a pair the owner let pass = good, 5 per file)
   python3 cook.py missed GATE [CASES.jsonl]   list the bad cases the gate at HEAD does not block: the queue for the next gate change
 A case is {"order": the owner's last message, "reply": the closing reply, "bad": true when the gate must block it}.
-Default cases: .harness/evals/gatecases.jsonl. A gate version is loaded from `git show REV:GATE`. Stdlib, no model.
+Default cases: gatecases.jsonl plus .harness/evals/cases/<source>.jsonl, one file per chat folder. A gate version is loaded from `git show REV:GATE`. Stdlib, no model.
 """
 import importlib.util
 import json
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import facepalm  # noqa: E402
 
-CASES = ROOT / ".harness/evals/gatecases.jsonl"
+CASES = ROOT / ".harness/evals/cases"  # one file per source chat folder; merged only when a gate is judged
 GOOD_PER_FILE = 5
 
 
@@ -91,6 +91,17 @@ def mine(path):
     return bad + good[:GOOD_PER_FILE]
 
 
+def source(path):
+    """The campus a transcript belongs to: its Claude project folder, or the folder a Codex session ran in."""
+    p = Path(path)
+    if ".codex" not in p.parts:
+        return p.parent.name
+    try:
+        return "codex-" + Path(json.loads(p.read_text().splitlines()[0])["payload"]["cwd"]).name
+    except (OSError, ValueError, KeyError, IndexError):
+        return "codex-unknown"
+
+
 def add(cases_file, found):
     have = [json.loads(l) for l in cases_file.read_text().splitlines() if l.strip()] if cases_file.exists() else []
     seen = {(c["order"], c["reply"]) for c in have}
@@ -105,19 +116,22 @@ def missed(gate, cases):
     return [c for c in cases if c["bad"] and not blocks(mod, c)]
 
 
-def read(path):
-    return [json.loads(l) for l in Path(path).read_text().splitlines() if l.strip()]
+def read(path=None):
+    """One file or folder of cases; with none, the hand-written ones plus every source's file."""
+    files = [ROOT / ".harness/evals/gatecases.jsonl", *sorted(CASES.glob("*.jsonl"))] if path is None else sorted(Path(path).glob("*.jsonl")) if Path(path).is_dir() else [Path(path)]
+    return [json.loads(l) for f in files if f.exists() for l in f.read_text().splitlines() if l.strip()]
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "mine":
-        print(f"added {add(CASES, [c for p in sys.argv[2:] for c in mine(p)])} cases to {CASES}")
+        for key in sorted({source(p) for p in sys.argv[2:]}):
+            print(f"{key}: added {add(CASES / (key + '.jsonl'), [c for p in sys.argv[2:] if source(p) == key for c in mine(p)])}")
     elif sys.argv[1] == "missed":
         import replay
-        left = missed(sys.argv[2], read(sys.argv[3] if len(sys.argv) > 3 else CASES))
+        left = missed(sys.argv[2], read(sys.argv[3] if len(sys.argv) > 3 else None))
         for name, n in sorted(((k, sum(replay.classify(c.get("said", "")) == k for c in left)) for k in {replay.classify(c.get("said", "")) for c in left}), key=lambda x: -x[1]):
             print(f"{n:4d}  {name}")
     else:
         gate, old, new = sys.argv[1:4]
-        a, b = run(gate, old, read(sys.argv[4] if len(sys.argv) > 4 else CASES)), run(gate, new, read(sys.argv[4] if len(sys.argv) > 4 else CASES))
+        a, b = run(gate, old, read(sys.argv[4] if len(sys.argv) > 4 else None)), run(gate, new, read(sys.argv[4] if len(sys.argv) > 4 else None))
         print(f"old {a}\nnew {b}\n{verdict(a, b)}")
