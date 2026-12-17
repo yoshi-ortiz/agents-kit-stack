@@ -2,6 +2,16 @@
 
 Written 2026-12-17 by the LAB (desktop session 1d0de25d). Facts from git, receipts and session reports. No session transcript is needed.
 
+## One goal now (2026-12-17, context limit)
+
+**The PC is migrated to the contract** (owner: "fix this first"), and you babysit CTO Shipping (desktop session `local_5d161dc2-aae9-4784-b864-96e906a234ed`) by message until it is. Everything else waits.
+
+- Done on the PC, by the owner: 190 GB freed; root disk 84%; step 1 (guests blocked, plain root keys out, SSH passwords off; `ssh refri-pc` uses Touch ID); homelab certificate installed.
+- Open step: CTO Shipping owes the signing UX spec (no code) in the campus `drive/docs/specs/`. Read it, give it to him in few lines.
+- Next on the PC, each on his click (`pc.md`): read token made on the PC from the web console; `task release:sign` (card); move the PC to the first tag; backups on the USB disk (not yet seen by the PC).
+- Later: SSO for Proxmox (keep root as break-glass); clean shutdown with notice; the LAB's `ACT-1..8` (`spec/v1.draft.md`), spec only until he says code.
+- He talks by voice too: answer short, do not interrupt, do not prototype when he asked for a spec.
+
 ## The LAB (start here if you were asked to pick up the LAB)
 
 You are the LAB director in `cyber-skills`, branch `dev`, not pushed. The LAB's only focus is **self-healing**: when the owner facepalms, a test and a gate stop the same mistake from returning. You coach campus CTOs by message; you do not write in a campus.
