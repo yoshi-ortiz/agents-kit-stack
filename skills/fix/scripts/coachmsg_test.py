@@ -42,7 +42,7 @@ class CoachMsg(unittest.TestCase):
     def test_COACH_4_the_builder_writes_the_four_fields_as_a_teammate_note_that_passes_its_own_lint(self):
         msg = coachmsg.build(goal="the grid replica drawn on the mat", changed="full control granted", source="`docs/handoff-2026-12-09.md`", check="`python3 go.sh --click` then the marked GIF")
         self.assertEqual(coachmsg.lint(msg), [])
-        for word in ("Goal:", "What changed:", "Source:", "Deciding check:", "Teammate note"):
+        for word in ("Goal:", "What changed:", "Source:", "Deciding check:", "Reply:", "Teammate note"):
             self.assertIn(word, msg)
         self.assertLess(len(msg), 1200)
 

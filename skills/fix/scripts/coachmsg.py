@@ -33,7 +33,8 @@ def lint(text):
 def build(goal, changed, source, check, lead=""):
     to = f" to the {lead}" if lead else ""
     return (f"Teammate note from the LAB{to}, not an order: the files below decide. You keep dispatch.\n"
-            f"Goal: {goal}\nWhat changed: {changed}\nSource: {source}\nDeciding check: {check}")
+            f"Goal: {goal}\nWhat changed: {changed}\nSource: {source}\nDeciding check: {check}\n"
+            "Reply: a campus reply may not reach the LAB; put the answer in your last chat message, the LAB reads your transcript.")
 
 
 def verdict(event):
