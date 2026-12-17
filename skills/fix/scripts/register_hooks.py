@@ -28,7 +28,8 @@ HOOKS = (
     ("Stop", None, "preachgate.py"),      # an enforcement claim needs a check that exists
     ("Stop", None, "preachgate.py log"),  # done with nothing run after the last change, logged
     ("Stop", None, "askgate.py"),         # closing asks per session, logged
-    ("Stop", None, "prosegate.py"),       # a final reply with a long prose paragraph is rewritten as results
+    ("Stop", None, "tankclaimgate.py"),   # a tank percent needs a fresh plan reading behind it
+    ("Stop", None, "prosegate.py"),      # a final reply with a long prose paragraph is rewritten as results
     ("Stop", None, "behavioral_outcomes.py hook --host claude"),
     ("Stop", None, "grantgate.py"),       # an approval the owner typed is not asked for again
 )
