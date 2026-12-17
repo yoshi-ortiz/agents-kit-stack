@@ -33,7 +33,7 @@ def ghosts(reply, root, others=None):
             if not Path(p).exists():
                 out.add(p)
             continue
-        if any((Path(o) / p).exists() for o in others):
+        if any((Path(o) / p).exists() or next(Path(o).rglob(p.lstrip("./")), None) for o in others):
             continue
         if not (Path(root) / p).exists() and not next(Path(root).rglob(p.lstrip("./")), None):
             out.add(p)
