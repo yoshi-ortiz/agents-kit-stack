@@ -40,6 +40,7 @@ GATES = (
     ("no-card-order", "LAB director", "babysitgate.py", "PreToolUse"),
     ("ask-after-order", "every role", "askgate.py", "Stop"),
     ("no-staff-errands", "LAB director", "askgate.py", "Stop"),
+    ("progress-is-a-tree", "every role", "askgate.py", "Stop"),
     ("tank-claim", "every role", "tankclaimgate.py", "Stop"),
     ("prose-paragraph", "every role", "prosegate.py", "Stop"),
     ("genius-under-architect", "LAB director", "railgate.py session", "PreToolUse"),

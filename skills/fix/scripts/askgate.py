@@ -56,6 +56,24 @@ def owner_order(path):
 STAFF = re.compile(r"\b(escr[ií]bele|d[ií]selo|dile t[uú]|cont[eé]stale|abre la tarjeta)\b", re.I)
 
 
+PROGRESS = re.compile(r"^\W*(?:please[, ]+)?(?:(?:draw|brief|show|give)\b[^.\n]{0,30}\bprogress|(?:dame|dibuja|muestra)\b[^.\n]{0,30}\bavance)\b", re.I | re.M)   # an order, not talk about briefs
+
+
+def last_typed(path):
+    """The owner's last typed message, order or not."""
+    last = ""
+    for line in Path(path).read_text(errors="ignore").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        content = (row.get("message") or {}).get("content")
+        text = content if isinstance(content, str) else " ".join(c.get("text", "") for c in content or [] if isinstance(c, dict) and c.get("type") == "text")
+        if row.get("type") == "user" and not row.get("isMeta") and not row.get("isSidechain") and text.strip() and not text.lstrip().startswith("<"):
+            last = text
+    return last
+
+
 def asked_after_order(event):
     """The reason to block a Stop, or ''. Blocks once: a second stop passes."""
     if event.get("stop_hook_active"):
@@ -68,6 +86,13 @@ def asked_after_order(event):
     if STAFF.search(QUOTED.sub(" ", reply)):
         return ("You are the next line of command: do not hand the owner your staff work (writing to, answering or opening cards for a "
                 "campus session). Direct the staff yourself, or report the limit in one line with no errand")
+    try:
+        typed = last_typed(event.get("transcript_path", ""))
+    except OSError:
+        typed = ""
+    if PROGRESS.search(typed) and "\u2514\u2500\u2500" not in reply:
+        return ("A progress brief is the codebase tree: one folder per line with its status mark, in a text block, "
+                "then what was not checked and one recommendation. No table")
     body = "\n".join(l for l in reply.splitlines() if not l.lstrip().startswith("TLDR:"))
     body = QUOTED.sub(" ", body).strip()
     question = re.split(r"(?<=[.!?])\s+", body)[-1] if body.endswith("?") else ""

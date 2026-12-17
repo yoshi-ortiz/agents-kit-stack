@@ -99,5 +99,19 @@ class NoMicromanagingTheOwner(AskAfterOrder):
         self.assertEqual(self.stop("status", "Evidencia: «escríbele», «abre la tarjeta»."), "")  # quoting the mistake is not the mistake
 
 
+class ProgressIsATree(AskAfterOrder):
+    """session 1d0de25d, 2026-12-16: asked for progress, it got a table; he wanted the codebase tree."""
+
+    def test_TREE_1_a_progress_brief_with_no_tree_is_held_and_a_tree_passes(self):
+        table = "| Orden | Paso | Comando |\n| --- | --- | --- |\n| 1 | GPU | x |"
+        tree = "```text\nhost/\n\u251c\u2500\u2500 arbiter/ \u2705\n\u2514\u2500\u2500 menu/ \U0001f536\n```"
+        for owner in ("draw the progress tree with what's done on the gpu", "dame el avance"):
+            self.assertIn("tree", self.stop(owner, table), owner)
+            self.assertEqual(self.stop(owner, tree), "", owner)
+        self.assertEqual(self.stop("is the test still in progress?", "Sigue corriendo."), "")
+        for talk in ("this is what i mean by progress briefing, take ux note", "we're missing a spanish briefing prompt. should only brief progress"):
+            self.assertEqual(self.stop(talk, "Anotado."), "", talk)   # talking about briefs asks for none
+
+
 if __name__ == "__main__":
     unittest.main()
