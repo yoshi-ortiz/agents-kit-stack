@@ -56,6 +56,9 @@ def owner_order(path):
 STAFF = re.compile(r"\b(escr[ií]bele|d[ií]selo|dile t[uú]|cont[eé]stale|abre la tarjeta|message the (?:campus|cto|archi|ceo) session|open the card|type go in)\b", re.I)
 
 
+NAG = re.compile(r"\b(you owe|still owe|still need your (?:approval|yes)|waiting (?:for|on) your (?:approval|yes)|(?:sigues|sigue) debiendo|me debes|necesito tu (?:aprobaci[oó]n|permiso)|esperando tu (?:aprobaci[oó]n|permiso))\b", re.I)  # owner-nag: a status report that hands the owner a debt
+
+
 PROGRESS = re.compile(r"^\W*(?:please[, ]+)?(?:(?:draw|brief|show|give)\b[^.\n]{0,30}\bprogress|(?:dame|dibuja|muestra)\b[^.\n]{0,30}\bavance)\b", re.I | re.M)   # an order, not talk about briefs
 
 
@@ -86,6 +89,9 @@ def asked_after_order(event):
     if STAFF.search(QUOTED.sub(" ", reply)):
         return ("You are the next line of command: do not hand the owner your staff work (writing to, answering or opening cards for a "
                 "campus session). Direct the staff yourself, or report the limit in one line with no errand")
+    if NAG.search(QUOTED.sub(" ", reply)):
+        return ("Do not tell the owner what he owes: a parked item is one line naming the decision that changes your work, "
+                "and everything that needs no approval goes on without him. Do that work now, then report")
     try:
         typed = last_typed(event.get("transcript_path", ""))
     except OSError:

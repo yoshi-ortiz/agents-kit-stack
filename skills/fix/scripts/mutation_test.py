@@ -39,6 +39,8 @@ SEEDS = [
     ("babysitgate nest", lambda: bool(babysitgate.verdict(msg("Order the CTO to nest the goldfish under it."))), lambda: bool(babysitgate.verdict(msg("Short note.")))),
     ("railgate.brief decided ask", lambda: railgate.brief(brief("Approve the live pass?"), err=io.StringIO()) == 2, lambda: railgate.brief(brief("Which title do you prefer?"), err=io.StringIO()) == 2),
     ("askgate closing question", lambda: bool(askgate.asked_after_order(stop("Run the migration now.", "Done with the setup. Should I proceed with the migration?"))), lambda: bool(askgate.asked_after_order(stop("Run the migration now.", "Migration ran; 12 rows changed.")))),
+    ("askgate approval nag", lambda: bool(askgate.asked_after_order(stop("Keep going.", "Done. Sigues debiendo las dos aprobaciones para seguir."))), lambda: bool(askgate.asked_after_order(stop("Keep going.", "Done. Lo demás sigue sin ti.")))),
+    ("askgate approval nag (en)", lambda: bool(askgate.asked_after_order(stop("Keep going.", "Done. You still owe me two approvals."))), lambda: bool(askgate.asked_after_order(stop("Keep going.", "Done. The rest runs without you.")))),
     ("askgate staff errand", lambda: bool(askgate.asked_after_order(stop("Fix it.", "Please message the campus session and tell it to open the card."))), lambda: bool(askgate.asked_after_order(stop("Fix it.", "I told the campus session myself.")))),
 ]
 
