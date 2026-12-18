@@ -45,7 +45,7 @@ class HookCheckTests(unittest.TestCase):
             g("checkout", "-q", "-b", "old", "HEAD~1")
             Path(d, "skills/fix").mkdir(parents=True)
             self.assertIn("1 commits behind dev", hookcheck.status(root, installed=Path(d, "skills/fix")))
-            self.assertEqual(hookcheck.behind(Path(d, "nope/x")), 0)
+            self.assertEqual(hookcheck.behind(Path(root, "a/b")), 0)
 
     def test_the_session_start_hook_prints_one_json_context_line_and_never_blocks(self):
         import hookcheck
