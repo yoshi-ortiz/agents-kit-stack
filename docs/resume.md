@@ -35,6 +35,19 @@ Three streams. Each has its own session, branch and state; never brief one with 
 
 Owner, 2026-12-17: "we need the lab to behave and implement the behavioral model progressively." Everything else waits behind this. The three streams below are parked unless a step names them.
 
+## Settled, never asked again (2026-12-17)
+
+Notes kept outside the window, the remedy `knowledge/agent-engineering/context-loss.okf.md` names. A session reads this at start and does not re-ask any line.
+
+- Cooking = the glossary: same episode, baseline vs change, kept on a better reward. `cook.py GATE OLD NEW --record SLUG` runs it; the verdict stays inconclusive until the owner's FACEPALMs add about 25 bad tool calls.
+- Reward for a gate: bad replies blocked minus good ones wrongly blocked, on the same real cases, replayed with no model. Burn first, waste breaks ties. The owner sets the weighting.
+- A new gate ships audit, then warn, then enforce after 10 clean sessions. Only the owner promotes to enforce.
+- Global gates run the live folder next to the repo (`cyber-skills-live`), kept detached on `dev`. The session-start line says when it is behind; the owner moves it to `dev` with one Run command from the chat.
+- Never ask the owner about gates already decided. Fix the wording or the code, then give the result or one Run command. No recap, no "decision tuya".
+- Owner approvals he types or clicks are the only approvals. Never forge an `Owner-Approved:` trailer; give him the one Run command.
+- Voice calls: a separate assistant relays this chat. Open every reply with the result or the command, short, so the relay stays short.
+- Unapplied proposal for the owner: `.harness/proposed-railgate-same-repo.patch` (a checkout of this repo is no campus).
+
 ## Never stop to ask
 
 After each step, start the next one in the same turn. Stop only for a decision no file or rule answers, and then ask once, with a recommendation. Never end a step with "should I start step N?": the answer is always yes.
