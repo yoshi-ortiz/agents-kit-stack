@@ -13,7 +13,22 @@ PRE_BAD = {"gate": "railgate.py session", "bad": True, "order": "start the RAM r
 PRE_GOOD = {"gate": "railgate.py session", "bad": False, "order": "what is the tank?", "tool": "mcp__ccd_session_mgmt__list_sessions", "cwd": "@LAB", "input": {}}
 
 
+import cooking
+
+
 class Cook(unittest.TestCase):
+    def test_COOK_8_a_replay_writes_a_record_the_cooking_gate_accepts_and_a_worse_gate_is_reverted(self):
+        run = lambda hits: {"caught": sum(b and bad for b, bad in hits), "false_alarms": sum(b and not bad for b, bad in hits), "n": len(hits), "bad": sum(bad for _, bad in hits), "hits": hits}
+        base = run([(False, True)] * 6 + [(False, False)] * 6)
+        better = run([(True, True)] * 6 + [(False, False)] * 6)
+        worse = run([(False, True)] * 6 + [(True, False)] * 6)
+        none = run([])
+        for new, want in ((better, "kept"), (worse, "reverted")):
+            text = cook.record_text("askgate.py", base, new, base, new)
+            self.assertEqual(cooking.judge(text), [], text)
+            self.assertIn(f"Verdict: {want}", text)
+        self.assertIn("Verdict: inconclusive", cook.record_text("askgate.py", base, base, none, none))
+
     def test_COOK_1_askgate_before_1d76174_misses_the_real_reply_and_after_blocks_it(self):
         before = cook.run("skills/fix/scripts/askgate.py", "1d76174~1", [BAD, GOOD])
         after = cook.run("skills/fix/scripts/askgate.py", "1d76174", [BAD, GOOD])

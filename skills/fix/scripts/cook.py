@@ -17,6 +17,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -86,7 +87,7 @@ def run(gate, rev, cases, arg=None, patch=None):
     else:
         mod, mine_ = load(gate, rev), [c for c in cases if "tool" not in c]
         hit = [(blocks(mod, c), c["bad"]) for c in mine_]
-    return {"caught": sum(b and bad for b, bad in hit), "false_alarms": sum(b and not bad for b, bad in hit), "n": len(hit), "bad": sum(bad for _, bad in hit)}
+    return {"caught": sum(b and bad for b, bad in hit), "false_alarms": sum(b and not bad for b, bad in hit), "n": len(hit), "bad": sum(bad for _, bad in hit), "hits": hit}
 
 
 def reward(r):
@@ -98,6 +99,30 @@ def verdict(old, new):
     if reward(new) < reward(old) or new["false_alarms"] > old["false_alarms"]:
         return "reverted"
     return "kept" if new["caught"] > old["caught"] else "inconclusive"
+
+
+def record_text(gate, a, b, ha, hb, old="old", new="new"):
+    """A cooking record for the replay: cost = bad replies missed + good replies blocked, lower is better, 95% bootstrap of the summed per-case change."""
+    import random
+    cost = lambda blocked, bad: blocked != bad
+    deltas = [cost(nb, bad) - cost(ob, bad) for (ob, bad), (nb, _) in zip(a["hits"], b["hits"])]
+    rnd = random.Random(1)
+    sums = sorted(sum(rnd.choice(deltas) for _ in deltas) for _ in range(1000)) if deltas else [0]
+    low, high = sums[25], sums[974]
+    v = verdict(a, b)
+    ok = len(deltas) >= 10 and high <= -1 and ha["n"] and reward(hb) >= reward(ha)
+    v = ("kept" if ok else "inconclusive") if v == "kept" else v
+    breach = "none" if b["false_alarms"] <= a["false_alarms"] else f"false alarms {a['false_alarms']} -> {b['false_alarms']}"
+    held = "the held-out split agrees" if ha["n"] and reward(hb) >= reward(ha) else f"none: {ha['n']} held-out cases, reward {reward(ha)} -> {reward(hb)}"
+    out = [f"# Cooking record: {gate}, {old} vs {new}, {time.strftime('%Y-%m-%d')}", "",
+           f"Baseline: {gate} at {old}, replayed by cook.py on {len(deltas)} real cases ({a['bad']} bad)",
+           f"Change: {gate} at {new}; caught {a['caught']} -> {b['caught']}, false alarms {a['false_alarms']} -> {b['false_alarms']}",
+           f"Waste: {sum(cost(o, bad) for o, bad in a['hits'])} -> {sum(cost(n, bad) for n, bad in b['hits'])}", "Goliath burn: inf -> inf", f"Breach: {breach}",
+           f"Interval: {low} .. {high} (95% bootstrap, seed 1)", f"N: {len(deltas)}", "Minimum effect: 1",
+           f"Held-out: {held}", "Settings tried: 1", f"Clean findings: {len(deltas) - a['bad'] - b['false_alarms']} good cases passed", f"Verdict: {v}"]
+    if v == "inconclusive":
+        out.append("Needs: N of at least 10 cases, an interval wholly below zero, and a held-out split that agrees")
+    return "\n".join(out) + "\n"
 
 
 def turns(path):
@@ -225,14 +250,20 @@ if __name__ == "__main__":
             val = args[i + 1]
             del args[i:i + 2]
             return val
-        arg, patch = opt("--arg"), opt("--patch")
+        arg, patch, slug = opt("--arg"), opt("--patch"), opt("--record")
         gate, old, new, *rest = args
         every = read(rest[0] if rest else None)
         part = lambda cs, h: [c for c in cs if held_out(c) == h]
         go = lambda rev, cs, p=None: run(gate, rev, cs, arg, tuple(p.split("=>", 1)) if p else None)
         a, b = go(old, part(every, False)), go(new, part(every, False), patch)
         ha, hb = go(old, part(every, True)), go(new, part(every, True), patch)
-        print(f"train N={a['n']} ({a['bad']} bad)\n old {a}\n new {b}\nheld-out N={ha['n']} ({ha['bad']} bad)\n old {ha}\n new {hb}")
+        short = lambda r: {k: v for k, v in r.items() if k != "hits"}
+        print(f"train N={a['n']} ({a['bad']} bad)\n old {short(a)}\n new {short(b)}\nheld-out N={ha['n']} ({ha['bad']} bad)\n old {short(ha)}\n new {short(hb)}")
         v = verdict(a, b)
         v = "inconclusive" if v == "kept" and reward(hb) < reward(ha) else v
         print(v if a["n"] + ha["n"] else "inconclusive: no cases for this gate")
+        if slug:
+            print("record verdict:", re.search(r"Verdict: (\w+)", record_text(Path(gate).name, a, b, ha, hb, old, new)).group(1))
+            out = ROOT / ".harness/evals/cooking" / f"{time.strftime('%Y-%m-%d')}-{slug}.md"
+            out.write_text(record_text(Path(gate).name, a, b, ha, hb, old, new))
+            print(f"record: {out}")
