@@ -161,7 +161,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "git -C \"$CLAUDE_PROJECT_DIR\" show dev:.harness/resume.md 2>/dev/null || cat \"$CLAUDE_PROJECT_DIR/.harness/resume.md\" 2>/dev/null; echo \"--- latest on dev\"; git -C \"$CLAUDE_PROJECT_DIR\" log --oneline -8 dev",
+            "command": "git -C \"$CLAUDE_PROJECT_DIR\" show dev:context/resume.md 2>/dev/null || cat \"$CLAUDE_PROJECT_DIR/context/resume.md\" 2>/dev/null; echo \"--- latest on dev\"; git -C \"$CLAUDE_PROJECT_DIR\" log --oneline -8 dev",
             "timeout": 10
           }
         ]
