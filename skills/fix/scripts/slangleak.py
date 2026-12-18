@@ -1,7 +1,7 @@
 """slangleak: read-only audit. Internal words in end-user-facing files, with the plain word to use. Prints; always exits 0.
 
   python3 slangleak.py [--root DIR]   scans README.md, the release files, and any .md file the glossary "Plain words" section names
-The words come from the GLOSSARY.md "Plain words" table (`Internal word | Plain word for the end user`). An everyday English word
+The words come from the GLOSSARY.md "Plain words" table (`Internal word | [Technical word |] Plain word for the end user`). An everyday English word
 (cook, shift, freeze, waste, shelf, ...) is flagged only when written in **bold** or `backticks`. Nothing is blocked or registered. Stdlib.
 """
 import re
@@ -17,7 +17,11 @@ def table(root):
     m = re.search(r"\*\*Plain words\*\*:\n(.*?)(?=\n###? |\n\*\*[A-Z][^*\n]*\*\*:|\Z)", p.read_text() if p.is_file() else "", re.S)
     section = m.group(1) if m else ""
     words = {}
-    for a, b in re.findall(r"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$", section, re.M):
+    for line in re.findall(r"^\|(.+)\|\s*$", section, re.M):
+        cells = [c.strip() for c in line.split("|")]
+        if len(cells) < 2:
+            continue
+        a, b = cells[0], cells[-1]  # first column the internal word; last column the plain word, whatever sits between
         term = re.sub(r"\s*\(.*?\)", "", a).strip()
         if term and not set(term) <= set("-: ") and term.lower() != "internal word":
             words[term] = b

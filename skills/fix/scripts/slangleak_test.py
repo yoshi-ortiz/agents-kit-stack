@@ -66,6 +66,12 @@ class SlangLeak(unittest.TestCase):
         (self.d / "GLOSSARY.md").write_text("# nothing\n")
         self.assertEqual(self.run_check()[0], 0)
 
+    def test_SLANG_6_a_three_column_table_uses_the_first_word_and_the_plain_last_column(self):
+        (self.d / "GLOSSARY.md").write_text(GLOSSARY.replace("| Internal word | Plain word for the end user |\n| --- | --- |\n| Goliath | the big goal |",
+                                                              "| Internal word | Technical word | Plain word for the end user |\n| --- | --- | --- |\n| Goliath | none | the big goal |"))
+        (self.d / "README.md").write_text("Beat the Goliath.\n")
+        self.assertIn("README.md:1: Goliath -> the big goal", self.run_check()[1])
+
 
 if __name__ == "__main__":
     unittest.main()
