@@ -64,7 +64,7 @@ mergegate.py,"logs a git merge the owner did not ask for",audit,mergegate_test.p
 pickup.py,"for each frozen id, its goal and next step, or missing",read-only,pickup_test.py,018c1ac
 slangleak.py,"flags internal words in end-user files; plain word from the last table column",audit,slangleak_test.py,c008027
 avalanchegate.py,"logs a long reply with no path, hash, test or row, when a spec exists",audit,avalanchegate_test.py,a4fb469
-shiftwrite.py,"writes this session's Shift line; ignores probe ids",audit,shiftwrite_test.py,d4f3f28, 58e2efc
+shiftwrite.py,"writes this session's Shift line; ignores probe ids",audit,shiftwrite_test.py,"d4f3f28 and 58e2efc"
 register_hooks.py,"registers the audit hooks above in .claude/settings.json",setup,register_hooks_test.py,c881e24 to 93c6d99
 ```
 
