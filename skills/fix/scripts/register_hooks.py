@@ -34,6 +34,7 @@ HOOKS = (
     ("Stop", None, "behavioral_outcomes.py hook --host claude"),
     ("Stop", None, "grantgate.py"),       # an approval the owner typed is not asked for again
     ("Stop", None, "handoffgate.py"),     # audit only: logs a reply that shares no word with the handoff Goliath line
+    ("Stop", None, "lapgate.py hook"),    # audit only: logs a run of agent turns that lost every anchor of the owner's ask
 )
 
 

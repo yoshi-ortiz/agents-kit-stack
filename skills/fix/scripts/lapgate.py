@@ -151,7 +151,34 @@ def summary(res):
             f"{sum(1 for _ in range(1) if res['clean_findings'])}→{res['clean_findings']} findings over {res['clean']} sessions"]
 
 
+def verdict(path, k=K, w=W, minimum=MIN):
+    """("pass"|"fail"|"none", evidence): the first lost-goal firing of one transcript."""
+    fires = scan(timeline(path), k, w, minimum)
+    return ("fail", fires[0][3]) if fires else ("pass", "an anchor of the owner's ask is in the recent agent turns")
+
+
+def hook(stdin=sys.stdin, out=sys.stdout):
+    """Stop hook, audit only: appends one line per stop to .harness/gates/lapgate/audit.jsonl; prints nothing, blocks nothing."""
+    import json
+    import time
+    try:
+        ev = json.load(stdin)
+        try:
+            v, why = verdict(ev.get("transcript_path", ""))
+        except Exception as e:
+            v, why = "none", f"unreadable transcript: {type(e).__name__}"
+        log = Path(ev.get("cwd") or ".") / ".harness/gates/lapgate/audit.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a") as f:
+            f.write(json.dumps({"session": ev.get("session_id", ""), "verdict": v, "why": why, "ts": int(time.time())}) + "\n")
+    except Exception:
+        pass
+    return 0
+
+
 def main(argv, out=print):
+    if argv[:1] == ["hook"]:
+        return hook()
     args, opts, it = [], {"k": K, "w": W, "min": MIN, "labels": None}, iter(argv[1:])
     show = fit = False
     for a in it:
