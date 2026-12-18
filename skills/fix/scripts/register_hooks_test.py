@@ -70,7 +70,7 @@ class ResumeAtStart(unittest.TestCase):
     def test_a_new_session_reads_the_resume_file_from_dev_on_any_branch(self):
         root = Path(__file__).resolve().parents[3]
         hooks = json.loads((root / ".claude/settings.json").read_text())["hooks"].get("SessionStart", [])
-        cmds = [h["command"] for g in hooks for h in g["hooks"] if ".harness/resume.md" in h["command"]]
+        cmds = [h["command"] for g in hooks for h in g["hooks"] if "context/resume.md" in h["command"]]
         self.assertEqual(len(cmds), 1)
         out = subprocess.run(cmds[0], shell=True, capture_output=True, text=True, env={**os.environ, "CLAUDE_PROJECT_DIR": str(root)}).stdout
         self.assertIn("# Resume: start here", out)
