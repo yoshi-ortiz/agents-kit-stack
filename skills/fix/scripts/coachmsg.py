@@ -34,7 +34,8 @@ def build(goal, changed, source, check, lead=""):
     to = f" to the {lead}" if lead else ""
     return (f"Teammate note from the LAB{to}, not an order: the files below decide. You keep dispatch.\n"
             f"Goal: {goal}\nWhat changed: {changed}\nSource: {source}\nDeciding check: {check}\n"
-            "Reply: a campus reply may not reach the LAB; put the answer in your last chat message, the LAB reads your transcript.")
+            "Reply: a campus reply may not reach the LAB; put the answer in your last chat message, the LAB reads your transcript.\n"
+            "State your first step and its deciding check, then run it in this turn; stop only when the check has run.")
 
 
 def verdict(event):
@@ -59,7 +60,7 @@ def babysit_advice(event):
     data = event.get("tool_input") or {}
     problems = []
     if not ECHO.search(str(data.get("message", ""))):
-        problems.append("it asks for no echo: end with 'Reply with the first step you will run and its deciding check', so a drifting peer shows at once")
+        problems.append("it asks for no echo: end with 'Reply with the first step and its deciding check, then run it in this turn', so a drifting peer shows at once")
     if not data.get("notify_when_idle"):
         problems.append("it sets no notify_when_idle: without it the LAB does not hear the peer stop, and the owner ends up prompting the peer")
     return ("Babysit this peer: " + "; ".join(problems) + ". Then check the receipt when it goes idle.") if problems else ""

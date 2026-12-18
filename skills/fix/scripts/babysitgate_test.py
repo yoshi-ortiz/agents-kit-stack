@@ -21,7 +21,7 @@ class BabysitGate(unittest.TestCase):
         self.assertIn("Reply with", result.stderr)
 
     def test_BABY_2_the_same_message_with_an_echo_request_goes(self):
-        self.assertEqual(run(LONG + " Reply with the first step you will run and its deciding check.").returncode, 0)
+        self.assertEqual(run(LONG + " Reply with the first step you will run and its deciding check, then run it in this turn.").returncode, 0)
 
     def test_BABY_3_a_short_message_other_tools_and_bad_input_pass(self):
         self.assertEqual(run("ok, go ahead").returncode, 0)
@@ -51,6 +51,21 @@ class NoCardOrder(unittest.TestCase):
                      "On yes, merge through dev-gate and then propose the next Genius card."):
             self.assertIn("card", send(text), text)
         self.assertEqual(send("CTO: cancel the approval card; the LAB briefs the owner."), "")
+
+
+class RunNow(unittest.TestCase):
+    ECHO_ONLY = LONG + " Reply with the first step you will run and its deciding check."
+
+    def test_BABY_6_an_echo_that_lets_the_peer_stop_at_a_plan_is_refused(self):
+        result = run(self.ECHO_ONLY)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("run it in this turn", result.stderr)
+
+    def test_BABY_7_an_echo_that_orders_the_step_run_now_goes(self):
+        self.assertEqual(run(self.ECHO_ONLY + " Then run it in this turn; stop only when the check has run.").returncode, 0)
+
+    def test_BABY_8_a_note_that_asks_for_no_action_needs_no_echo(self):
+        self.assertEqual(run(LONG + " No action and no reply.").returncode, 0)
 
 
 if __name__ == "__main__":
