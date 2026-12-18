@@ -125,3 +125,4 @@ role:Manager (CEO),role,Manager (CEO),other,audit,skills/fix/scripts/promote.py:
 role:Architect (CTO),role,Architect (CTO),other,audit,skills/fix/scripts/railgate.py::nesting,,
 "role:Specialist (goldfish, SME/SWE)",role,"Specialist (goldfish, SME/SWE)",other,audit,skills/fix/scripts/railgate.py::nesting,,
 term:Context avalanche,term,Context avalanche,other,audit,skills/fix/scripts/avalanchegate.py::verdict,avalanche|no artifact,audit only; never blocks
+term:Eureka,term,Eureka,other,audit,skills/fix/scripts/shelf.py::eureka,ready for the shelf,committed file + named check + pass
