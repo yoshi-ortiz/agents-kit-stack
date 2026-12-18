@@ -542,6 +542,11 @@ The gate dialect of **reciPYs**. A gate fence has a trigger, an exit and a named
 generator compiles it into runnable hooks, so a gate cannot stay prose.
 Part of the fat burning behind **vibe coding** with **reciPYs** and deterMDinistic; `python3 skills/fix/scripts/pseudogate.py lint` is its check.
 _Avoid_: pseudo-code (PSEUDOgate runs)
+Owner's meaning (voice, 2026-12-17): an entry belt before the roller coaster, so a project cannot start again as months of prose with nothing implemented. The "gate" is the academic-computing sense: a state with a named exit. It is **context engineering** aimed at pseudocode: a prompt that is not clear CSV or a gate is rewritten until any model, even one that is not an agent, can follow it and reach an exit.
+
+**Prose burn**:
+Rewriting prose until a model can follow it to an exit: a trigger, a gate with a closed exit, rules in CSV and a "done when". The prose that stays is only the mission line. It is the **burndown** of words; **PSEUDOgate** is the belt that refuses to start until it is done.
+_Avoid_: summarizing, shortening (shorter prose is still prose)
 
 **Transcript**:
 The saved record of one agent session, found by the `transcript` skill. The skill returns its metadata and a
