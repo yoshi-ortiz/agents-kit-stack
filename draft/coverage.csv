@@ -131,3 +131,4 @@ term:Shift,term,Shift,other,finding,skills/fix/scripts/shiftwrite.py::line_for,,
 term:Freeze,term,Freeze,other,finding,skills/fix/scripts/frozen.py::scan,,quota-wall sessions
 term:Pick-up,term,Pick-up,other,finding,skills/fix/scripts/pickup.py::check,,goal and next or missing
 term:Shelf,term,Shelf,other,audit,skills/fix/scripts/shelf.py::on_shelf,,commit reachable from main
+term:Prose burn,term,Prose burn,other,audit,skills/fix/scripts/proseburn.py::burn,,prose falls and a gate or csv is added
