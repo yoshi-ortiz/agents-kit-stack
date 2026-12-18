@@ -4,7 +4,7 @@ Source: `knowledge/agent-engineering/bmad-gsd.essay.md` (babysit the artifacts a
 
 ```text
 LAB                                                              status
-├── Goal first, in a file (BMad)       .harness/resume.md + "Settled"     🟢 built, no cold session yet
+├── Goal first, in a file (BMad)       context/resume.md + "Settled"     🟢 built, no cold session yet
 ├── Small fresh context (GSD)          goldfish nested under a CTO    🟢 built; handoff on disk
 ├── Steps in code (ADK)                18 gates at the tool           🟡 20 runbooks still prose
 ├── Fresh reviewer (EGM)               goldfish reads files only      🟡 first review done
