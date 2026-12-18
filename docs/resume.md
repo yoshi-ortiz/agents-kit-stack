@@ -33,7 +33,7 @@ Three streams. Each has its own session, branch and state; never brief one with 
 
 ## Focus now: the LAB behaves (cooking, self-healing, babysitting)
 
-Owner, 2026-12-17: "we need the lab to behave and implement the behavioral model progressively." Everything else waits behind this. The three streams below are parked unless a step names them.
+The goal is the `Goliath:` line in `.harness/handoff.md`; this file links it and never restates it. Owner, 2026-12-17: "we need the lab to behave and implement the behavioral model progressively." Everything else waits behind this. The three streams below are parked unless a step names them.
 
 ## Settled, never asked again (2026-12-17)
 
