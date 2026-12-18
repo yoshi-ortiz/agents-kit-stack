@@ -59,6 +59,17 @@ Measured by a Goldfish; see `rail/evals/root-causes/REPORT-goldfish-rootcauses.m
 
 None has run in a live session yet.
 
+## Reply formats the owner asked for
+
+VERBATIM (voice, 2026-12-17): "hazlo entre solución, scope, stretch y optional"; "necesito que lo guardes"; "ya había logrado que me diera las tablas con el estatus, eso se perdió"; "en algunos me dabas bloques de ASCII... en otros ya estaba más claro que tenían que ser respuestas cortas".
+
+| Channel | Format | Held in |
+| --- | --- | --- |
+| Voice call | Solución, Scope (what the solution fixes at the root), Stretch (what else it fixes that also reaches the Goliath), Optional (not needed, or adds complexity). Very short, emoji bullets, proactive, no technicals | memory `voice-call-format`; no gate |
+| Chat | Result first, a markdown status table (done, in progress, pending), short replies, emoji bullets, a closing TLDR line; never ASCII-art blocks | BEH-9 in the v1 spec (14 lines and a TLDR); no gate for the table or the emoji |
+
+Status: the voice format is still rough (bullets and emojis uneven). Neither format is enforced beyond BEH-9; both are in the owner's list of things that were lost.
+
 ## Open
 
 - The antipattern: long text with no artifact is Performative 5S ([antipattern](../knowledge/quality/antipatterns/performative-5s.okf.md)); no gate measures content yet.
