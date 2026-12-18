@@ -282,6 +282,18 @@ _Avoid_: guard, blocker
 
 ## Running a shot
 
+**Shift**:
+One subscription's 5-hour session. At its end it writes its **Goliath** line, next step and deciding check to the handoff, so the next shift delivers the same **Goliath**.
+_Avoid_: session (a shift is the quota window, not the process), turn
+
+**Freeze**:
+A **shift** stopped at its quota wall until its reset: read-only, takes no order, and is never read as idle. Listed by `frozen.py`.
+_Avoid_: idle, crashed, dead
+
+**Pick-up**:
+A new session, Desktop or CLI, starting from the handoff and stating which **freezes** it holds, each with its goal and next step or `missing` (`pickup.py`). Never assumes the frozen session answered.
+_Avoid_: resume, takeover, nudge
+
 **Shot**:
 One run of the chain on a checkout, started by a `shot:` prompt. A **cold shot** starts from a fresh
 **CEO**.
