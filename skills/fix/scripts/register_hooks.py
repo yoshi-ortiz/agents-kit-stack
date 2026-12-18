@@ -37,6 +37,7 @@ HOOKS = (
     ("Stop", None, "lapgate.py hook"),    # audit only: logs a run of agent turns that lost every anchor of the owner's ask
     ("Stop", None, "handoffsync.py"),     # audit only: lists this session's branch, worktree and commits not in dev
     ("Stop", None, "avalanchegate.py"),   # audit only: logs a long reply with no artifact in a project that has a spec
+    ("Stop", None, "shiftwrite.py"),      # audit only: writes this session's Shift line in the handoff, `missing` when it has no goal or next step
     ("PreToolUse", "Bash", "mergegate.py"),   # audit only: logs a git merge the owner did not ask for
 )
 
