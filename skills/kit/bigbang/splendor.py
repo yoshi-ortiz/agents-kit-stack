@@ -55,9 +55,9 @@ def uncooked(root, since, sha):
 
 
 def strays(root):
-    """Untracked, unignored top-level paths: files nobody homed."""
+    """Untracked, unignored paths nobody homed (keeps nested paths instead of blaming tracked top-level dirs)."""
     listed = git_out(root, "ls-files", "--others", "--exclude-standard", "--directory", "--no-empty-directory")
-    return sorted({line.split("/")[0] + ("/" if "/" in line else "") for line in listed.splitlines() if line})
+    return sorted({line for line in listed.splitlines() if line})
 
 
 class Splendor(Module):

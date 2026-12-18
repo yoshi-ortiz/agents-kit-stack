@@ -16,5 +16,5 @@ One line per ticket: id · entry: where the user starts · visible: what they se
 ## Epic: EPIC-1 · <name> · benchmark: <measurable pass/fail>
 Order:
 
-## Goals
-Keep each goal concise: campus domain and context, the owner's promised result, the acceptance walk, and links to existing steps and evidence.
+## Goal
+State the one current goal in one plain line, with its acceptance walk and links to existing steps and evidence.

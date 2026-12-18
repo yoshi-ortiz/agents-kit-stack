@@ -41,9 +41,12 @@ run it again until it exits 0. A `FAIL` no fix clears goes to the owner as its e
 
 - **New checkout.** No `guardrail.toml`: `K bigbang <domain>` with a `PACK.md # Domains` entry, or
   `K bigbang core`; no stack yet: `K bigbang sketch` and the `sketch` step.
+- **Parachute (derailed campus).** When both code and context are broken (`spec/v1.draft.md` `PARA-1..5`, precedent `gear/loklik/parachute/`): freeze the legacy repo without deleting history, extract verified invariants (`CONSTRAINTS.md`, `FACEPALMS.memo.md`, `wins.memo.md`, recoverable modules) into `parachute/`, keep **stack manifests** separate from **agent manifests**, then run `K bigbang <domain> --dry-run` before writing anything.
+- **Stack vs agent manifests.** `guardrail.py` reports both separately (`stack`: `package.json`, `pyproject.toml`, `Cargo.toml`, etc., up to depth 3; `agent`: `guardrail.toml`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/settings.json`, `.claude/rules/babysitter.md`, `.agents/hooks.json`). `index.py` fails dangling `@`-imports in `CLAUDE.md`/`GEMINI.md`. `guardrail.py` fails stale `.bigbang/hooks` or missing absolute `core.hooksPath`.
 - **Chaos.** Every file needs one home and every module depth: map each top-level path to its home, then turn
   the map into tickets for the `sketch` step to frontier and the `build` step to burn.
 - **Flags.** `[domain...] [--compass goals,babysitter,tanks] [--dry-run] [--paid] [--sync] [--only <module>]`.
-  `--paid` spends money: run it on the owner's yes. Spend and status questions go to the `check` step.
+  `--dry-run` still prints unfixable (`manual`) `FAIL` lines and `report()` summaries. `--paid` spends money: run it on the owner's yes.
+- **After `bigbang <domain>`.** Set `## Goal` in `ROADMAP.md` and `test` in `guardrail.toml` (when stack manifests are nested, `guardrail` names them explicitly). Verify with `python3 skills/fix/scripts/coach.py <campus>` (exit 0) and `python3 skills/fix/scripts/pits.py --no-record <transcript.jsonl>` for cross-campus audits (Antigravity `brain/<uuid>/.system_generated/logs/transcript.jsonl` resolves to `<uuid>`).
 - **Owner-owned.** `guardrail.toml`, `HALLUCINATIONS.md`, the backlog and the owner's words change in a commit
   with `Owner-Approved: <owner>` and those words in the body.

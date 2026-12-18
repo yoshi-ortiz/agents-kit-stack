@@ -5,5 +5,5 @@ names = ["cad", "cnc", "plotter", "cutter", "printcut", "technical-printing", "p
 requires = ["node>=22", "python3>=3.12"]
 
 [scaffold]
-check = "test -f Makefile || test -f package.json || test -f pyproject.toml"
+check = "test -f Makefile || find . -maxdepth 4 \\( -name package.json -o -name pyproject.toml \\) -not -path '*/node_modules/*' -not -path '*/forks/*' -not -path '*/.venv/*' | grep -q ."
 ignore = ["node_modules/", ".venv/", "dist/"]

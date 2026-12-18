@@ -1,0 +1,9 @@
+name = "embodied-agents"
+kind = "code"
+summary = "Signal learning and embodied agents (4K camera + torch capture, CV calibration/homography/curl mesh, synchronized sensor + actuator telemetry, pass/fail session bundles)"
+names = ["embodied-agents", "embodied", "signal-learning", "computer-vision", "cv", "sensors", "camera", "telemetry"]
+requires = ["python3>=3.12"]
+
+[scaffold]
+check = "find . -maxdepth 4 \\( -name package.json -o -name pyproject.toml \\) -not -path '*/node_modules/*' -not -path '*/forks/*' -not -path '*/.venv/*' | grep -q ."
+ignore = [".venv/", "__pycache__/"]

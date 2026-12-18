@@ -1,0 +1,9 @@
+name = "technical-printing"
+kind = "code"
+summary = "Technical CMYK printing (CMYK separation, ICC profiles, custom dithering/halftoning/screening, CUPS/IPP print-scaling=none, live ink levels, poppler/pyclipper intake)"
+names = ["technical-printing", "printing", "cmyk", "halftoning", "dithering", "icc", "raster", "ipp", "cups"]
+requires = ["python3>=3.12"]
+
+[scaffold]
+check = "find . -maxdepth 4 \\( -name package.json -o -name pyproject.toml \\) -not -path '*/node_modules/*' -not -path '*/forks/*' -not -path '*/.venv/*' | grep -q ."
+ignore = ["node_modules/", ".venv/", "dist/"]

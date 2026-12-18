@@ -28,6 +28,7 @@ ZERO_SHA = "0" * 40
 class Fail:
     problem: str
     fix: str
+    manual: bool = False  # True when apply() cannot fix it automatically, so --dry-run must still report it
 
     def line(self, module):
         one_line = lambda text: " ⏎ ".join(part.strip() for part in str(text).splitlines() if part.strip())  # noqa: E731

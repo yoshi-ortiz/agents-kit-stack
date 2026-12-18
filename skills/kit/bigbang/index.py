@@ -107,6 +107,23 @@ def imports_line(path, line):
     return path.is_file() and any(l.strip() == line for l in path.read_text().splitlines())
 
 
+def broken_imports(root, path):
+    """Return @-import targets in a memory file (CLAUDE.md, GEMINI.md) that do not resolve to an existing file."""
+    path = Path(path)
+    if not path.is_file() or path.is_symlink():
+        return []
+    bad = []
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line.startswith("@") or len(line) < 2 or " " in line:
+            continue
+        target = line[1:]
+        resolved = Path(target).expanduser() if target.startswith(("~", "/")) else Path(root) / target
+        if not resolved.exists():
+            bad.append(target)
+    return bad
+
+
 class Index(Module):
     name = "index"
 
@@ -130,6 +147,9 @@ class Index(Module):
                                   f"add a line `{IMPORT}` to {name} (or make it a symlink to {INDEX})"))
             elif not memory.exists():
                 fails.append(Fail(f"{name} missing; {agent} reads it instead of {INDEX}", f"bigbang (writes `{IMPORT}`)"))
+            for missing in broken_imports(root, memory):
+                fails.append(Fail(f"{name} imports missing path `@{missing}`",
+                                  f"fix or remove `@{missing}` in {name}", manual=True))
         if "claude-code" in ctx.pack.agents:
             for rel, line in claude_rule_targets(root):
                 rule = root / rel

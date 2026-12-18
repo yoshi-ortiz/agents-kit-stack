@@ -238,10 +238,14 @@ def run(ctx, modules=None):
             if ctx.dry:
                 for text, _ in actions:
                     ctx.out(f"would: {module.name}: {text}")
-                if not actions:
+                shown = fails if not actions else [f for f in fails if f.manual]
+                if shown:
                     failed = True
-                    for f in fails:
+                    for f in shown:
                         ctx.out(f.line(module.name))
+                lines, _ = guarded(ctx, module, "report")
+                for line in lines or []:
+                    ctx.out(line)
                 continue
             for text, do in actions:
                 try:

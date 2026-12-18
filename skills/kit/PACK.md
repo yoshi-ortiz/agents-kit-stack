@@ -168,6 +168,28 @@ Manifest: domains/cad.toml
 4. mcp:context7
 5. mcp:chrome-devtools
 
+## technical-printing
+
+Tags: code, printing
+
+Technical CMYK printing: CMYK separation, ICC profiles, custom dithering/halftoning/screening, CUPS/IPP (`print-scaling=none`, live ink levels), and poppler/pyclipper intake.
+
+Manifest: domains/technical-printing.toml
+
+1. mcp:tree-sitter
+2. mcp:context7
+
+## embodied-agents
+
+Tags: code, testing
+
+Signal learning and embodied agents: 4K camera + torch capture, CV calibration/homography/curl mesh, synchronized sensor and actuator telemetry, and pass/fail session bundles.
+
+Manifest: domains/embodied-agents.toml
+
+1. mcp:tree-sitter
+2. mcp:context7
+
 ## architecture
 
 1. backnotprop/pstack:architect
@@ -302,7 +324,7 @@ They load only in that project. Format: `1. name url` or `1. name command args`.
 
 1. terraform docker run -i --rm hashicorp/terraform-mcp-server:1.4.1
 2. cloudflare https://mcp.cloudflare.com/mcp
-3. tree-sitter uvx --with mcp<2 mcp-server-tree-sitter==0.7.0
+3. tree-sitter uvx --with mcp<2 --with tree-sitter-language-pack<1 mcp-server-tree-sitter==0.7.0
 4. context7 https://mcp.context7.com/mcp
 5. chrome-devtools npx -y chrome-devtools-mcp@1.12.0 --isolated --headless
 6. figma npx -y figma-developer-mcp@0.13.2 --stdio

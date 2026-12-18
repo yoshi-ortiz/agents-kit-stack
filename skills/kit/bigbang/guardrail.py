@@ -10,7 +10,7 @@ from base import (RAIL, STATE, ZERO_SHA, Fail, Module, branch_sha, current_branc
 
 HOOKS = f"{STATE}/hooks"
 HOOK_NAMES = ("pre-merge-commit", "pre-push")
-MANIFESTS = [  # (file or glob, test, select): the first one present wins
+STACK_MANIFESTS = [  # (file or glob, test, select): runtime/package manifests; first present wins
     ("package.json", "npm test", "npm test -- -t '^{id}: '"),
     ("Cargo.toml", "cargo test", "cargo test _{lid}_"),
     ("go.mod", "go test ./...", "go test ./... -run '_{tid}_'"),
@@ -20,6 +20,17 @@ MANIFESTS = [  # (file or glob, test, select): the first one present wins
     ("*.sln", "dotnet test", "dotnet test --filter 'Name~_{tid}_'"),
     ("*.csproj", "dotnet test", "dotnet test --filter 'Name~_{tid}_'"),
 ]
+MANIFESTS = STACK_MANIFESTS  # backwards-compatible alias
+AGENT_MANIFESTS = (  # agent rail manifests: never confused with stack manifests
+    "guardrail.toml",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    ".claude/settings.json",
+    ".claude/rules/babysitter.md",
+    ".agents/hooks.json",
+)
+SKIP_DIRS = {".git", ".harness", ".bigbang", ".claude", ".agents", "node_modules", ".venv", "dist", "vendor", "forks", "__pycache__"}
 DEFAULT_SELECT = "pytest -q -k '_{tid}_'"
 PLACEHOLDER = re.compile(r"\{(?:id|tid|lid)\}")
 
@@ -161,10 +172,31 @@ def validate(rail, root, agents, pack=None):
 
 def detect(root):
     root = Path(root)
-    for name, test, select in MANIFESTS:
+    for name, test, select in STACK_MANIFESTS:
         if any(root.glob(name)):
             return test, select
     return "", DEFAULT_SELECT
+
+
+def detect_manifests(root, max_depth=3):
+    """Return {'stack': [relpaths], 'agent': [relpaths]} so stack and agent manifests stay distinct."""
+    root = Path(root)
+    stack = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        rel_dir = Path(dirpath).relative_to(root)
+        depth = len(rel_dir.parts)
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and depth < max_depth)
+        for fname in filenames:
+            if any(fnmatch.fnmatch(fname, pattern) for pattern, _, _ in STACK_MANIFESTS):
+                stack.append((rel_dir / fname).as_posix() if rel_dir.parts else fname)
+    agent = [p for p in AGENT_MANIFESTS if (root / p).is_file()]
+    return {"stack": sorted(stack), "agent": agent}
+
+
+def hooks_dir(root, hooks_path):
+    """Resolve core.hooksPath against root when relative, or as-is when absolute."""
+    p = Path(hooks_path)
+    return p if p.is_absolute() else Path(root) / p
 
 
 def default_base(root):
@@ -362,7 +394,10 @@ class Guardrail(Module):
             fails.append(Fail("HALLUCINATIONS.md missing", "bigbang (writes it from the template)"))
         hooks_path, missing = hooks_state(root)
         if hooks_path and hooks_path != HOOKS:
-            pass  # another hook manager owns the hooks: report() names the two calls to add, the run goes on
+            target = hooks_dir(root, hooks_path)
+            if ".bigbang/hooks" in hooks_path or (Path(hooks_path).is_absolute() and not target.is_dir()):
+                fails.append(Fail(f"core.hooksPath points to stale or missing path `{hooks_path}`",
+                                  f"migrate hooks to `{HOOKS}` and run `git config core.hooksPath {HOOKS}`", manual=True))
         elif hooks_path != HOOKS or missing:
             fails.append(Fail(f"gate hooks not installed ({', '.join(missing) or 'core.hooksPath unset'})",
                               "bigbang (installs them)"))
@@ -426,8 +461,12 @@ class Guardrail(Module):
         if hooks_path and hooks_path != HOOKS:
             lines.append(f"guardrail: gate hooks not enforced: core.hooksPath is {hooks_path}; add "
                          f"`{HOOKS}/pre-merge-commit` and `{HOOKS}/pre-push` to its hooks")
+        found = detect_manifests(ctx.root)
+        lines.append(f"guardrail: manifests: stack ({', '.join(found['stack'][:4]) or 'none'}) · "
+                     f"agent ({', '.join(found['agent']) or 'none'})")
         if ctx.rail.get("test") == "":
-            lines.append(f"guardrail: test unset (no manifest found); set test in {RAIL} once tests exist")
+            nested = f" (nested stack found: {', '.join(found['stack'][:4])})" if found["stack"] else ""
+            lines.append(f"guardrail: test unset (no root manifest found){nested}; set test in {RAIL} once tests exist")
         return lines
 
 
