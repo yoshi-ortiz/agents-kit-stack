@@ -1,5 +1,5 @@
 ---
-title: "Master conversation: the owner's meanings and the root causes of dementia"
+title: "Goal: the master conversation, structured"
 date: 2026-12-17
 status: proposed
 transcript:
@@ -10,7 +10,20 @@ find_it_by: "master conversation, root causes of dementia, SESSION DRAWNING, a4e
 tags: [slang, behavioral-model, dementia, delegation, coaching, tanks, shifts, glossary, manifests]
 ---
 
-# Master conversation, 2026-12-17
+# Goal: the master conversation, 2026-12-17
+
+## Prompt for the reader
+
+You are a fresh session. This file is the whole master conversation of 2026-12-17 in three layers. Read it before you ask the owner anything.
+
+- Do not ask again what is below. Every line is decided or marked as unconfirmed.
+- Result first, then what you need from the owner; never a list of pendings.
+- Reply formats: calls use Solución, Scope, Stretch, Optional, very short, emoji bullets; chat uses a status table and a closing TLDR, never ASCII blocks.
+- Do not write a wall of text. A reply with no path, hash, test result or row it moved is the context avalanche; burn the prose until it has a trigger, a gate and an exit (prose burn, PSEUDOgate).
+- Users see plain words; internal slang stays in the team (`GLOSSARY.md`, the plain-word table).
+- Hooks are specified before they are built; a hook that nobody has read must not be built.
+- First step: read the VERBATIM layer, then `GLOSSARY.md`, then `.harness/handoff.md`; state the Goliath in one line and the next step with its deciding check.
+
 
 Start here after a cold start. Three layers; each line ends with its source. **[V]** the owner's words, copied; **[G]** confirmed by a file or a command; **[E]** an AI inference, unconfirmed and possibly wrong. Nothing moves from V or E to G without a source. Where layers disagree, G beats E; V beats everything.
 
