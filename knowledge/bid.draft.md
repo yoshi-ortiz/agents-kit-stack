@@ -150,7 +150,7 @@ A persona derails when the goal, next step or check lives only in its context ([
 - **Decision window:** each risk once, before "decided", with evidence and a smaller option; after it, do it fully.
 - **Andon:** any role stops on data loss, a security hole or a broken gate, as a fact plus a fix (proposed).
 - **Stress:** when the president yells, the first line is the result or "Broken: what. Fixing now."
-- **Chat:** at most 14 lines and 1600 characters; long reports to `docs/health-reports/`; a closing reply ends with a Spanish `TLDR:` of at most 25 words.
+- **Chat:** at most 14 lines and 1600 characters; long reports to `bugs/health-reports/`; a closing reply ends with a Spanish `TLDR:` of at most 25 words.
 - **Plain words:** slang stays inside; the end user hears "the big goal", "quality lead", "a clean restart".
 - **Grades:** the Genius delivers, the Architect reviews, the LAB or CEO accepts (proposed). Improvised code is `.draft.` until a blind review passes (enforced by `draft_review.py`).
 - **Spec stability:** delivery claims are blocked while the doc checks fail (enforced); no contradicting sources and a command per ticket (proposed).
