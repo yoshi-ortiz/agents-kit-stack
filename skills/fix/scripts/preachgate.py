@@ -77,7 +77,7 @@ def verdict(event, rows):
     names = ", ".join(sorted({n for n, _ in found}))
     prose = prose_runbooks(rows)
     return (f"Not proven: {names} has less proof than the claim needs (coverage.py and the hooks). Say it is a proposal or name the ticket "
-            f"that builds the check, then answer again. Inconclusive runbooks, gates still in prose: {', '.join(prose) or 'none'}.")
+            f"that builds the check, then answer again. {len(prose)} runbook(s) still in prose; list them with `python3 skills/fix/scripts/preachgate.py runbooks`.")
 
 
 # done without proof (poka-yoke): a claim of done needs something run after the last change

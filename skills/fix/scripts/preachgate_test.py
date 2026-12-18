@@ -50,13 +50,16 @@ class PreachGate(unittest.TestCase):
         self.assertEqual(preachgate.runbooks(rows), {"skills/suite/a.md": (1, 1), "skills/suite/b.md": (1, 2)})
         self.assertEqual(preachgate.prose_runbooks(rows), ["skills/suite/b.md"])
 
-    def test_PREACH_6_a_blocked_stop_names_the_runbooks_still_in_prose(self):
+    def test_PREACH_6_a_blocked_stop_counts_the_runbooks_still_in_prose_and_does_not_list_them(self):
         d = Path(tempfile.mkdtemp())
         (d / "guardrail.toml").write_text("")
         t = d / "t.jsonl"
         t.write_text(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Hallucination is enforced."}]}}) + "\n")
         rows = ROWS + [{"kind": "fence", "name": "skills/suite/b.md#1", "observable": "none"}]
-        self.assertIn("skills/suite/b.md", preachgate.verdict({"cwd": str(d), "transcript_path": str(t)}, rows))
+        reason = preachgate.verdict({"cwd": str(d), "transcript_path": str(t)}, rows)
+        self.assertIn("1 runbook", reason)  # the same list every time costs tokens and changes nothing
+        self.assertIn("preachgate.py runbooks", reason)
+        self.assertNotIn("skills/suite/b.md", reason)
 
     def test_PREACH_2_the_stop_event_blocks_once_and_only_in_a_campus(self):
         d = Path(tempfile.mkdtemp())
