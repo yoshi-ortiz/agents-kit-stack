@@ -31,14 +31,18 @@ Three streams. Each has its own session, branch and state; never brief one with 
 - Self-healing now on LAB `dev`: transcript replay, mutation tests, `heal_land.py` (lands a staged fix by suffix), `hookcheck.py` (first line names live gates and frozen peers), `frozen.py`, gates: owner-nag, goldfish brief needs the owner's words and reports by commit, a LAB worktree is not a campus.
 - Desktop subscription sessions froze at the 5-hour wall until 4:50pm Mexico City (`python3 skills/fix/scripts/frozen.py`): CTO Shipping, COOKING, the QA babysitter. Their last input is a LAB order, unread. Pick it up with a CLI session; never assume they answered.
 
+## Focus now: the LAB behaves (cooking, self-healing, babysitting)
+
+Owner, 2026-12-17: "we need the lab to behave and implement the behavioral model progressively." Everything else waits behind this. The three streams below are parked unless a step names them.
+
 ## Do, in order
 
-1. Run `python3 skills/fix/scripts/frozen.py`, `git log --oneline -15`, `git branch --list 'docs/*' 'fix/*' 'dev.docs/*'`.
-2. Read the three streams' branches (pull, not push). Judge each report: VERIFIED, NOT VERIFIED, INCONCLUSIVE.
-3. Cooking: a goldfish lists runbook and method changes on `dev` since 2026-12-15 with no cooking record, runs the first, writes its record, drafts the release note from kept records.
-4. Web-CLI: a goldfish finishes `spec/act-cli.architecture.draft.md` from the measured table and lands it by suffix; the live card and signing adapters stay estimates until built.
-5. Campus: babysit ARCHI by message (it spawns goldfish only on a go the owner types in its own session; it has no start_session tool, so it works inline until then). Check its commit, not its message.
-6. Implement what is spec-ready under the contract, campus first: Part A (sign the exact sha, STEP/RESULT output, lock) as red tests on `dev` tip, then the build; the owner's four PC pastes are his clicks.
+1. Run `python3 skills/fix/scripts/frozen.py`, `git log --oneline -15`, `python3 skills/fix/scripts/coverage.py`. Report in five one-line bullets.
+2. Cooking: sort the 13 rows of `skills/suite/babysitting/babysitter.md` "Rules" into safety ("never X", a gate can enforce it) and liveness ("eventually Y", checked at lap end by a receipt). Land the table by suffix.
+3. Self-healing: pick the most frequent breach in the facepalm ledger that has a safety rule and no gate. A goldfish writes the red test, then the hook, shipped in audit mode (log only), then warn, then enforce after N clean sessions. `coverage.py` counts the prose-only runbooks (20 today); that number may only fall.
+4. Babysitting: run `skills/fix/scripts/jump.py --agent <name>` on the last sessions; every first hit is a finding, every repeat is a breach `fix` repairs before the next shot. Measure each gate's false positives next to breaches caught.
+5. Each closed breach becomes a regression eval that stays green; a method change is kept only on a better episode (cooking), on one campus first against a control.
+6. Parked: web-CLI (`act`), the campus PC spec, signing UX. Resume them only when the owner names one.
 
 ## Owner's rules, his words
 
