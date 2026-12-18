@@ -49,6 +49,14 @@ class ShiftWriteTests(unittest.TestCase):
         d2 = tempfile.TemporaryDirectory()
         self.assertEqual(run(d2.name, "dddd4444-x", REPLY), 0)  # no handoff file: no crash
 
+    def test_probe_session_ids_never_write(self):
+        # register_hooks --probe and its test fire every Stop hook with these ids on the real checkout
+        for sid in ("new", "probe"):
+            d, h = setup()
+            before = h.read_text()
+            run(d.name, sid, REPLY)
+            self.assertEqual(h.read_text(), before, sid)
+
     def test_garbage_stdin_returns_zero(self):
         import shiftwrite
         self.assertEqual(shiftwrite.main(io.StringIO("not json")), 0)

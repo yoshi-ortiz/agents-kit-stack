@@ -29,7 +29,7 @@ def main(stdin=sys.stdin):
         ev = json.load(stdin)
         root, sid8 = ev.get("cwd") or ".", (ev.get("session_id") or "")[:8]
         p = Path(root) / ".harness/handoff.md"
-        if sid8 and p.is_file():
+        if sid8 and sid8 not in ("new", "probe") and p.is_file():  # probes fire every Stop hook on the real checkout
             new = line_for(sid8, handoffgate.goliath(root), ev.get("last_assistant_message", ""))
             lines = p.read_text().splitlines()
             own = [i for i, l in enumerate(lines) if l.startswith(f"Shift {sid8}:")]
