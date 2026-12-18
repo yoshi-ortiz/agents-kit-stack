@@ -4,6 +4,7 @@
   python3 cook.py GATE OLD NEW --arg ARG [--patch 'old=>new']   a PreToolUse gate (its hook argument, e.g. railgate.py session) replays the cases that carry a tool call; --patch breaks NEW's text, the mutation test
   python3 cook.py minepre TRANSCRIPT...       add PreToolUse cases: a session tool call before a FACEPALM = bad, one the owner let pass = good (PRE_GOOD per file; a message also becomes a babysitgate.py case)
   python3 cook.py mine TRANSCRIPT.jsonl...    add cases mined from Claude or Codex transcripts to the cases file (a facepalm or interrupt = bad, a pair the owner let pass = good, 5 per file)
+  python3 cook.py episode OLD_TRANSCRIPT NEW_TRANSCRIPT [--record SLUG]   runbook cooking with no live model: two saved sessions of one task, scored by tokens per accepted receipt (git commit), waste breaks a tie
   python3 cook.py missed GATE [CASES.jsonl]   list the bad cases the gate at HEAD does not block: the queue for the next gate change
 A PreToolUse case adds "tool", "input", "cwd" ("@LAB" = the LAB checkout) and "gate": "<file> <arg>"; 30% hash to held-out (held_out), reported apart.
 A case is {"order": the owner's last message, "reply": the closing reply, "bad": true when the gate must block it}.
@@ -225,6 +226,58 @@ def missed(gate, cases):
     return [c for c in cases if c["bad"] and not blocks(mod, c)]
 
 
+def burn(path):
+    """Goliath burn of one saved session: input tokens per accepted receipt (a `git commit` Bash call), inf with none; waste = share of input spent re-reading the startup context."""
+    import pits
+    calls = pits.measure(str(path))["calls"]
+    total = sum(calls)
+    receipts = 0
+    for line in Path(path).read_text(errors="ignore").splitlines():
+        try:
+            content = (json.loads(line).get("message") or {}).get("content")
+        except ValueError:
+            continue
+        receipts += sum(isinstance(c, dict) and c.get("type") == "tool_use" and c.get("name") == "Bash"
+                        and "git commit" in str((c.get("input") or {}).get("command")) for c in content if isinstance(content, list))
+    return {"tokens": total, "receipts": receipts, "calls": len(calls),
+            "burn": total / receipts if receipts else float("inf"),
+            "waste": round(100 * calls[0] * len(calls) / total, 1) if total else 0.0}
+
+
+def episode_text(old, new, slug="episode"):
+    """A cooking record for two saved sessions of the same task: burn first, waste breaks a tie, no live model."""
+    a, b = burn(old), burn(new)
+    fmt = lambda x: "inf" if x == float("inf") else f"{x:g}"
+    better = (b["burn"], b["waste"]) < (a["burn"], a["waste"])
+    worse = (b["burn"], b["waste"]) > (a["burn"], a["waste"])
+    v = "provisional" if better else "reverted" if worse else "inconclusive"
+    breach = f"burn rose {fmt(a['burn'])} -> {fmt(b['burn'])}" if b["burn"] > a["burn"] else f"waste rose {a['waste']} -> {b['waste']}" if worse else "none"
+    out = [f"# Cooking record: {slug}, {Path(old).name} vs {Path(new).name}, {time.strftime('%Y-%m-%d')}", "",
+           f"Baseline: {Path(old).name}, {a['calls']} calls, {a['tokens']} input tokens, {a['receipts']} receipts",
+           f"Change: {Path(new).name}, {b['calls']} calls, {b['tokens']} input tokens, {b['receipts']} receipts",
+           f"Waste: {a['waste']} -> {b['waste']}", f"Goliath burn: {fmt(a['burn'])} -> {fmt(b['burn'])}", f"Breach: {breach}",
+           "Interval: 0 .. 0 (one episode, no bootstrap)", "N: 1", "Minimum effect: 1", "Held-out: none", "Settings tried: 1", "Clean findings: 0", f"Verdict: {v}"]
+    if v == "provisional":
+        out.append("Expires: " + time.strftime("%Y-%m-%d", time.localtime(time.time() + 7 * 86400)))
+    if v == "inconclusive":
+        out.append("Needs: a second episode of the same task; one saved pair cannot tell the change from noise")
+    return "\n".join(out) + "\n"
+
+
+def main_episode(args):
+    slug = None
+    if "--record" in args:
+        i = args.index("--record")
+        slug = args[i + 1]
+        del args[i:i + 2]
+    text = episode_text(args[0], args[1], slug or "episode")
+    print(text)
+    if slug:
+        out = ROOT / ".harness/evals/cooking" / f"{time.strftime('%Y-%m-%d')}-{slug}.md"
+        out.write_text(text)
+        print(f"record: {out}")
+
+
 def read(path=None):
     """One file or folder of cases; with none, the hand-written ones plus every source's file."""
     files = [ROOT / ".harness/evals/gatecases.jsonl", *sorted(CASES.glob("*.jsonl"))] if path is None else sorted(Path(path).glob("*.jsonl")) if Path(path).is_dir() else [Path(path)]
@@ -232,7 +285,9 @@ def read(path=None):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "mine":
+    if sys.argv[1] == "episode":
+        main_episode(sys.argv[2:])
+    elif sys.argv[1] == "mine":
         for key in sorted({source(p) for p in sys.argv[2:]}):
             print(f"{key}: added {add(CASES / (key + '.jsonl'), [c for p in sys.argv[2:] if source(p) == key for c in mine(p)])}")
     elif sys.argv[1] == "minepre":

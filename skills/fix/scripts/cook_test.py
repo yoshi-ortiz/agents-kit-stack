@@ -82,5 +82,49 @@ class Cook(unittest.TestCase):
         self.assertEqual(held, [cook.held_out(c) for c in cs])
 
 
+def transcript(tmp, name, token_calls, commits):
+    """A saved session: one assistant turn per token count, `commits` of them running a git commit (an accepted receipt)."""
+    import json
+    rows = []
+    for i, n in enumerate(token_calls):
+        content = [{"type": "tool_use", "id": f"t{i}", "name": "Bash", "input": {"command": "git commit -m x" if i < commits else "ls"}}]
+        rows.append({"type": "assistant", "message": {"id": f"m{i}", "content": content, "usage": {"input_tokens": n, "output_tokens": 1}}})
+    p = tmp / name
+    p.write_text("\n".join(json.dumps(r) for r in rows))
+    return p
+
+
+class Episode(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def test_COOK_9_burn_is_tokens_per_accepted_receipt_and_infinite_with_none(self):
+        self.assertEqual(cook.burn(transcript(self.tmp, "a.jsonl", [100, 100, 100, 100], 2))["burn"], 200)
+        self.assertEqual(cook.burn(transcript(self.tmp, "b.jsonl", [100, 100], 0))["burn"], float("inf"))
+
+    def test_COOK_10_an_episode_keeps_the_cheaper_session_and_the_record_passes_the_cooking_gate(self):
+        old = transcript(self.tmp, "old.jsonl", [100] * 8, 2)
+        new = transcript(self.tmp, "new.jsonl", [100] * 6, 2)
+        text = cook.episode_text(old, new)
+        self.assertEqual(cooking.judge(text), [], text)
+        self.assertIn("Verdict: provisional", text)
+        text = cook.episode_text(new, old)
+        self.assertEqual(cooking.judge(text), [], text)
+        self.assertIn("Verdict: reverted", text)
+        text = cook.episode_text(old, old)
+        self.assertEqual(cooking.judge(text), [], text)
+        self.assertIn("Verdict: inconclusive", text)
+
+    def test_COOK_11_equal_burn_is_decided_by_waste(self):
+        old = transcript(self.tmp, "o.jsonl", [900, 100, 100, 100], 1)  # startup share high
+        new = transcript(self.tmp, "n.jsonl", [100, 300, 300, 500], 1)
+        a, b = cook.burn(old), cook.burn(new)
+        self.assertEqual(a["burn"], b["burn"])
+        self.assertLess(b["waste"], a["waste"])
+        self.assertIn("Verdict: provisional", cook.episode_text(old, new))
+
+
 if __name__ == "__main__":
     unittest.main()
