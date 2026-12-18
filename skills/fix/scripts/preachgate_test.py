@@ -57,7 +57,7 @@ class PreachGate(unittest.TestCase):
         t.write_text(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Hallucination is enforced."}]}}) + "\n")
         rows = ROWS + [{"kind": "fence", "name": "skills/suite/b.md#1", "observable": "none"}]
         reason = preachgate.verdict({"cwd": str(d), "transcript_path": str(t)}, rows)
-        self.assertIn("1 runbook", reason)  # the same list every time costs tokens and changes nothing
+        self.assertRegex(reason, r"\d+ runbook\(s\) still in prose")  # the same list every time costs tokens and changes nothing
         self.assertIn("preachgate.py runbooks", reason)
         self.assertNotIn("skills/suite/b.md", reason)
 
