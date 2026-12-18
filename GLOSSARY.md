@@ -329,12 +329,16 @@ The check of a **rail**: it refuses or reports a breach. A **safety gate** is th
 _Avoid_: guard, blocker
 
 **Bigbang**:
-The initiator of a **campus**'s **domains** and **rails**.
+The initiator of a **campus**'s **domains** and **rails**: it founds a project from its domains (`bigbang <domain...>`, `skills/kit/bigbang/SPEC.md` Goal 4), so a re-run on a ready checkout only prints `ok`. It is not **pits**: bigbang founds, pits measure and repair.
 _Avoid_: installer, setup script
 
 **Domain**:
-A stack a **campus** declares, with its skills and MCP servers.
+The stack of a filesystem project, with its skills and MCP servers: a codebase, a book, a video, a dataset or a homelab (`skills/kit/bigbang/SPEC.md` Goal 3). It answers "what is this built with?", never "how do agents work in it?" (that is the context compass, SPEC Taxonomy). A **campus** declares it in `PACK.md # Domains`; its **stack manifest** is `skills/kit/domains/<name>.toml`.
 _Avoid_: tag
+
+**Stack manifest**:
+What a **domain** is built with, one per domain: `package.json`, a Python environment, `skills/kit/domains/<name>.toml`. It is not the agent manifest (the **guardrails**: `guardrail.toml` and the **rails**), which says how agents must work in the project.
+_Avoid_: guardrails, config
 
 **Bootstrapping**:
 Founding a campus or a project from its **domain** manifests: `bigbang <domain>` reads the domain declared in `PACK.md # Domains` and `skills/kit/domains/<name>.toml` and makes the directory a guarded, audited dev environment. The immature stage of the LAB and its campuses, before the **shelf**. Not the order-of-work draft in `spec/bootstrap.draft.md`, which keeps its own name.
@@ -537,3 +541,26 @@ _Avoid_: pits (the measurement)
 **Eat your own food**:
 The suite runs its own **rails** on itself and on its own sessions before it asks a project to.
 _Avoid_: dogfooding
+
+## Term relations
+
+Ubiquitous language: one term per meaning. A word that means the same may be a `synonym`; a word that must stay apart is `distinct`. Read each row as "term is RELATION of other": `broader` the term is wider, `narrower` the term is the narrower case, `analogy` a likeness that explains but does not define, `avoid` do not use the term for the other. Seeded only from entries above and the owner's confirmations of 2026-12-17; a term with no row is unrelated until the owner says so.
+
+```csv
+term             , relation , other           , note
+Cooking          , distinct , Coaching        , linked many-to-many (see Key ring); never merged
+Flow             , distinct , Guardrails      , the track versus the manifest that holds the brakes
+Flow             , distinct , Rail            , the track versus a rule enforced by code
+Guardrails       , distinct , Rail            , the project manifest versus one enforced rule
+Stack manifest   , distinct , Guardrails      , package.json; venv; domains/<name>.toml versus guardrail.toml and the rails
+Bigbang          , distinct , Pits            , founding a project from its domains versus measurement and repair
+Pit stop         , avoid    , Pits            , a pit stop is the repair; pits is the measurement
+Mansion          , distinct , Campus          , the quality of a campus; never the campus or the stack
+Shelf            , narrower , Release         , a release published on main
+Hangar           , narrower , Development     , the LAB while it is in development
+Essay            , distinct , Draft           , file suffixes; an essay is unverified AI inference
+Essay            , distinct , Memo            , file suffixes
+Essay            , distinct , Spec            , file suffixes
+Draft            , distinct , Spec            , file suffixes
+Cook             , analogy  , Eat your own food , the metaphor and its plain name
+```
