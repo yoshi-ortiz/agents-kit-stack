@@ -71,7 +71,7 @@ After each step, start the next one in the same turn. Stop only for a decision n
 - "cooking is the glossary definition, for lab runbook drafting and releasing. cli is a lab suite tool in development."
 - "CLAUDECLI AND DESKTOP ARE DIFFERENT SUBSCRIPTIONS." Check `frozen.py` before calling a peer idle.
 - "DON'T WAKE UP AMNESIA": a derailed context is replaced by a fresh session, never nudged.
-- Talk in short Spanish, emoji bullets, ASCII tree with `#` comments, final `TLDR:` line. No long text.
+- Reply shape (2026-12-18): the project output style `owner-solution` holds it. His words: "i need project running backlog (burndown status) and solutions (root to overkill). and native language briefing. and presidential button"; "root and scope are the same thing (one row)". Tables, not ASCII trees. Final `TLDR:` line.
 
 ## How a goldfish is briefed
 

@@ -101,6 +101,9 @@ The owner had once got status tables in chat and lost them across sessions; call
 
 Evidence: `spec/master-conversation.verb.md` "Reply formats"; memory `voice-call-format`; BEH-9 in `spec/v1.draft.md`.
 
+### Revision 2026-12-18
+Owner: "i need project running backlog (burndown status) and solutions (root to overkill). and native language briefing. and presidential button"; "root and scope are the same thing (one row)". Replaces the four parts in chat and calls with Raíz, Stretch, Overkill; a briefing adds a backlog table with burndown and one presidential button. Held in `.claude/output-styles/owner-solution.md`, so a LAB session loads it at start.
+
 ## ADR-004: One limited metaphor universe
 
 ### Status
