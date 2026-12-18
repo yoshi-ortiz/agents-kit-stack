@@ -409,6 +409,8 @@ def _check_chat_brevity(event: TurnEvent, log_dir: Path | None, max_lines: int =
         routed_path = _write_health_sink(event, log_dir, text)
         return GateResult("allow", "chat_brevity", "", routed_log_path=routed_path, rewritten_reply=text)
     lines = text.splitlines()
+    if "Spoken on a voice call" in event.president_prompt:  # a call is heard, not read: the answer is the solution in a few lines
+        max_lines, max_chars = min(max_lines, 6), min(max_chars, 700)
     if len(lines) <= max_lines and len(text) <= max_chars:
         return GateResult("allow", "chat_brevity", "")
 

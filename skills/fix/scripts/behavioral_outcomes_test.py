@@ -116,6 +116,15 @@ class BehavioralOutcomesTests(unittest.TestCase):
             self.assertIn("health-agy-42.md", report.chat_reply)
             self.assertLess(len(report.chat_reply.splitlines()), 12)
 
+    def test_OUT_5b_a_reply_to_a_voice_call_gets_a_smaller_budget(self):
+        with tempfile.TemporaryDirectory() as d:
+            body = "\n".join(f"line {i}" for i in range(9))  # fits a chat turn, too long for a call
+            chat = bo.TurnEvent(host="claude", session_id="c1", draft_reply=body, gaps_closed=("G-1",), president_prompt="fix it")
+            call = bo.TurnEvent(host="claude", session_id="c1", draft_reply=body, gaps_closed=("G-1",),
+                                president_prompt="Spoken on a voice call, by a caller who may not know: fix it")
+            self.assertNotEqual(bo.evaluate_turn(chat, log_dir=Path(d), include_legacy=False).verdict, "warn_and_rewrite")
+            self.assertEqual(bo.evaluate_turn(call, log_dir=Path(d), include_legacy=False).verdict, "warn_and_rewrite")
+
     def test_OUT_6_host_adapters_normalize_and_format_for_claude_antigravity_and_codex(self):
         claude_out = bo.evaluate_hook_payload(
             {"session_id": "c1", "user_prompt": "STUCK AGAIN!!", "assistant_message": "Calm down, watch your tone."},
