@@ -69,7 +69,7 @@ Voice, 2026-12-17, as relayed to the goldfish by session `local_2b555387` (not t
 - [G] `mergegate.py` logs an unrequested `git merge` in audit mode, from the facepalm of this session. `skills/fix/scripts/mergegate_test.py`.
 - [G] `cyber-skills-live` was moved to `dev` by the owner's command and showed the same commit as `dev` at the time (`6db7ebd`); it is behind again as `dev` advanced. `git -C cyber-skills-live rev-parse HEAD`.
 - [G] The pre-merge-commit hook refuses a real merge when history lacks `Owner-Approved`; goldfish copy files in a normal commit instead. Goldfish report of `docs/glossary-relations`.
-- [G] `python3 determdinistic.py` prints 3 index problems on committed `dev` (`docs/overview.md` twice, `docs/resume.md`); `lab-resume` showed 2 only because of an uncommitted `AGENTS.md` line.
+- [G] `docs/` holds third-party text only (`docs/README.md`), so `docs/overview.md` was moved to `spec/overview.memo.md`; `python3 determdinistic.py` on committed `dev` then shows only `docs/resume.md` unreached from `AGENTS.md`.
 - [G] Coverage rose from 144 to 149 rows and `none` from 84 to 89 when new glossary terms were added: new terms count as unobserved. `python3 skills/fix/scripts/coverage.py table`.
 
 ## ESSAY: AI inference, unconfirmed (may be hallucinated)
