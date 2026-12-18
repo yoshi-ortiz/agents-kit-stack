@@ -48,6 +48,7 @@ Read a file when its line applies. Work is on `v0.9`; only the president promote
 - [spec/v1.draft.md](spec/v1.draft.md) — the spec: requirements, status, release criteria
 - [spec/bootstrap.draft.md](spec/bootstrap.draft.md) · [spec/interoperable-context.essay.md](spec/interoperable-context.essay.md)
 - [releases/README.md](releases/README.md) — start every session here: only president-approved deliveries count
+- [context/resume.md](context/resume.md) — a fresh LAB session starts here; the owner never retypes, one word means continue
 - [instincts/engineering.md](instincts/engineering.md) · [instincts/slang.md](instincts/slang.md)
 - [knowledge/bid.draft.md](knowledge/bid.draft.md) — the Yoshi Stack definitions
 - [agent engineering](knowledge/agent-engineering/index.md) · [prompting](knowledge/prompting/index.md) · [quality](knowledge/quality/index.md)
