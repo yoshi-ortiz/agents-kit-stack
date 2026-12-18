@@ -33,10 +33,25 @@ def where(root):
     return f"subscription: {sub} (Desktop and CLI have separate 5-hour limits); branch {branch} @ {head}"
 
 
+def room(path=None):
+    """The subscription with the most room in `.harness/tanks.jsonl`: the latest line of each, lowest of its two windows wins."""
+    import os
+    try:
+        p = Path(path or os.environ.get("TANK_LOG") or ".harness/tanks.jsonl")
+        last = {}
+        for l in p.read_text().splitlines():
+            r = json.loads(l)
+            last[r["subscription"]] = r
+        best = min(last.values(), key=lambda r: max(r["five"], r["week"]))
+        return f"most room: {best['subscription']} ({max(best['five'], best['week'])}% used" + (f", resets {best['resets']}" if best.get("resets") else "") + ")"
+    except Exception:
+        return "most room: unread (no .harness/tanks.jsonl reading yet)"
+
+
 def status(root, projects=None, installed=None):
     total = len(rh.HOOKS)
     live = total - len(rh.missing(rh.read(root)))
-    line = f"{where(root)}; gates live here: {live} of {total} ({root})"
+    line = f"{where(root)}; {room(Path(root) / '.harness/tanks.jsonl')}; gates live here: {live} of {total} ({root})"
     if live < total:
         line += f". The rest are not running in this folder: python3 ~/.agents/skills/fix/scripts/register_hooks.py --write (from this folder's checkout)"
     if n := behind(installed):

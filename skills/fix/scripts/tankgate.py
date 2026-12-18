@@ -111,6 +111,31 @@ def atomic_append(path, line):
         os.close(fd)
 
 
+def subscription():
+    """Desktop and CLI are separate subscriptions with separate 5-hour limits; the entrypoint says which one this session runs on."""
+    return {"claude-desktop": "Desktop", "cli": "CLI"}.get(os.environ.get("CLAUDE_CODE_ENTRYPOINT", ""), "unknown")
+
+
+def tank_log(payload):
+    """`.harness/tanks.jsonl` of the session's folder (TANK_LOG overrides); None when neither is known."""
+    if os.environ.get("TANK_LOG"):
+        return Path(os.environ["TANK_LOG"])
+    return Path(payload["cwd"]) / ".harness/tanks.jsonl" if payload.get("cwd") else None
+
+
+def log_reading(payload, text, reading, now):
+    """One line per reading: subscription, plan label, percents, reset time, session. Audit only; any failure is silent."""
+    try:
+        path = tank_log(payload)
+        if path:
+            resets = re.search(r'"resets[A-Za-z]*"\s*:\s*"([^"]+)"', text)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_append(path, json.dumps({"ts": now, "subscription": subscription(), "label": reading["plan"], "five": reading["five"],
+                                            "week": reading["week"], "resets": resets.group(1) if resets else "", "session": payload.get("session_id", "")}) + "\n")
+    except Exception:
+        pass
+
+
 def record(payload, now=None, err=sys.stderr):
     text = json.dumps(payload.get("tool_response", payload))
     reading = parse(text.replace('\\"', '"'))
@@ -122,6 +147,7 @@ def record(payload, now=None, err=sys.stderr):
     except (OSError, ValueError):
         previous = {}
     raised = alerts(reading, previous, now)
+    log_reading(payload, text.replace('\\"', '"'), reading, now)
     top = max(level(reading["five"]), level(reading["week"]))
     atomic_append(ledger(), json.dumps({"ts": now, "five": reading["five"], "week": reading["week"], "plan": reading["plan"],
                                         "level": ("ok", *NAMES)[top], "careful": careful()}) + "\n")
