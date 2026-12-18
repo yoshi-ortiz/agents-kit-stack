@@ -2,6 +2,25 @@
 
 Written 2026-12-17 by the LAB director. Facts from git and transcripts. The owner's rules at the end are his words; follow them.
 
+## Pick up here (2026-12-18, EUREKA SPEC handoff) — supersedes the older sections below
+
+Goliath: the `Goliath:` line in `.harness/handoff.md`. Roles: EUREKA SPEC is head of QA (judges, no dispatch); LAB COOKING babysits; ARCHI is the campus Architect; spec rows CMD-9..16. The owner speaks only in the LAB.
+
+| Delivered | Where | Open |
+| --- | --- | --- |
+| LAB codebase outline | `spec/codebase-outline.memo.md` | owner approves verdicts before any move |
+| Campus codebase outline | campus `8a53b579`, `drive/docs/work/pc-codebase-outline.md` on `docs/pc-backlog` | merge to campus `dev`; verdicts not audited; ARCHI used a hidden subagent |
+| Campus backlog and deep spec, 12 rows | campus `c57ae381`, `e5c02aab` | draft, no check run on the PC |
+| Signing fixes, tested | campus `00dd7ad1`, `decd8202`, unmerged | signing spec Part A not approved: do not merge or sign |
+
+### Retro: fix in this order
+1. **Delivery is assumed.** Nothing at shift close checks a result: `receiptgate.py` is not registered, `shelf.py` runs only by hand, `handoffgate.py` passes on one shared word. Fix: `Delivered: yes/no` from a run check; a shift is the 5-hour window, not a session (owner approval needed).
+2. **`watch_test.py` is red:** new tests are missing from `guardrail.toml` (owner-owned).
+3. **Gates do not reach some sessions:** the main checkout sits on `agy-lab/parachute`, so `dev` gates and the output style do not run there.
+4. **Campus goldfish:** a turn opened by a peer cannot start a session; lead sessions start workers on their first turn, then `detach_session` so they list on the campus.
+5. **Name the repo.** "Codebase outline" meant the campus; the LAB one was delivered first. Say which repo before building.
+6. **Chain rules CMD-9..16 are prose.** No gate holds them.
+
 ## The owner never retypes
 
 A hook prints this file at every session start, in any account and on any branch. **Any message from the owner, even one word, means: do the first open step of "Do, in order" and report it.** Do not ask him to repeat what is here. One LAB at a time: if another LAB session is running, read only and say so in one line.
