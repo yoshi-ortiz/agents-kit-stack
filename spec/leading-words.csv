@@ -79,3 +79,4 @@ spec/master-conversation.verb.md,head:4,Master,pretrained
 spec/hooks.draft.md,head:4,Hooks,pretrained
 spec/overview.memo.md,head:4,LAB,pretrained
 spec/session-brief.memo.md,head:4,LAB,pretrained
+spec/ADRs.md,head:4,LAB,pretrained
