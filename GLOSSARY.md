@@ -544,6 +544,10 @@ Part of the fat burning behind **vibe coding** with **reciPYs** and deterMDinist
 _Avoid_: pseudo-code (PSEUDOgate runs)
 Owner's meaning (voice, 2026-12-17): an entry belt before the roller coaster, so a project cannot start again as months of prose with nothing implemented. The "gate" is the academic-computing sense: a state with a named exit. It is **context engineering** aimed at pseudocode: a prompt that is not clear CSV or a gate is rewritten until any model, even one that is not an agent, can follow it and reach an exit.
 
+**Context avalanche**:
+Text piling up in a session faster than work lands: long prose, repeated answers and re-asked questions while a project folder with specs already exists. The owner's name for what ate months of the project. A **PSEUDOgate** at entry and **prose burn** are its cure; the symptom is a reply with no path, hash, test result or row it moved.
+_Avoid_: long context (length is not the fault; text without delivery is)
+
 **Prose burn**:
 Rewriting prose until a model can follow it to an exit: a trigger, a gate with a closed exit, rules in CSV and a "done when". The prose that stays is only the mission line. It is the **burndown** of words; **PSEUDOgate** is the belt that refuses to start until it is done.
 _Avoid_: summarizing, shortening (shorter prose is still prose)
