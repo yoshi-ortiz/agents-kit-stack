@@ -49,6 +49,7 @@ Voice, 2026-12-17, as relayed to the goldfish by session `local_2b555387` (not t
 - [V] "todos entramos en turno y corremos la sesión de 5 horas, te vas al lunch, te quedas en freeze y alguien más hace pick up"; "tiene que entregar algo antes del freeze, y esa entrega tiene que ser un Goliath" (voice relay)
 - [V] "essay lo uso cuando hay una salida de research de una IA, no es knowledge, puede ser alucinado"; "algunas cosas tienen que ser verbatim y otras grounding" (voice relay)
 - [V] "que ya quede todo en dev, y que pueda abrir una sesión nueva y hacer pick up, y empezar a hacer coaching al lado" (voice relay, closing)
+- [V] "seems lab cooking health is currently defined up to 3/4, like a stake which the president is ok for this 'work shift', although long term debugging will have to pass tdd it" (typed in chat, closing)
 
 ## GROUNDING: confirmed, with its source
 
