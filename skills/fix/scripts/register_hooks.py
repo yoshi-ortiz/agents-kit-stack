@@ -36,6 +36,7 @@ HOOKS = (
     ("Stop", None, "handoffgate.py"),     # audit only: logs a reply that shares no word with the handoff Goliath line
     ("Stop", None, "lapgate.py hook"),    # audit only: logs a run of agent turns that lost every anchor of the owner's ask
     ("Stop", None, "handoffsync.py"),     # audit only: lists this session's branch, worktree and commits not in dev
+    ("PreToolUse", "Bash", "mergegate.py"),   # audit only: logs a git merge the owner did not ask for
 )
 
 

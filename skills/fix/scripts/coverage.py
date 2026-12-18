@@ -40,6 +40,7 @@ GATES = (
     ("no-card-order", "LAB director", "babysitgate.py", "PreToolUse"),
     ("ask-after-order", "every role", "askgate.py", "Stop"),
     ("no-reask-grant", "every role", "grantgate.py", "Stop"),  # L-13
+    ("no-unrequested-merge", "every role", "mergegate.py", "PreToolUse"),  # facepalm b5d9410b; audit only
     ("no-staff-errands", "LAB director", "askgate.py", "Stop"),
     ("progress-is-a-tree", "every role", "askgate.py", "Stop"),
     ("tank-claim", "every role", "tankclaimgate.py", "Stop"),
