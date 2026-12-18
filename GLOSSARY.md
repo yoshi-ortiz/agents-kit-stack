@@ -321,7 +321,7 @@ _Avoid_: session tree (the host's tree shows nesting, not writes)
 
 **Rail**:
 A rule enforced by code: a probe, gate or test that fails when the rule breaks.
-Metaphor: the track of the roller coaster. The **flow** is the circuit (project, implement, ship, check, back to project); a **derail** is the ride leaving the track.
+Metaphor: a brake of the roller coaster. The **flow** is the track; the **guardrails** hold the brakes; a **derail** is the ride leaving the track.
 _Avoid_: guideline, policy (unenforced rules are wishes)
 
 **Gate**:
@@ -355,6 +355,14 @@ _Avoid_: reviewer, linter
 **Eureka**:
 The one hard gate: "ready for the shelf". Only an approved **delivery** passes it.
 
+**Guardrails**:
+The project manifest where the brakes are declared: `guardrail.toml` (domains, compass, base branch, tests, limits) plus the **domain** manifests in `PACK.md` and the environment they set up. It says how the project must behave; each **rail** in it is enforced by a **gate**. The **flow** is the track; the guardrails are not.
+_Avoid_: rail for the circuit, config
+
+**Development** (stage):
+The LAB today: the owner is the developer, defining, debugging and testing the project, and nothing is published. It ends at the **shelf**, when the repo is released on `main` and people run it as skills in their own projects.
+_Avoid_: using it for a single ticket
+
 **Derail**:
 Leaving the **rail**, through **dementia** or a missing **gate**.
 _Avoid_: dementia (one cause of it)
@@ -371,6 +379,7 @@ _Avoid_: principle (a principle becomes a contract once it has a check)
 **Flow**:
 The loop every campus runs: **project** → **implement** → **ship-and-land** → **observe** → repeat, with **kit** and **fix** outside the lap (the `sketch`, `build`, `ship` and `check` names retire at the pending hard cut). Each **step** is a skill whose
 `SKILL.md` is its core runbook and whose `PACK.md` names what it loads on demand.
+Metaphor: the track of the roller coaster, circuit by circuit.
 _Avoid_: pipeline, stage
 
 **Step**:
