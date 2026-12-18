@@ -1,5 +1,5 @@
 ---
-title: "Goal: the master conversation, structured"
+title: "Verbatim and goal: the master conversation, structured"
 date: 2026-12-17
 status: proposed
 transcript:
@@ -10,7 +10,7 @@ find_it_by: "master conversation, root causes of dementia, SESSION DRAWNING, a4e
 tags: [slang, behavioral-model, dementia, delegation, coaching, tanks, shifts, glossary, manifests]
 ---
 
-# Goal: the master conversation, 2026-12-17
+# Verb: the master conversation, 2026-12-17
 
 ## Prompt for the reader
 
