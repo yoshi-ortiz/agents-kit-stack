@@ -380,7 +380,7 @@ Evidence: `context/resume.md` "Settled"; the owner ran the command six times thi
 ## ADR-016: Cooking health at 3/4 is accepted for this shift only
 
 ### Status
-Accepted
+Unverified
 
 ### Date
 2026-12-17
