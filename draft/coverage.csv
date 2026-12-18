@@ -127,3 +127,4 @@ role:Architect (CTO),role,Architect (CTO),other,audit,skills/fix/scripts/railgat
 term:Context avalanche,term,Context avalanche,other,audit,skills/fix/scripts/avalanchegate.py::verdict,avalanche|no artifact,audit only; never blocks
 term:Eureka,term,Eureka,other,audit,skills/fix/scripts/shelf.py::eureka,ready for the shelf,committed file + named check + pass
 term:Snob,term,Snob,other,metric,skills/fix/scripts/shelf.py::snob,,score 0-3; never blocks
+term:Shift,term,Shift,other,finding,skills/fix/scripts/shiftwrite.py::line_for,,Shift line at session end
