@@ -82,7 +82,7 @@ bigbang ledger start <role> <name> <session-id> | end <name> <sha> | park <name>
 | --- | --- |
 | `domain...` | The project's stack(s) from `PACK.md # Domains`. Required on a directory with no `guardrail.toml`; later runs read `domains` from it. |
 | `--compass` | Optional context compass layers beside `core`. Persisted as `compass` in `guardrail.toml`. |
-| `--dry-run` | Every selected module runs `probe` and prints `would: <action>` for each `apply` it would make. Writes nothing, spends nothing; wins over `--paid`. |
+| `--dry-run` | Every selected module runs `probe` and prints `would: <action>` for each `apply` it would make, plus any `manual` `FAIL` that `apply` cannot fix and `report()` lines. Writes nothing, spends nothing; wins over `--paid`. |
 | `--paid` | `tanks` may run paid tanks. Without it `tanks` runs only the oracle. |
 | `--sync` | `burndown` pipes a new burndown row to `[ids] export` (a tracker write). Without it nothing leaves the machine. |
 | `--only <module>` | Runs that one module (and `git`). The merge hooks use `--only gate`. |
@@ -113,6 +113,7 @@ burndown: Epic … (report lines, see burndown.md)
 class Fail:
     problem: str
     fix: str                      # a command or the exact edit; tests assert it is non-empty
+    manual: bool = False          # True when apply() cannot fix it, so --dry-run still prints it
 
 @dataclass
 class Ctx:
@@ -138,7 +139,7 @@ class Module:
 ```
 
 ```python
-MODULES = [git, catalog, domains, scaffold, stage0, mcp, guardrail, goals, gate, burndown, loop, babysitter, tanks, index, shots, verify]  # run order
+MODULES = [git, catalog, domains, scaffold, stage0, mcp, devenv, guardrail, goals, gate, burndown, loop, babysitter, tanks, index, splendor, shots, verify]  # run order
 ```
 
 The **guardrail** is what keeps every change honest: `guardrail.toml`, `HALLUCINATIONS.md`, the owner-owned paths and the hooks that hold the gate.

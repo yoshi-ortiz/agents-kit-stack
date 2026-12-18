@@ -586,6 +586,13 @@ _Avoid_: pits (the measurement)
 The suite runs its own **rails** on itself and on its own sessions before it asks a project to.
 _Avoid_: dogfooding
 
+**Parachute**:
+A stop-the-bleeding recovery cut when a campus's codebase and context have derailed too far to keep talking: freeze
+the broken repo, extract only verified invariants, golden baselines and unresolved facepalms into `parachute/`, split
+**stack manifests** from **agent manifests**, and land one clean `SPEC`, `guardrail.toml` and `AGENTS.md` before
+re-entering the AI rollercoaster. Precedent: `gear/loklik/parachute/` (owner, 2026-12-18).
+_Avoid_: rewrite, refactor, bigbang
+
 ## Term relations
 
 Ubiquitous language: one term per meaning. A word that means the same may be a `synonym`; a word that must stay apart is `distinct`. Read each row as "term is RELATION of other": `broader` the term is wider, `narrower` the term is the narrower case, `analogy` a likeness that explains but does not define, `plain` the word end-user text uses instead of the internal term, `register` the spectrum a term sits on (fiction, technical or plain), `avoid` do not use the term for the other. Seeded only from entries above and the owner's confirmations of 2026-12-17; a term with no row is unrelated until the owner says so.
@@ -629,4 +636,6 @@ Key ring         , register , technical       , traceability matrix is its techn
 Dementia         , register , technical       , context loss is its technical word
 PSEUDOgate       , distinct , reciPYs         , the gate dialect versus the whole prompt grammar it belongs to
 Vibe coding      , distinct , Splendor        , the activity versus the certainty of clean code it is promised; owner words 12-17
+Parachute        , plain    , recovery cut    , internal slang; end-user text says this
+Parachute        , distinct , Bigbang         , salvaging verified invariants from a derailed campus versus founding from domains; owner words 12-18
 ```
