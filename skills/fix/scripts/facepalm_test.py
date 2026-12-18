@@ -85,6 +85,10 @@ class Facepalm(unittest.TestCase):
         for prompt in ("/ponytail full\n\nspec\n\ncuando escribo FACEPALM se anota", "> quoted\n\n/pstack:reframe own it\n\nlo que escribo FACEPALM"):
             self.assertEqual(facepalm.hook(self.root, {"session_id": "s1", "prompt": prompt}), "", prompt)
 
+    def test_FACE_14_transcript_13aa8205_a_compound_like_facepalm_only_in_a_report_is_not_a_facepalm(self):
+        d = Path(tempfile.mkdtemp())
+        self.assertEqual("", facepalm.hook(d, {"session_id": "s1", "prompt": "agy found fails: replace passive FACEPALM-only labels"}))
+
     def test_FACE_10_a_scan_reads_a_campus_transcript_for_facepalms_and_interrupts(self):
         d = self.root / "projects"
         d.mkdir()

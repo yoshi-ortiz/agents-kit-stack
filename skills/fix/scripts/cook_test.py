@@ -104,6 +104,12 @@ class Episode(unittest.TestCase):
         self.assertEqual(cook.burn(transcript(self.tmp, "a.jsonl", [100, 100, 100, 100], 2))["burn"], 200)
         self.assertEqual(cook.burn(transcript(self.tmp, "b.jsonl", [100, 100], 0))["burn"], float("inf"))
 
+    def test_COOK_12_a_message_with_null_content_does_not_crash_burn(self):
+        import json, tempfile, pathlib
+        p = pathlib.Path(tempfile.mkdtemp()) / "t.jsonl"
+        p.write_text(json.dumps({"message": {"content": None}}))
+        self.assertEqual(0, cook.burn(p)["receipts"])
+
     def test_COOK_10_an_episode_keeps_the_cheaper_session_and_the_record_passes_the_cooking_gate(self):
         old = transcript(self.tmp, "old.jsonl", [100] * 8, 2)
         new = transcript(self.tmp, "new.jsonl", [100] * 6, 2)

@@ -95,7 +95,7 @@ def hook(root, event):
     prompt = str(event.get("prompt", ""))
     typed = "" if RELAYED.search(prompt) or SLASH.search(prompt) else PASTED.sub(" ", prompt).strip()
     stopped = event.get("stopped") or interrupted(event.get("transcript_path") or "")
-    if not typed or not (stopped or re.search(r"\bFACEPALM\b|^(?i:facepalm)\b(?![.\w-])", typed)):
+    if not typed or not (stopped or re.search(r"\bFACEPALM\b(?!-)|^(?i:facepalm)\b(?![.\w-])", typed)):
         return ""
     session, what = event.get("session_id") or "unknown", ("interrupted, then: " if stopped else "") + typed[:300]
     if not any(r["session"] == session and r["what"] == what for r in rows(root)):

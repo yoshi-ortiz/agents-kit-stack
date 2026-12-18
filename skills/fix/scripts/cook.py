@@ -238,7 +238,7 @@ def burn(path):
         except ValueError:
             continue
         receipts += sum(isinstance(c, dict) and c.get("type") == "tool_use" and c.get("name") == "Bash"
-                        and "git commit" in str((c.get("input") or {}).get("command")) for c in content if isinstance(content, list))
+                        and "git commit" in str((c.get("input") or {}).get("command")) for c in (content if isinstance(content, list) else []))
     return {"tokens": total, "receipts": receipts, "calls": len(calls),
             "burn": total / receipts if receipts else float("inf"),
             "waste": round(100 * calls[0] * len(calls) / total, 1) if total else 0.0}
