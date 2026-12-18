@@ -12,4 +12,4 @@ Held-out: none: the 125 held-out cases blocked 2 of 6 bad before and after, so t
 Settings tried: 1
 Clean findings: not applicable
 Verdict: reverted
-Needs: the two target replies were not blocked even by the wider cue, so read why (OUTWARD or the last sentence is not a question) before a second try
+Needs: nothing more from this cue. Why the two target replies stayed unblocked: both end asking about a delete ("delete the unused files") or a send ("send it to the CTO"), and askgate.OUTWARD exempts outward steps on purpose. The 2 of 7 ask cases left are exempt by design, so asks-decided is at its replayable ceiling; its other misses carry rule `none` (a ROADMAP commit, relayed yeses) and fire before a tool call, so `cook.py` cannot replay them. Next target: a PreToolUse episode.
