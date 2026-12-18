@@ -15,7 +15,7 @@ FENCE = re.compile(r"```.*?```", re.S)
 def longest(text):
     """Words in the longest prose paragraph; lists, tables, quotes and the TLDR line are not prose."""
     paras = FENCE.sub("", text).split("\n\n")
-    return max((len(p.split()) for p in paras if not re.match(r"\s*(\||[-*•>]|\d+\.|TLDR:|#)", p)), default=0)
+    return max((len(p.split()) for p in paras if not re.match(r"\s*(\||[-*•>]|\d+\.|TLDR:|#|[^\x00-\x7f\w])", p)), default=0)
 
 
 def verdict(event):

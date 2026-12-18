@@ -16,6 +16,16 @@ class ProseGate(unittest.TestCase):
         self.assertEqual(prosegate.verdict({"last_assistant_message": "```\n" + "x " * 200 + "\n```"}), "")
         self.assertEqual(prosegate.verdict({"last_assistant_message": REAL, "stop_hook_active": True}), "")
 
+    def test_PROSE_4_an_emoji_bullet_or_a_bold_label_line_of_70_words_is_not_prose(self):
+        body = "word " * 70
+        for line in ("🎯 **Scope:** " + body, "✅ " + body, "**Scope:** " + body, "- 🎯 " + body):
+            self.assertEqual(prosegate.longest(line), 0, line[:12])
+            self.assertEqual(prosegate.verdict({"last_assistant_message": line + "\n\nTLDR: Listo."}), "")
+
+    def test_PROSE_5_a_plain_or_accented_long_paragraph_is_still_prose(self):
+        for line in ("word " * 70, "Él " + "word " * 70, "Ñandú " + "word " * 70):
+            self.assertGreater(prosegate.longest(line), 60)
+
 
 if __name__ == "__main__":
     unittest.main()
