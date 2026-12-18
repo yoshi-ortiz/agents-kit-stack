@@ -40,6 +40,7 @@ Owner, 2026-12-17: "we need the lab to behave and implement the behavioral model
 Notes kept outside the window, the remedy `knowledge/agent-engineering/context-loss.okf.md` names. A session reads this at start and does not re-ask any line.
 
 - Cooking = the glossary: same episode, baseline vs change, kept on a better reward. `cook.py GATE OLD NEW --record SLUG` runs it; the verdict stays inconclusive until the owner's FACEPALMs add about 25 bad tool calls.
+- Cooking has two tiers. Gates: replayed real cases, no model (built, `cook.py`). Methods and runbooks: a cold episode scored by Goliath burn, waste breaks ties (not built; it needs a live model run, so only on the owner's order). Found by the fresh-eyes review, fc8d2a2 on branch claude/cooking-review-d23a20.
 - Reward for a gate: bad replies blocked minus good ones wrongly blocked, on the same real cases, replayed with no model. Burn first, waste breaks ties. The owner sets the weighting.
 - A new gate ships audit, then warn, then enforce after 10 clean sessions. Only the owner promotes to enforce.
 - Global gates run the live folder next to the repo (`cyber-skills-live`), kept detached on `dev`. The session-start line says when it is behind; the owner moves it to `dev` with one Run command from the chat.
