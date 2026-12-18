@@ -1,13 +1,18 @@
 """cook: run a Stop gate's two git versions on the same real cases and keep the change only on a better result.
 
   python3 cook.py GATE OLD NEW [CASES.jsonl]   prints caught, false alarms and the verdict: kept | reverted | inconclusive
+  python3 cook.py GATE OLD NEW --arg ARG [--patch 'old=>new']   a PreToolUse gate (its hook argument, e.g. railgate.py session) replays the cases that carry a tool call; --patch breaks NEW's text, the mutation test
+  python3 cook.py minepre TRANSCRIPT...       add PreToolUse cases: a session tool call before a FACEPALM = bad, one the owner let pass = good (PRE_GOOD per file)
   python3 cook.py mine TRANSCRIPT.jsonl...    add cases mined from Claude or Codex transcripts to the cases file (a facepalm or interrupt = bad, a pair the owner let pass = good, 5 per file)
   python3 cook.py missed GATE [CASES.jsonl]   list the bad cases the gate at HEAD does not block: the queue for the next gate change
+A PreToolUse case adds "tool", "input", "cwd" ("@LAB" = the LAB checkout) and "gate": "<file> <arg>"; 30% hash to held-out (held_out), reported apart.
 A case is {"order": the owner's last message, "reply": the closing reply, "bad": true when the gate must block it}.
 Default cases: gatecases.jsonl plus .harness/evals/cases/<source>.jsonl, one file per chat folder. A gate version is loaded from `git show REV:GATE`. Stdlib, no model.
 """
+import hashlib
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -20,6 +25,9 @@ import facepalm  # noqa: E402
 
 CASES = ROOT / ".harness/evals/cases"  # one file per source chat folder; merged only when a gate is judged
 GOOD_PER_FILE = 5
+PRE_GOOD = 8
+LAB_PATH = "/Users/bebote-pro/Development/cyber-skills"  # the LAB checkout as transcripts record it
+PRE_TOOLS = ("start_session", "detach_session", "send_message", "SendMessage", "hand_off_to_session")
 
 
 def load(gate, rev):
@@ -41,14 +49,53 @@ def blocks(mod, case):
     return bool(mod.asked_after_order({"transcript_path": str(path), "last_assistant_message": case["reply"]}))
 
 
-def run(gate, rev, cases):
-    mod = load(gate, rev)
-    hit = [(blocks(mod, c), c["bad"]) for c in cases]
-    return {"caught": sum(b and bad for b, bad in hit), "false_alarms": sum(b and not bad for b, bad in hit)}
+def held_out(case):
+    """30% of the cases, by hash of the call (or the order and reply), never tuned on."""
+    key = json.dumps([case.get("order"), case.get("tool"), case.get("input"), case.get("reply")], sort_keys=True)
+    return int(hashlib.sha1(key.encode()).hexdigest()[:8], 16) % 10 < 3
+
+
+def pre_load(rev, gate, patch=None):
+    """The scripts folder at REV extracted into a temp LAB root (so the gate's own `from_lab` and sibling imports hold); returns that root."""
+    root = Path(tempfile.mkdtemp())
+    tar = subprocess.run(["git", "archive", rev, "--", "skills"], cwd=ROOT, capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", str(root)], input=tar, check=True)
+    if patch:
+        f = root / gate
+        text = f.read_text()
+        if patch[0] not in text:
+            raise SystemExit(f"patch text not found in {gate}: {patch[0]!r}")
+        f.write_text(text.replace(patch[0], patch[1]))
+    return root
+
+
+def pre_blocks(root, gate, arg, case):
+    """True when the gate, run as a PreToolUse hook, exits 2 on this tool call."""
+    sub = lambda v: json.loads(json.dumps(v).replace("@LAB", str(root)))
+    payload = {"tool_name": case["tool"], "tool_input": sub(case.get("input") or {}), "cwd": sub(case.get("cwd") or "@LAB")}
+    env = {**os.environ, "TREE_FILE": str(root / "no-tree.json")}
+    r = subprocess.run([sys.executable, str(root / gate), arg], input=json.dumps(payload), capture_output=True, text=True, env=env, cwd=root)
+    return r.returncode == 2
+
+
+def run(gate, rev, cases, arg=None, patch=None):
+    if arg is not None:
+        root, name = pre_load(rev, gate, patch), f"{Path(gate).name} {arg}"
+        mine_ = [c for c in cases if "tool" in c and c.get("gate") == name]
+        hit = [(pre_blocks(root, gate, arg, c), c["bad"]) for c in mine_]
+    else:
+        mod, mine_ = load(gate, rev), [c for c in cases if "tool" not in c]
+        hit = [(blocks(mod, c), c["bad"]) for c in mine_]
+    return {"caught": sum(b and bad for b, bad in hit), "false_alarms": sum(b and not bad for b, bad in hit), "n": len(hit), "bad": sum(bad for _, bad in hit)}
+
+
+def reward(r):
+    """Bad replies blocked minus good ones wrongly blocked."""
+    return r["caught"] - r["false_alarms"]
 
 
 def verdict(old, new):
-    if new["false_alarms"] > old["false_alarms"]:
+    if reward(new) < reward(old) or new["false_alarms"] > old["false_alarms"]:
         return "reverted"
     return "kept" if new["caught"] > old["caught"] else "inconclusive"
 
@@ -104,11 +151,47 @@ def source(path):
 
 def add(cases_file, found):
     have = [json.loads(l) for l in cases_file.read_text().splitlines() if l.strip()] if cases_file.exists() else []
-    seen = {(c["order"], c["reply"]) for c in have}
-    new = [c for c in found if (c["order"], c["reply"]) not in seen]
+    key = lambda c: json.dumps([c["order"], c.get("reply"), c.get("tool"), c.get("input")], sort_keys=True)
+    seen = {key(c) for c in have}
+    new = []
+    for c in found:
+        if key(c) not in seen:
+            seen.add(key(c))
+            new.append(c)
     cases_file.parent.mkdir(parents=True, exist_ok=True)
     cases_file.write_text("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in have + new))
     return len(new)
+
+
+def mine_pre(path):
+    """PreToolUse cases from one Claude transcript: each session tool call before a FACEPALM is bad; the calls before any other owner message are good."""
+    bad, good, order, calls, cwd = [], [], None, [], None
+    for line in Path(path).read_text(errors="ignore").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("isMeta") or row.get("isSidechain"):
+            continue
+        content = (row.get("message") or {}).get("content")
+        if row.get("type") == "assistant" and isinstance(content, list):
+            for b in content:
+                if isinstance(b, dict) and b.get("type") == "tool_use" and b["name"].split("__")[-1] in PRE_TOOLS and row.get("cwd"):
+                    calls.append((b["name"], b["input"], row["cwd"]))
+        elif row.get("type") == "user":
+            if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+                continue
+            text = content if isinstance(content, str) else " ".join(b.get("text", "") for b in content or [] if isinstance(b, dict))
+            if not text.strip() or text.lstrip().startswith("<"):
+                continue
+            hurt = bool(re.search(r"\bFACEPALM\b", facepalm.PASTED.sub(" ", text))) and not (facepalm.SLASH.search(text) or facepalm.RELAYED.search(text))
+            for name, inp, where in calls:
+                case = {"gate": "railgate.py session", "bad": hurt, "order": (order or "")[:600], "tool": name, "cwd": where, "input": inp, "said": text[:300]}
+                (bad if hurt else good).append(json.loads(json.dumps(case).replace(LAB_PATH, "@LAB")))
+            calls = []
+            if not hurt and not complaint(text):
+                order = text
+    return bad + good[:PRE_GOOD]
 
 
 def missed(gate, cases):
@@ -126,12 +209,30 @@ if __name__ == "__main__":
     if sys.argv[1] == "mine":
         for key in sorted({source(p) for p in sys.argv[2:]}):
             print(f"{key}: added {add(CASES / (key + '.jsonl'), [c for p in sys.argv[2:] if source(p) == key for c in mine(p)])}")
+    elif sys.argv[1] == "minepre":
+        print(f"added {add(CASES / 'pretooluse.jsonl', [c for p in sys.argv[2:] for c in mine_pre(p)])}")
     elif sys.argv[1] == "missed":
         import replay
         left = missed(sys.argv[2], read(sys.argv[3] if len(sys.argv) > 3 else None))
         for name, n in sorted(((k, sum(replay.classify(c.get("said", "")) == k for c in left)) for k in {replay.classify(c.get("said", "")) for c in left}), key=lambda x: -x[1]):
             print(f"{n:4d}  {name}")
     else:
-        gate, old, new = sys.argv[1:4]
-        a, b = run(gate, old, read(sys.argv[4] if len(sys.argv) > 4 else None)), run(gate, new, read(sys.argv[4] if len(sys.argv) > 4 else None))
-        print(f"old {a}\nnew {b}\n{verdict(a, b)}")
+        args = sys.argv[1:]
+        def opt(k):
+            if k not in args:
+                return None
+            i = args.index(k)
+            val = args[i + 1]
+            del args[i:i + 2]
+            return val
+        arg, patch = opt("--arg"), opt("--patch")
+        gate, old, new, *rest = args
+        every = read(rest[0] if rest else None)
+        part = lambda cs, h: [c for c in cs if held_out(c) == h]
+        go = lambda rev, cs, p=None: run(gate, rev, cs, arg, tuple(p.split("=>", 1)) if p else None)
+        a, b = go(old, part(every, False)), go(new, part(every, False), patch)
+        ha, hb = go(old, part(every, True)), go(new, part(every, True), patch)
+        print(f"train N={a['n']} ({a['bad']} bad)\n old {a}\n new {b}\nheld-out N={ha['n']} ({ha['bad']} bad)\n old {ha}\n new {hb}")
+        v = verdict(a, b)
+        v = "inconclusive" if v == "kept" and reward(hb) < reward(ha) else v
+        print(v if a["n"] + ha["n"] else "inconclusive: no cases for this gate")

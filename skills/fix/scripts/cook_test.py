@@ -5,6 +5,13 @@ BAD = {"bad": True, "order": "didn't determdinistic catch this? the whole purpos
        "reply": "I'd write the red test first.\n\nShould I build the spec-coverage check, test first?\n\nTLDR: Dime si la construyo."}
 GOOD = {"bad": False, "order": "what happened?", "reply": "Want me to fix it?"}
 
+# real PreToolUse cases (transcript 2026-12-13): the owner's order, then the call; the owner said FACEPALM to the first
+PRE = "skills/fix/scripts/railgate.py"
+PRE_BAD = {"gate": "railgate.py session", "bad": True, "order": "start the RAM rule goldfish", "tool": "mcp__ccd_session__start_session", "cwd": "@LAB",
+           "input": {"initiation": "user_asked", "title": "Genius: RAM rule 6, size Pear correctly", "cwd": "/Users/bebote-pro/Development/gear/homelab-infra",
+                     "use_worktree": True, "model": "claude-sonnet-5-5", "effort": "low", "prompt": "Goldfish task"}}
+PRE_GOOD = {"gate": "railgate.py session", "bad": False, "order": "what is the tank?", "tool": "mcp__ccd_session_mgmt__list_sessions", "cwd": "@LAB", "input": {}}
+
 
 class Cook(unittest.TestCase):
     def test_COOK_1_askgate_before_1d76174_misses_the_real_reply_and_after_blocks_it(self):
@@ -40,6 +47,24 @@ class Cook(unittest.TestCase):
         self.assertEqual(cook.source(d / ".codex/a.jsonl"), "codex-campus-one")
         self.assertEqual(cook.source(pathlib.Path("/h/.claude/projects/-p-one/s.jsonl")), "-p-one")
         self.assertEqual(cook.source(pathlib.Path("/h/.codex/sessions/2026/a.jsonl")), "codex-unknown")
+
+    def test_COOK_5_a_pretooluse_gate_replays_a_tool_call_and_blocks_the_wrong_role_start(self):
+        r = cook.run(PRE, "HEAD", [PRE_BAD, PRE_GOOD], "session")
+        self.assertEqual((r["caught"], r["false_alarms"]), (1, 0))
+
+    def test_COOK_6_breaking_the_gate_rule_makes_the_episode_report_it_worse(self):
+        cases = [PRE_BAD, PRE_GOOD]
+        base = cook.run(PRE, "HEAD", cases, "session")
+        broken = cook.run(PRE, "HEAD", cases, "session", patch=("and not from_lab(call.get(\"cwd\"))", "and False"))
+        self.assertLess(broken["caught"], base["caught"])
+        self.assertEqual(cook.verdict(base, broken), "reverted")
+        self.assertLess(cook.reward(broken), cook.reward(base))
+
+    def test_COOK_7_a_third_of_the_cases_hash_to_held_out_and_the_split_is_stable(self):
+        cs = [dict(PRE_GOOD, order=str(i)) for i in range(200)]
+        held = [cook.held_out(c) for c in cs]
+        self.assertTrue(40 < sum(held) < 80)
+        self.assertEqual(held, [cook.held_out(c) for c in cs])
 
 
 if __name__ == "__main__":
