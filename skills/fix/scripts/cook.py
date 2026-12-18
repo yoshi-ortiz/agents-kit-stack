@@ -2,7 +2,7 @@
 
   python3 cook.py GATE OLD NEW [CASES.jsonl]   prints caught, false alarms and the verdict: kept | reverted | inconclusive
   python3 cook.py GATE OLD NEW --arg ARG [--patch 'old=>new']   a PreToolUse gate (its hook argument, e.g. railgate.py session) replays the cases that carry a tool call; --patch breaks NEW's text, the mutation test
-  python3 cook.py minepre TRANSCRIPT...       add PreToolUse cases: a session tool call before a FACEPALM = bad, one the owner let pass = good (PRE_GOOD per file)
+  python3 cook.py minepre TRANSCRIPT...       add PreToolUse cases: a session tool call before a FACEPALM = bad, one the owner let pass = good (PRE_GOOD per file; a message also becomes a babysitgate.py case)
   python3 cook.py mine TRANSCRIPT.jsonl...    add cases mined from Claude or Codex transcripts to the cases file (a facepalm or interrupt = bad, a pair the owner let pass = good, 5 per file)
   python3 cook.py missed GATE [CASES.jsonl]   list the bad cases the gate at HEAD does not block: the queue for the next gate change
 A PreToolUse case adds "tool", "input", "cwd" ("@LAB" = the LAB checkout) and "gate": "<file> <arg>"; 30% hash to held-out (held_out), reported apart.
@@ -75,13 +75,13 @@ def pre_blocks(root, gate, arg, case):
     sub = lambda v: json.loads(json.dumps(v).replace("@LAB", str(root)))
     payload = {"tool_name": case["tool"], "tool_input": sub(case.get("input") or {}), "cwd": sub(case.get("cwd") or "@LAB")}
     env = {**os.environ, "TREE_FILE": str(root / "no-tree.json")}
-    r = subprocess.run([sys.executable, str(root / gate), arg], input=json.dumps(payload), capture_output=True, text=True, env=env, cwd=root)
+    r = subprocess.run([sys.executable, str(root / gate), *([arg] if arg else [])], input=json.dumps(payload), capture_output=True, text=True, env=env, cwd=root)
     return r.returncode == 2
 
 
 def run(gate, rev, cases, arg=None, patch=None):
     if arg is not None:
-        root, name = pre_load(rev, gate, patch), f"{Path(gate).name} {arg}"
+        root, name = pre_load(rev, gate, patch), f"{Path(gate).name} {arg}".strip()
         mine_ = [c for c in cases if "tool" in c and c.get("gate") == name]
         hit = [(pre_blocks(root, gate, arg, c), c["bad"]) for c in mine_]
     else:
@@ -176,7 +176,7 @@ def source(path):
 
 def add(cases_file, found):
     have = [json.loads(l) for l in cases_file.read_text().splitlines() if l.strip()] if cases_file.exists() else []
-    key = lambda c: json.dumps([c["order"], c.get("reply"), c.get("tool"), c.get("input")], sort_keys=True)
+    key = lambda c: json.dumps([c["order"], c.get("reply"), c.get("tool"), c.get("input"), c.get("gate")], sort_keys=True)
     seen = {key(c) for c in have}
     new = []
     for c in found:
@@ -212,7 +212,8 @@ def mine_pre(path):
             hurt = bool(re.search(r"\bFACEPALM\b", facepalm.PASTED.sub(" ", text))) and not (facepalm.SLASH.search(text) or facepalm.RELAYED.search(text))
             for name, inp, where in calls:
                 case = {"gate": "railgate.py session", "bad": hurt, "order": (order or "")[:600], "tool": name, "cwd": where, "input": inp, "said": text[:300]}
-                (bad if hurt else good).append(json.loads(json.dumps(case).replace(LAB_PATH, "@LAB")))
+                for gate in ("railgate.py session", "babysitgate.py") if name.endswith(("send_message", "SendMessage")) else ("railgate.py session",):
+                    (bad if hurt else good).append(json.loads(json.dumps({**case, "gate": gate}).replace(LAB_PATH, "@LAB")))
             calls = []
             if not hurt and not complaint(text):
                 order = text

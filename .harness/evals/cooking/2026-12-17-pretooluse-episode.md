@@ -1,15 +1,15 @@
-# Cooking record: the first PreToolUse episode, railgate session gate, 2026-12-17
+# Cooking record: the PreToolUse episode, railgate session and babysitgate, 2026-12-17
 
-Baseline: railgate.py `session` at dev, replayed by `cook.py` on 154 real PreToolUse cases (.harness/evals/cases/pretooluse.jsonl) mined from the LAB transcripts: a session tool call before an owner FACEPALM is bad (20), one he let pass is good (134).
-Change: none to the gate. This record proves the episode itself. Mutation: `and not from_lab(call.get("cwd"))` made `and False` (a campus Genius start from the LAB no longer blocked).
+Baseline: railgate.py `session` and babysitgate.py at dev, replayed by `cook.py` on 540 + 259 real PreToolUse cases (.harness/evals/cases/pretooluse.jsonl) mined by `cook.py minepre` from all 185 project folders (692 transcripts). A session tool call before an owner FACEPALM is bad; one he let pass is good.
+Change: none to either gate. This record proves the episode measures. Mutations: railgate `and not from_lab(call.get("cwd"))` made `and False`; babysitgate `MIN = 200` made `MIN = 99999`.
 Waste: 0 -> 0
 Goliath burn: inf -> inf
-Breach: gate at dev blocks 7 of 17 bad and wrongly blocks 5 good (train); the mutant blocks 2 of 17 and the same 5, so it reverts. Held-out: dev 1 of 3 bad, 1 false alarm; mutant 0 of 3.
+Breach: railgate dev blocks 7 of 20 bad, 5 false alarms (held-out 1 of 5, 1 false); mutant 2 of 20 (held-out 0 of 5): reverted. babysitgate dev blocks 7 of 13 bad, 159 false alarms (held-out 0 of 4, 51 false); mutant 2 of 13 and 7 false alarms: reward rises, so inconclusive.
 Interval: none: a count, not a bootstrap
-N: 20 bad cases (17 train, 3 held-out) in 154
+N: railgate 25 bad (20 train, 5 held-out) in 540; babysitgate 17 bad (13 train, 4 held-out) in 259
 Minimum effect: 1 more bad call blocked
-Held-out: none: 41 of the 154 hash to held-out, only 3 are bad, so no campus-level agreement can be claimed
-Settings tried: 1
-Clean findings: 129 of 134 good cases passed (rule of three on the 5 false alarms: unproven, they may be real wrong-role calls the owner did not mention)
+Held-out: none: 5 and 4 held-out bad cases, under the 10 needed; all FACEPALM-labelled calls in every project are already mined
+Settings tried: 2
+Clean findings: railgate 129 of 134 good passed at first mining; babysitgate fired on 159 of 180 good messages, which is its design (every 200+ character message without an echo request), so "owner did not complain" is not a clean label for it
 Verdict: inconclusive
-Needs: more bad held-out cases (3 of 20 is too few; 10 held-out bad needs about 33 bad in all) and a second gate's cases (babysitgate.py) before any real gate change can be kept; the mutation did revert, so the episode measures.
+Needs: more owner FACEPALMs on tool calls (about 7 more held-out bad for railgate, 6 for babysitgate, so about 25 more bad calls), and a clean-good label for babysitgate (a message the owner approved, not one he left unmentioned); until then the episode proves it detects a broken rule but cannot keep a change
