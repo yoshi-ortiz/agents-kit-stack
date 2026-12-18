@@ -363,6 +363,14 @@ _Avoid_: rail for the circuit, config
 The LAB today: the owner is the developer, defining, debugging and testing the project, and nothing is published. It ends at the **shelf**, when the repo is released on `main` and people run it as skills in their own projects.
 _Avoid_: using it for a single ticket
 
+**Hangar**:
+The LAB in the **development** stage: where the project is built, checked and repaired before the **shelf**. The **pits** are its stops for a targeted repair. Not a stage by itself.
+_Avoid_: workshop, kitchen (the kitchen word is for **cook**)
+
+**Key ring** (llavero):
+The many-to-many links between tickets, runbooks and terms: one key opens several doors and one door takes several keys. Read deterministically with `determdinistic.py`. The **prompts ontology** is its key board, the visual map of which key opens which door.
+_Avoid_: tags, join table
+
 **Derail**:
 Leaving the **rail**, through **dementia** or a missing **gate**.
 _Avoid_: dementia (one cause of it)
