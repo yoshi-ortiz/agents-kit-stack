@@ -32,6 +32,21 @@ class HookCheckTests(unittest.TestCase):
             line = hookcheck.status(d, projects=projects)
         self.assertIn("frozen: aaaa1111 (resets 4:50pm", line)
 
+    def test_global_gates_from_a_checkout_behind_dev_are_named_with_the_count(self):
+        import hookcheck
+        import subprocess
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as root:
+            g = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+            g("init", "-q", "-b", "dev")
+            for n in "ab":
+                Path(d, n).write_text(n)
+                g("add", n)
+                g("commit", "-qm", n)
+            g("checkout", "-q", "-b", "old", "HEAD~1")
+            Path(d, "skills/fix").mkdir(parents=True)
+            self.assertIn("1 commits behind dev", hookcheck.status(root, installed=Path(d, "skills/fix")))
+            self.assertEqual(hookcheck.behind(Path(d, "nope/x")), 0)
+
     def test_the_session_start_hook_prints_one_json_context_line_and_never_blocks(self):
         import hookcheck
         import io
