@@ -417,7 +417,7 @@ def _check_chat_brevity(event: TurnEvent, log_dir: Path | None, max_lines: int =
     routed_path = _write_health_sink(event, log_dir, text)
     gap_summary = "unverified" if event.gaps_closed is None else ", ".join(event.gaps_closed) or "none"
     gaps_line = f"Gaps closed: {gap_summary}."
-    pointer = f"Full codebase health report logged to `{routed_path}`." if routed_path else "Offload full diagnostic output to `docs/health-reports/`."
+    pointer = f"Full codebase health report logged to `{routed_path}`." if routed_path else "Offload full diagnostic output to `bugs/health-reports/`."
     brief = "\n".join(lines[:5]) + f"\n\n{gaps_line} {pointer}"
     return GateResult(
         "warn_and_rewrite",
@@ -712,7 +712,7 @@ def evaluate_hook_payload(
     event = adapter.parse_event(raw_payload)
     effective_log_dir = log_dir
     if effective_log_dir is None and event.cwd:
-        effective_log_dir = Path(event.cwd) / "docs" / "health-reports"
+        effective_log_dir = Path(event.cwd) / "bugs" / "health-reports"
     report = evaluate_turn(event, log_dir=effective_log_dir, include_legacy=include_legacy)
     if resolved == "antigravity" and raw_payload.get("hookEventName") == "PostInvocation":
         response = {}
