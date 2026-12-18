@@ -130,3 +130,4 @@ term:Snob,term,Snob,other,metric,skills/fix/scripts/shelf.py::snob,,score 0-3; n
 term:Shift,term,Shift,other,finding,skills/fix/scripts/shiftwrite.py::line_for,,Shift line at session end
 term:Freeze,term,Freeze,other,finding,skills/fix/scripts/frozen.py::scan,,quota-wall sessions
 term:Pick-up,term,Pick-up,other,finding,skills/fix/scripts/pickup.py::check,,goal and next or missing
+term:Shelf,term,Shelf,other,audit,skills/fix/scripts/shelf.py::on_shelf,,commit reachable from main
