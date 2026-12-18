@@ -94,6 +94,7 @@ _Avoid_: prompting through drift, pasting old history into a new chat
 A proposed context for creating fun, silly marketing art and assets to publish and share the school.
 Grill the idea with the owner before defining its behavior; audience, formats, destinations and the
 publishing workflow remain open decisions.
+Landing idea (owner, 2026-12-17, proposed): an isometric cartoon roller coaster, the wagons on a DevOps diagram, a literal amusement ride.
 Its home is `design/`: `design/references/` holds the graphic-design image corpus, each image to be turned into a text
 prompt that regenerates it (image to text, then text to image).
 _Avoid_: treating a proposed concept as a completed store
@@ -320,6 +321,7 @@ _Avoid_: session tree (the host's tree shows nesting, not writes)
 
 **Rail**:
 A rule enforced by code: a probe, gate or test that fails when the rule breaks.
+Metaphor: the track of the roller coaster. The **flow** is the circuit (project, implement, ship, check, back to project); a **derail** is the ride leaving the track.
 _Avoid_: guideline, policy (unenforced rules are wishes)
 
 **Gate**:
@@ -341,6 +343,17 @@ _Avoid_: setup, init
 **Shelf** (anaquel):
 Production: a **release** published on `main`. Food is cooked and packed in the LAB, tasted by the snob and offered to the campus, and only an approved **delivery** reaches the shelf. Eureka is the one hard gate "ready for the shelf".
 _Avoid_: deploy, launch
+
+**Mansion**:
+The quality of the work: each campus is a luxurious, ordered, encapsulated home where everyone does their part, never a cardboard house with everyone living in **dementia**. Proposed; the homelab project's own mansion is that campus's term.
+_Avoid_: using it for the stack
+
+**Snob** (the butler):
+Scores how ready a delivery is for the **shelf** and whether it may be offered to the campus; also keeps the codebase design order and the **splendor**. A progress note, never a gate.
+_Avoid_: reviewer, linter
+
+**Eureka**:
+The one hard gate: "ready for the shelf". Only an approved **delivery** passes it.
 
 **Derail**:
 Leaving the **rail**, through **dementia** or a missing **gate**.
