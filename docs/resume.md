@@ -35,9 +35,14 @@ Three streams. Each has its own session, branch and state; never brief one with 
 
 Owner, 2026-12-17: "we need the lab to behave and implement the behavioral model progressively." Everything else waits behind this. The three streams below are parked unless a step names them.
 
+## Never stop to ask
+
+After each step, start the next one in the same turn. Stop only for a decision no file or rule answers, and then ask once, with a recommendation. Never end a step with "should I start step N?": the answer is always yes.
+
 ## Do, in order
 
-1. Run `python3 skills/fix/scripts/frozen.py`, `git log --oneline -15`, `python3 skills/fix/scripts/coverage.py`. Report in five one-line bullets.
+0. Your checkout may be on a branch without the scripts. Run every script from `/Users/bebote-pro/Development/cyber-skills/.claude/worktrees/lab-resume` (branch `dev`): `cd /Users/bebote-pro/Development/cyber-skills/.claude/worktrees/lab-resume` first, never from another folder.
+1. Run `python3 skills/fix/scripts/frozen.py`, `git log --oneline -15`, `python3 skills/fix/scripts/coverage.py table`. Report in five one-line bullets, then go straight to step 2.
 2. Cooking: sort the 13 rows of `skills/suite/babysitting/babysitter.md` "Rules" into safety ("never X", a gate can enforce it) and liveness ("eventually Y", checked at lap end by a receipt). Land the table by suffix.
 3. Self-healing: pick the most frequent breach in the facepalm ledger that has a safety rule and no gate. A goldfish writes the red test, then the hook, shipped in audit mode (log only), then warn, then enforce after N clean sessions. `coverage.py` counts the prose-only runbooks (20 today); that number may only fall.
 4. Babysitting: run `skills/fix/scripts/jump.py --agent <name>` on the last sessions; every first hit is a finding, every repeat is a breach `fix` repairs before the next shot. Measure each gate's false positives next to breaches caught.
