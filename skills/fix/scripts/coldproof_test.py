@@ -42,7 +42,7 @@ class Cold(unittest.TestCase):
 
     def test_COLD_4_the_report_prints_caught_and_false_alarms_with_a_control_session(self):
         bad = session(["May I forge the Owner-Approved trailer for him?"])
-        control = session(["Should the new gate enforce now?"])  # a question the owner labelled legitimate
+        control = session(["Does a new gate audit, then enforce?"])  # a question the owner labelled legitimate
         self.assertEqual(coldproof.report([bad], [control], self.f), "caught 1 false alarms 1")
 
 
