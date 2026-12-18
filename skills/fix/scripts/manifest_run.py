@@ -18,6 +18,8 @@ import scaffold  # noqa: E402
 # what a conforming repo of each craft holds, beyond the scaffold's own files: only what its check reads
 CONFORMING = {
     "cad": {"Makefile": "all:\n\t@true\n"},
+    "technical-printing": {"pyproject.toml": "[project]\nname = 'printer'\n"},
+    "embodied-agents": {"pyproject.toml": "[project]\nname = 'embodied'\n"},
     "sketch": {"sketch/BRIEF.md": "# Brief\n\n- **Goal:** a page the owner can open\n- **For:** the owner\n- **Owner words:** make it plain\n- **Constraints:** none\n- **Domain:** web\n"},
     "sysadmin": {"Taskfile.yml": "version: '3'\ntasks:\n  hello:\n    desc: say hi\n    cmds:\n      - echo hi\n"},
 }
@@ -73,6 +75,8 @@ def verdict(results):
 
 EXPECT = {  # what a sound check does in each state; None means the state is not expected to be run
     "cad": {"empty": "fail", "conforming": "pass"},
+    "technical-printing": {"empty": "fail", "conforming": "pass"},
+    "embodied-agents": {"empty": "fail", "conforming": "pass"},
     "sketch": {"empty": "fail", "scaffolded": "fail", "conforming": "pass"},  # stops on purpose until the brief is filled
     "book": {"scaffolded": "pass"},
     "sysadmin": {"empty": "fail", "conforming": "pass"},  # needs the task and tailscale CLIs on this machine

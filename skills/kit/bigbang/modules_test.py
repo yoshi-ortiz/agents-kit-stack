@@ -1488,6 +1488,14 @@ class ReleaseTests(Repo):
         self.assertIsNotNone(manifest)
         self.assertEqual(F.manifest_fails("cad", manifest), [])
 
+    def test_print_and_cut_domains_load_and_validate(self):
+        pack = K.Pack(K.PACK.read_text())
+        for domain in ("cad", "technical-printing", "embodied-agents"):
+            self.assertIn(domain, pack.domains)
+            manifest = F.load_manifest(domain)
+            self.assertIsNotNone(manifest, domain)
+            self.assertEqual(F.manifest_fails(domain, manifest), [], domain)
+
     def test_antigravity_owner_guard_hook(self):
         import subprocess
         self.git("init", "-q", "-b", "main")
@@ -1510,6 +1518,33 @@ class ReleaseTests(Repo):
             text=True, capture_output=True, check=True,
         )
         self.assertEqual(json.loads(normal_res.stdout)["decision"], "allow")
+
+    def test_detect_manifests_separates_stack_and_agent_manifests(self):
+        import guardrail as G
+        self.git("init", "-q", "-b", "main")
+        self.write("parachute/controllerd/pyproject.toml", "[project]\nname='controllerd'\n")
+        self.write("AGENTS.md", "# Entry\n")
+        self.write("guardrail.toml", 'domains = ["cad"]\n')
+        found = G.detect_manifests(self.root)
+        self.assertEqual(found["stack"], ["parachute/controllerd/pyproject.toml"])
+        self.assertIn("AGENTS.md", found["agent"])
+        self.assertIn("guardrail.toml", found["agent"])
+
+    def test_stale_bigbang_or_missing_absolute_hooks_path_fails_guardrail(self):
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "core.hooksPath", str(self.home / "moved-repo/.bigbang/hooks"))
+        code, lines = self.bigbang("web", "--only", "guardrail")
+        self.assertEqual(code, 1, lines)
+        self.assertTrue(any("core.hooksPath points to stale or missing path" in l for l in lines), lines)
+
+    def test_index_flags_dangling_memory_file_imports(self):
+        self.git("init", "-q", "-b", "main")
+        self.pack.agents = ["claude-code", "antigravity"]
+        self.write("AGENTS.md", "# Entry\n")
+        self.write("GEMINI.md", "@AGENTS.md\n@agents/antigravity.md\n")
+        self.write("CLAUDE.md", "@AGENTS.md\n")
+        code, lines = self.bigbang("web", "--only", "index")
+        self.assertTrue(any("GEMINI.md imports missing path `@agents/antigravity.md`" in l for l in lines), lines)
 
 
 if __name__ == "__main__":

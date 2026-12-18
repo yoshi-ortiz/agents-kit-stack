@@ -1,7 +1,7 @@
 """pits: where a session's tokens went, Pareto first, from Claude or Codex JSONL, at $0.
 
-`python3 scripts/pits.py <transcript.jsonl>...` prints one block per session and appends a row per session to
-.harness/pits.jsonl, the attempt ledger: rerun after a runbook change, keep the change only if the numbers drop.
+`python3 scripts/pits.py [--no-record] <transcript.jsonl>...` prints one block per session and appends a row per session to
+.harness/pits.jsonl (unless `--no-record`), the attempt ledger: rerun after a runbook change, keep the change only if the numbers drop.
 """
 import json
 import re
@@ -599,10 +599,30 @@ def tank_main(argv, out=print):
     return 0
 
 
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+
+
+def session_id(path):
+    """Stable session id for a transcript path; Antigravity names every log `transcript.jsonl` under `<uuid>/.system_generated/logs/`."""
+    p = Path(path)
+    if p.name == "transcript.jsonl" and len(p.parents) >= 3:
+        candidate = p.parents[2].name
+        if UUID_RE.match(candidate):
+            return candidate
+    return p.stem
+
+
 def main(argv, out=print):
     if argv and argv[0] == "--tank":
         return tank_main(argv[1:], out)
-    if not argv:
+    record = True
+    paths = []
+    for arg in argv:
+        if arg == "--no-record":
+            record = False
+        else:
+            paths.append(arg)
+    if not paths:
         out("FAIL: pits: name a transcript · fix: python3 scripts/pits.py <transcript.jsonl>")
         return 1
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
@@ -615,32 +635,34 @@ def main(argv, out=print):
     owner_lang = "es" if notes.is_file() and re.search(r"briefs are in Spanish", notes.read_text()) else ""
     tools = rail.get("tools") if isinstance(rail.get("tools"), dict) else {}
     failed, response_ids = False, set()
-    for path in argv:
+    for path in paths:
+        sid = session_id(path)
         try:
             m = measure(path, response_ids, end_ids, include_rows=True)
             raw_rows = m.pop("_rows", ())
             m["owner_lang"] = owner_lang
             if not m["calls"] and m["duplicate_responses"]:
-                out(f"pits: {Path(path).stem[:8]} · response usage already counted; skipped")
+                out(f"pits: {sid[:8]} · response usage already counted; skipped")
                 continue
             if not m["calls"] or sum(m["calls"]) <= 0:
                 raise ValueError("no measured model usage; provide a supported usage transcript")
         except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
             out(f"FAIL: pits: {path}: {error} · fix: provide a readable usage transcript (see fix/pits)")
             return 1
-        for line in report(Path(path).stem[:8], m):
+        for line in report(sid[:8], m):
             out(line)
-        watch_notes, watch_breaches = watch.audit_rows(raw_rows, Path(path).stem, root / PUSHBACK_LEDGER)
+        watch_notes, watch_breaches = watch.audit_rows(raw_rows, sid, root / PUSHBACK_LEDGER) if record else ([], [])
         for note in watch_notes:
             out(f"pits: {note}")
         broken = breaches(m, swe, spend.previous(root, "derail", role=m["role"]), tools) + watch_breaches  # a goldfish is no CTO baseline
         for problem in broken:
             out(f"FAIL: pits: {problem}")
-        spend.record(root, {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "session": Path(path).stem,
-                                     "calls": len(m["calls"]), "input": sum(m["calls"]),
-                                     "startup": min(m["calls"], default=0), "output": m["output"],
-                                     "wakes": m["wakes"], "by_wake": m["by_wake"], "goldfish": m["goldfish"],
-                                     "role": m["role"], **{k: m[k] for k in ("turns", "unstated", "derail") if k in m}})
+        if record:
+            spend.record(root, {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "session": sid,
+                                         "calls": len(m["calls"]), "input": sum(m["calls"]),
+                                         "startup": min(m["calls"], default=0), "output": m["output"],
+                                         "wakes": m["wakes"], "by_wake": m["by_wake"], "goldfish": m["goldfish"],
+                                         "role": m["role"], **{k: m[k] for k in ("turns", "unstated", "derail") if k in m}})
         failed = failed or bool(broken)
     return int(failed)
 

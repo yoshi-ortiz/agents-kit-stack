@@ -33,7 +33,7 @@ def goal_of(root):
             continue
         text = path.read_text()
         epic = re.search(r"^#{1,3}\s*EPIC WIN\s*[·:\-]\s*(.+)$", text, re.M)  # the heading itself states it
-        heading = re.search(r"^#{1,3}\s*(?:the\s+)?(?:goal|goliath|end state)\b.*\n+((?:.+\n?)+)", text, re.I | re.M)
+        heading = re.search(r"^#{1,3}\s*(?:the\s+)?(?:goals?|goliath|end state)\b.*\n+((?:.+\n?)+)", text, re.I | re.M)
         found = epic.group(1).strip() if epic else heading.group(1).strip().split("\n")[0].strip() if heading else ""
         if found:
             return found, str(path.relative_to(home.parent if home != Path(root).resolve() else home))

@@ -689,6 +689,33 @@ class PitsTests(unittest.TestCase):
             self.assertEqual(m["derail"], 0.0)
             self.assertIn("Bash", m["tools"])
 
+    def test_antigravity_session_id_and_no_record_flag(self):
+        import os
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import pits
+        uid = "7626047d-262f-4bce-b994-40f38d29d632"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p = root / "brain" / uid / ".system_generated" / "logs" / "transcript.jsonl"
+            p.parent.mkdir(parents=True)
+            rows = [
+                {"type": "USER_INPUT", "content": "<USER_REQUEST>\nhi\n</USER_REQUEST>"},
+                {"type": "PLANNER_RESPONSE", "step_index": 1, "input_tokens": 1000, "output_tokens": 50, "content": "ok"},
+            ]
+            p.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+            self.assertEqual(pits.session_id(p), uid)
+            self.assertEqual(pits.session_id(root / "abc123.jsonl"), "abc123")
+            out = []
+            cwd = os.getcwd()
+            try:
+                os.chdir(root)
+                code = pits.main(["--no-record", str(p)], out.append)
+            finally:
+                os.chdir(cwd)
+            self.assertEqual(code, 0, out)
+            self.assertTrue(any(f"pits: {uid[:8]}" in l for l in out), out)
+            self.assertFalse((root / ".harness/pits").exists())
+
     def test_RAILS_32_dispatch_needs_a_fresh_tank_below_careful(self):
         import spend
         from datetime import datetime, timedelta, timezone

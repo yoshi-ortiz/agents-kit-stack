@@ -17,7 +17,13 @@ CITED = re.compile(rf"`([^`\s]+/[^`\s]+\.{SUFFIX})(?::\d+)?`|\]\(([^)\s]+\.{SUFF
 def campuses(root):
     """Sibling campuses (a guardrail.toml beside the folder) whose files a reply may cite by their own relative path."""
     home = Path.home() / "Development"
-    found = [d for base in (home, home / "gear") if base.is_dir() for d in base.iterdir() if (d / "guardrail.toml").is_file()]
+    found = []
+    for base in (home, home / "gear"):
+        try:
+            entries = list(base.iterdir()) if base.is_dir() else []
+        except OSError:
+            continue
+        found += [d for d in entries if (d / "guardrail.toml").is_file()]
     return [d for d in found if d.resolve() != Path(root).resolve()]
 
 
