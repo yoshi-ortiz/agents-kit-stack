@@ -74,4 +74,4 @@ After each step, start the next one in the same turn. Stop only for a decision n
 
 ## How a goldfish is briefed
 
-`Owner's words:` (copied), `Skill:`, `Eval:`, the destination folder, "report by commit and REPORT.md, never by send_message" (a message needs the owner's click and freezes it). Model sonnet, effort low.
+`Owner's words:` (copied), `Skill:`, `Eval:`, the destination folder, "report by commit and `REPORT-<your name>.md`, never by send_message" (one file per goldfish: a shared `REPORT.md` was overwritten by the next goldfish) (a message needs the owner's click and freezes it). Model sonnet, effort low.
