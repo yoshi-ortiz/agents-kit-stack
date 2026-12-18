@@ -21,8 +21,11 @@ class OwnerStyle(unittest.TestCase):
 
     def test_STYLE_3_the_body_carries_the_formats_of_ADR_003(self):
         body = STYLE.read_text()
-        for word in ("Solución", "Scope", "Stretch", "Optional", "TLDR", "ADR-003"):
+        for word in ("Raíz", "Stretch", "Overkill", "backlog", "burndown", "botón presidencial", "idioma", "TLDR", "ADR-003"):
             self.assertIn(word, body)
+
+    def test_STYLE_4_root_and_scope_are_one_row(self):
+        self.assertNotIn("**Scope:**", STYLE.read_text())
 
 
 if __name__ == "__main__":
