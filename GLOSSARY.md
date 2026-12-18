@@ -52,7 +52,12 @@ clarity (plain words, short briefs), economy (tokens, steps and moving parts, se
 (**rails** and **safety gates** hold) and delight (the **stars**). Two instruments read it. The splendor gate
 checks structure and fails red. The **stars** record sentiment. Neither replaces the other, and a red gate
 stops a **ticket** going **live** whatever its stars.
+Splendor is also the certainty a **vibe coding** user gets that the code is clean: the promise that **PSEUDOgate**, **reciPYs** and deterMDinistic keep (owner, 2026-12-17; Nippon Craft quality, `knowledge/quality/nippon/`). Whether the promise holds is measured by `python3 skills/fix/scripts/coverage.py table`, which still lists rules with no observer.
 _Avoid_: polish, quality (too vague), "best effort"
+
+**Vibe coding**:
+Building software by describing it to an agent, without writing the code by hand. The suite's promise is that anyone can do it and still get clean code (owner, 2026-12-17, relayed by the starting session). The fat burning that makes the promise checkable is **reciPYs** (the prompt grammar, `skills/suite/determdinistic/recipys.md`), **PSEUDOgate** (`pseudogate.py lint` fails a gate that is only prose) and deterMDinistic (`python3 determdinistic.py`, the root gates). The result is **splendor**. Inference, unconfirmed: the plain register is the default for these users (spec REG-3).
+_Avoid_: using it as a synonym for the suite itself
 
 **Stars**:
 The **owner**'s or end user's rating of one **delivery**, 1 to 5. `bigbang brief` prints `splendor: n/5`, or
@@ -452,6 +457,7 @@ _Avoid_: procedure, tip
 **reciPYs**:
 The prompt grammar of every method: a line of prose for the mission, Python for the gates, CSV for anything
 structured. Defined in [the suite](skills/suite/determdinistic/recipys.md).
+With **PSEUDOgate** and deterMDinistic it is the fat burning behind **vibe coding**: a method that cannot stay prose.
 _Avoid_: pseudo-code, JSON prompts
 
 **Leading word**:
@@ -534,6 +540,7 @@ _Avoid_: schema (it is more than a schema), knowledge graph
 **PSEUDOgate**:
 The gate dialect of **reciPYs**. A gate fence has a trigger, an exit and a named hand-off. A linter checks it and a
 generator compiles it into runnable hooks, so a gate cannot stay prose.
+Part of the fat burning behind **vibe coding** with **reciPYs** and deterMDinistic; `python3 skills/fix/scripts/pseudogate.py lint` is its check.
 _Avoid_: pseudo-code (PSEUDOgate runs)
 
 **Transcript**:
@@ -611,4 +618,6 @@ Goliath          , register , fiction         , our metaphor; no technical word
 Mansion          , register , fiction         , our metaphor; no technical word
 Key ring         , register , technical       , traceability matrix is its technical word
 Dementia         , register , technical       , context loss is its technical word
+PSEUDOgate       , distinct , reciPYs         , the gate dialect versus the whole prompt grammar it belongs to
+Vibe coding      , distinct , Splendor        , the activity versus the certainty of clean code it is promised; owner words 12-17
 ```
