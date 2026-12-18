@@ -50,6 +50,12 @@ class Coverage(unittest.TestCase):
         self.assertEqual(by["term:Beta"]["observable"], "none")
         self.assertTrue(by["term:Beta"]["note"].startswith("dangling"))
 
+    def test_OBS_1_burn_root_cause_transcript_prose_gate_and_observable_audit_are_observed_by_a_real_function(self):
+        root = Path(__file__).resolve().parents[3]
+        got = {r["name"]: r["observable"] for r in coverage.table(root)}
+        for name in ("Burn", "Root cause", "Transcript", "Prose gate", "Observable audit"):
+            self.assertNotEqual(got[name], "none", name)
+
     def test_LOGIC_1_this_repository_has_no_dangling_evidence(self):
         root = Path(__file__).resolve().parents[3]
         self.assertEqual([r["id"] for r in coverage.table(root) if r["note"].startswith("dangling")], [])
