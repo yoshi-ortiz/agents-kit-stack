@@ -60,6 +60,26 @@ rank,pillar,rule,trigger,action,check
 13,splendor,Plain words,talking to the owner or an end user,"plain words from the glossary; keep domain terms and exact product labels",owner brief: five one-line bullets
 ```
 
+## Rule kinds
+
+Safety: a "never X" a gate enforces at the tool, audit first, then warn, then enforce. Liveness: an "eventually Y" a receipt proves at lap end.
+
+| rank | rule | kind | how it is held |
+| --- | --- | --- | --- |
+| 1 | Grounded | safety | never decide without a cited capture or measurement |
+| 2 | Reuse | safety | never build before the domain index is queried |
+| 3 | One frontier | safety | never write a ticket past the frontier |
+| 4 | Ask once | safety | never repeat an owner question |
+| 5 | Lean wakes | safety | never wake without new evidence |
+| 6 | Fresh context | safety | never call above the context cap |
+| 7 | Quickwins | liveness | burndown moved this lap |
+| 8 | Pareto walks | liveness | each walk has a receipt at lap end |
+| 9 | Live means proven | safety | never call done without a green tagged test and a receipt |
+| 10 | Async agile | safety | never two writers in one worktree |
+| 11 | Moves every shot | liveness | no flat window under budget |
+| 12 | Japanese care | liveness | splendor gate green at lap end |
+| 13 | Plain words | safety | never a brief past five one-line bullets |
+
 ## Cooking
 
 Trigger: changing a shared method, a step skill or this model.
