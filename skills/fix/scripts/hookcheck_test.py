@@ -47,6 +47,27 @@ class HookCheckTests(unittest.TestCase):
             self.assertIn("1 commits behind dev", hookcheck.status(root, installed=Path(d, "skills/fix")))
             self.assertEqual(hookcheck.behind(Path(root, "a/b")), 0)
 
+    def test_ENV_1_the_line_names_the_subscription_branch_and_base_commit(self):
+        import hookcheck
+        import os
+        import subprocess
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            g = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+            g("init", "-q", "-b", "docs/x")
+            g("commit", "-q", "--allow-empty", "-m", "a")
+            for entry, want in (("claude-desktop", "Desktop"), ("cli", "CLI"), ("", "unknown")):
+                with mock.patch.dict(os.environ, {"CLAUDE_CODE_ENTRYPOINT": entry}):
+                    line = hookcheck.status(d)
+                self.assertIn(f"subscription: {want}", line)
+            self.assertIn("branch docs/x @ ", line)
+
+    def test_ENV_2_a_peer_on_the_other_subscription_is_named_by_the_wall_it_stands_at(self):
+        import hookcheck
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIn("separate 5-hour limits", hookcheck.status(d))
+
+
     def test_the_session_start_hook_prints_one_json_context_line_and_never_blocks(self):
         import hookcheck
         import io

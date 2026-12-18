@@ -20,10 +20,23 @@ def behind(installed=None):
     return int(r.stdout) if r.returncode == 0 and r.stdout.strip().isdigit() else 0
 
 
+def where(root):
+    """One line that keeps the subscription, the checkout and the base apart: Desktop and CLI have separate 5-hour limits."""
+    import os
+    import subprocess
+    sub = {"claude-desktop": "Desktop", "cli": "CLI"}.get(os.environ.get("CLAUDE_CODE_ENTRYPOINT", ""), "unknown")
+    git = lambda *a: subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True).stdout.strip()
+    try:
+        branch, head = git("rev-parse", "--abbrev-ref", "HEAD") or "?", git("rev-parse", "--short", "HEAD") or "?"
+    except OSError:
+        branch = head = "?"
+    return f"subscription: {sub} (Desktop and CLI have separate 5-hour limits); branch {branch} @ {head}"
+
+
 def status(root, projects=None, installed=None):
     total = len(rh.HOOKS)
     live = total - len(rh.missing(rh.read(root)))
-    line = f"gates live here: {live} of {total} ({root})"
+    line = f"{where(root)}; gates live here: {live} of {total} ({root})"
     if live < total:
         line += f". The rest are not running in this folder: python3 ~/.agents/skills/fix/scripts/register_hooks.py --write (from this folder's checkout)"
     if n := behind(installed):

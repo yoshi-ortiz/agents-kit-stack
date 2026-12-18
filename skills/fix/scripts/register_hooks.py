@@ -33,6 +33,7 @@ HOOKS = (
     ("Stop", None, "prosegate.py"),      # a final reply with a long prose paragraph is rewritten as results
     ("Stop", None, "behavioral_outcomes.py hook --host claude"),
     ("Stop", None, "grantgate.py"),       # an approval the owner typed is not asked for again
+    ("Stop", None, "handoffgate.py"),     # audit only: logs a reply that shares no word with the handoff Goliath line
 )
 
 
