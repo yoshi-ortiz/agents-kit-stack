@@ -377,16 +377,16 @@ _Avoid_: guardrails, config
 Founding a campus or a project from its **domain** manifests: `bigbang <domain>` reads the domain declared in `PACK.md # Domains` and `skills/kit/domains/<name>.toml` and makes the directory a guarded, audited dev environment. The immature stage of the LAB and its campuses, before the **shelf**. Not the order-of-work draft in `spec/bootstrap.draft.md`, which keeps its own name.
 _Avoid_: setup, init
 
-**Shelf** (anaquel):
-Production: a **release** published on `main`. Food is cooked and packed in the LAB, tasted by the snob and offered to the campus, and only an approved **delivery** reaches the shelf. Eureka is the one hard gate "ready for the shelf".
+**Shelf**:
+Also called the anaquel. Production: a **release** published on `main`. Food is cooked and packed in the LAB, tasted by the snob and offered to the campus, and only an approved **delivery** reaches the shelf. Eureka is the one hard gate "ready for the shelf".
 _Avoid_: deploy, launch
 
 **Mansion**:
 The quality of the work: each campus is a luxurious, ordered, encapsulated home where everyone does their part, never a cardboard house with everyone living in **dementia**. Proposed; the homelab project's own mansion is that campus's term.
 _Avoid_: using it for the stack
 
-**Snob** (the butler):
-Scores how ready a delivery is for the **shelf** and whether it may be offered to the campus; also keeps the codebase design order and the **splendor**. A progress note, never a gate.
+**Snob**:
+Also called the butler. Scores how ready a delivery is for the **shelf** and whether it may be offered to the campus; also keeps the codebase design order and the **splendor**. A progress note, never a gate.
 _Avoid_: reviewer, linter
 
 **Eureka**:
