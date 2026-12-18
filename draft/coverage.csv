@@ -129,3 +129,4 @@ term:Eureka,term,Eureka,other,audit,skills/fix/scripts/shelf.py::eureka,ready fo
 term:Snob,term,Snob,other,metric,skills/fix/scripts/shelf.py::snob,,score 0-3; never blocks
 term:Shift,term,Shift,other,finding,skills/fix/scripts/shiftwrite.py::line_for,,Shift line at session end
 term:Freeze,term,Freeze,other,finding,skills/fix/scripts/frozen.py::scan,,quota-wall sessions
+term:Pick-up,term,Pick-up,other,finding,skills/fix/scripts/pickup.py::check,,goal and next or missing
