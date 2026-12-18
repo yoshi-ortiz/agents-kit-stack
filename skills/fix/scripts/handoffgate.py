@@ -1,7 +1,7 @@
 """handoffgate: audit only. A reply that shares no word with the handoff's one `Goliath:` line is logged; nothing is ever blocked.
 
   python3 handoffgate.py < stop-event.json   Stop hook: appends {session, verdict, ts} to .harness/gates/handoffgate/audit.jsonl
-The goal lives once, in `.harness/handoff.md` as `Goliath: YYYY-MM-DD text`; `docs/resume.md` links it and never restates it.
+The goal lives once, in `.harness/handoff.md` as `Goliath: YYYY-MM-DD text`; `.harness/resume.md` links it and never restates it.
 Verdicts: pass (a 5+ letter word in common), mismatch, missing (no Goliath line). Stdlib, no model.
 """
 import json

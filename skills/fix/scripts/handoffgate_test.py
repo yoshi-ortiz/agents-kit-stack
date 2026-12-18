@@ -45,7 +45,7 @@ class HandoffGate(unittest.TestCase):
         self.assertEqual((row["session"], row["verdict"]), ("s1", "mismatch"))
 
     def test_HANDOFF_6_resume_links_the_goal_and_never_restates_it(self):
-        text = (ROOT / "docs/resume.md").read_text()
+        text = (ROOT / ".harness/resume.md").read_text()
         self.assertNotRegex(text, r"(?m)^Goliath:")
         self.assertIn(".harness/handoff.md", text)
         self.assertRegex((ROOT / ".harness/handoff.md").read_text(), r"(?m)^Goliath: \d{4}-\d\d-\d\d ")

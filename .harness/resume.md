@@ -13,7 +13,7 @@ His asks, 2026-12-17, verbatim: "i can't afford typing so long for no fixes nor 
 Start in a worktree cut from `dev` (so the project hooks exist; the first line of the session says `gates live here: 18 of 18`):
 
     git worktree add .claude/worktrees/lab-resume dev && cd .claude/worktrees/lab-resume
-    claude "Read docs/resume.md and do it."
+    claude "Read .harness/resume.md and do it."
 
 Three streams. Each has its own session, branch and state; never brief one with another's work.
 
