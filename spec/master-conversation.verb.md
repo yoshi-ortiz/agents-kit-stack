@@ -58,7 +58,7 @@ Voice, 2026-12-17, as relayed to the goldfish by session `local_2b555387` (not t
 - [G] Built in audit mode, never blocking: `handoffgate.py`, `lapgate.py hook`, `handoffsync.py`, the tank log in `tankgate.py`, the session-start line in `hookcheck.py`. `ls skills/fix/scripts`; commits `2eefd71..db956c7` on `docs/root-causes`. None has run in a live session.
 - [G] Spec rows DEL-1..4 (delegation, many-to-many) and COA-1..3 (coaching: structured prompts, CSV first, prompt design). `spec/v1.draft.md`, sections Delegation and Coaching.
 - [G] The owner's PC and homelab-infra work belong to the campus; the LAB writes none of it. `spec/v1.draft.md` CMD-4 and DEL-1; `railgate.py campus-work`.
-- [G] Desktop and CLI are separate subscriptions with separate 5-hour limits. `docs/resume.md`; `python3 skills/fix/scripts/frozen.py`.
+- [G] Desktop and CLI are separate subscriptions with separate 5-hour limits. `.harness/resume.md`; `python3 skills/fix/scripts/frozen.py`.
 - [G] Eight Stop hooks can block a reply once each; the retry passes. `skills/fix/scripts/register_hooks.py` plus `grep stop_hook_active skills/fix/scripts/*.py`.
 - [G] `prosegate.py` treated an emoji-led line as prose and blocked it, so the reply was resent. Fixed in `2544d03` (branch `fix/prosegate-emoji-bullets`), test `prosegate_test.py` PROSE_4.
 - [G] Voice format and chat format are both unenforced beyond BEH-9 (14 lines and a TLDR). `spec/v1.draft.md` BEH-9; memory `voice-call-format`.
@@ -69,7 +69,7 @@ Voice, 2026-12-17, as relayed to the goldfish by session `local_2b555387` (not t
 - [G] `mergegate.py` logs an unrequested `git merge` in audit mode, from the facepalm of this session. `skills/fix/scripts/mergegate_test.py`.
 - [G] `cyber-skills-live` was moved to `dev` by the owner's command and showed the same commit as `dev` at the time (`6db7ebd`); it is behind again as `dev` advanced. `git -C cyber-skills-live rev-parse HEAD`.
 - [G] The pre-merge-commit hook refuses a real merge when history lacks `Owner-Approved`; goldfish copy files in a normal commit instead. Goldfish report of `docs/glossary-relations`.
-- [G] `docs/` holds third-party text only (`docs/README.md`), so `docs/overview.md` was moved to `spec/overview.memo.md`; `python3 determdinistic.py` on committed `dev` then shows only `docs/resume.md` unreached from `AGENTS.md`.
+- [G] `docs/` holds third-party text only (`docs/README.md`), so `docs/overview.md` was moved to `spec/overview.memo.md`; `python3 determdinistic.py` on committed `dev` then showed only `docs/resume.md` unreached (since moved to `.harness/resume.md`) from `AGENTS.md`.
 - [G] Coverage rose from 144 to 149 rows and `none` from 84 to 89 when new glossary terms were added: new terms count as unobserved. `python3 skills/fix/scripts/coverage.py table`.
 
 ## ESSAY: AI inference, unconfirmed (may be hallucinated)
