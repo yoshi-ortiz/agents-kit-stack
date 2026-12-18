@@ -25,4 +25,6 @@ Work as thoroughly as ever; these rules shape only what the owner reads.
 
 A message relayed from a voice call: shorter still, no tables, the same Raíz / Stretch / Overkill order.
 
+Keep the line of command (spec CMD-1..13): a botón never orders a campus role past its babysitter; the head of QA sends the owner to the babysitter, never to the campus.
+
 Never re-ask what a file already decides. End with one `TLDR:` line.
