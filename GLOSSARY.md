@@ -149,6 +149,7 @@ _Avoid_: SWE, worker, subagent (a subagent is only its fallback form)
 **Plain words**:
 These roles and method words are internal slang. Use plain role and method names with the end user.
 Preserve established domain terms, loanwords and exact product labels when they help the reader act.
+The plain word is what any end-user-facing text uses; the internal word stays inside the repo (Goliath is not renamed there).
 
 | Internal word | Plain word for the end user |
 | --- | --- |
@@ -165,6 +166,21 @@ Preserve established domain terms, loanwords and exact product labels when they 
 | Goliath | the big goal |
 | Pareto walk (*curve) | a key acceptance check |
 | waste | wasted tokens on dementia or no goal progress |
+| mansion | the quality of a campus |
+| shelf | the published release |
+| snob | a readiness score before release |
+| eureka | the ready-to-release check |
+| guardrails | the project's rules file |
+| hangar | the development workspace |
+| key ring | the links between tickets, runbooks and terms |
+| bootstrapping | setting up a project from its stack |
+| shift | one 5-hour work window |
+| freeze | paused at the usage limit |
+| pick-up | continuing from the saved handoff |
+| pits | a measurement of where effort was lost |
+| derail | the work left its plan |
+| facepalm | a mistake you flagged |
+| cook | a work item to build |
 
 ### Codex chat glossary
 
@@ -556,7 +572,7 @@ _Avoid_: dogfooding
 
 ## Term relations
 
-Ubiquitous language: one term per meaning. A word that means the same may be a `synonym`; a word that must stay apart is `distinct`. Read each row as "term is RELATION of other": `broader` the term is wider, `narrower` the term is the narrower case, `analogy` a likeness that explains but does not define, `avoid` do not use the term for the other. Seeded only from entries above and the owner's confirmations of 2026-12-17; a term with no row is unrelated until the owner says so.
+Ubiquitous language: one term per meaning. A word that means the same may be a `synonym`; a word that must stay apart is `distinct`. Read each row as "term is RELATION of other": `broader` the term is wider, `narrower` the term is the narrower case, `analogy` a likeness that explains but does not define, `plain` the word end-user text uses instead of the internal term, `avoid` do not use the term for the other. Seeded only from entries above and the owner's confirmations of 2026-12-17; a term with no row is unrelated until the owner says so.
 
 ```csv
 term             , relation , other           , note
@@ -575,4 +591,20 @@ Essay            , distinct , Memo            , file suffixes
 Essay            , distinct , Spec            , file suffixes
 Draft            , distinct , Spec            , file suffixes
 Cook             , analogy  , Eat your own food , the metaphor and its plain name
+Mansion          , plain    , the quality of a campus, internal slang; end-user text says this
+Shelf            , plain    , the published release, internal slang; end-user text says this
+Snob             , plain    , a readiness score before release, internal slang; end-user text says this
+Eureka           , plain    , the ready-to-release check, internal slang; end-user text says this
+Guardrails       , plain    , the project's rules file, internal slang; end-user text says this
+Hangar           , plain    , the development workspace, internal slang; end-user text says this
+Key ring         , plain    , the links among tickets; runbooks and terms, internal slang; end-user text says this
+Bootstrapping    , plain    , setting up a project from its stack, internal slang; end-user text says this
+Shift            , plain    , one 5-hour work window, internal slang; end-user text says this
+Freeze           , plain    , paused at the usage limit, internal slang; end-user text says this
+Pick-up          , plain    , continuing from the saved handoff, internal slang; end-user text says this
+Pits             , plain    , a measurement of where effort was lost, internal slang; end-user text says this
+Derail           , plain    , the work left its plan, internal slang; end-user text says this
+Facepalm         , plain    , a mistake you flagged, internal slang; end-user text says this
+Cook             , plain    , a work item to build, internal slang; end-user text says this
+Goliath          , plain    , the big goal    , internal; not renamed inside the repo
 ```
