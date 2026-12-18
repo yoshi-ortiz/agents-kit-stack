@@ -4,7 +4,7 @@ Written 2026-12-17 by the LAB (desktop session 1d0de25d). Facts from git, receip
 
 ## One goal now (2026-12-17, context limit)
 
-Goliath: 2026-12-17 migrate the homelab PC to the contract and sign its first release (the one line every session and `docs/resume.md` points at)
+Goliath: 2026-12-18 a clean, clear context and codebase to burn down the homelab PC architecture contract and deep spec it (owner's words; the one line every session and `context/resume.md` points at)
 
 **The PC is migrated to the contract** (owner: "fix this first"), and you babysit CTO Shipping (desktop session `local_5d161dc2-aae9-4784-b864-96e906a234ed`) by message until it is. Everything else waits.
 
@@ -78,3 +78,5 @@ Buddy, not president. Short, emoji bullets, ASCII trees with `#` comments for pr
 In a terminal or any agent, from `/Users/bebote-pro/Development/cyber-skills`:
 
     Read .harness/handoff.md. You are the LAB. Run its three commands, then start open LAB work 1.
+Shift 13aa8205: missing
+Shift b5d9410b: missing
