@@ -1,4 +1,5 @@
 {
+  "outputStyle": "owner-solution",
   "permissions": {
     "ask": [
       "Edit(guardrail.toml)",
