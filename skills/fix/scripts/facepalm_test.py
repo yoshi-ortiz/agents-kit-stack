@@ -54,9 +54,15 @@ class Facepalm(unittest.TestCase):
 
     def test_FACE_5_a_written_rule_alone_is_not_learned(self):
         (self.root / "draft").mkdir()
-        (self.root / "draft/learnings.md").write_text("```csv\nid,rule\nL-1,closing-ask\n```\n")
-        facepalm.log(self.root, "s1", "asked again", "L-1")
+        (self.root / "draft/learnings.md").write_text("```csv\nid,rule\nL-8,direct-board-edit\n```\n")
+        facepalm.log(self.root, "s1", "edited live", "L-8")
         self.assertEqual(len(facepalm.count(self.root)["unruled"]), 1)
+
+    def test_FACE_13_a_learning_id_counts_through_the_registered_gate_that_enforces_it(self):
+        facepalm.log(self.root, "s1", "asked again", "L-1")
+        facepalm.log(self.root, "s2", "re-asked a grant", "L-13")
+        c = facepalm.count(self.root)
+        self.assertEqual((c["unruled"], c["by_rule"]), ([], {"ask-after-order": 1, "no-reask-grant": 1}))
 
     def test_FACE_6_the_owner_typing_facepalm_logs_it_at_once_and_a_pasted_mention_does_not(self):
         typed = {"session_id": "s1", "prompt": "FACEPALM these goldfish belong on campus and to the CTO!"}

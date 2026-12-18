@@ -18,6 +18,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coverage  # noqa: E402
 
+# The ledger names a mistake by its learning id; a learning counts as learned only through the registered gate that enforces it.
+LEARNED = {"L-1": "ask-after-order", "L-13": "no-reask-grant"}  # L-8 (proposalgate) has no registered hook: stays written
 MIN = 10  # events before a verdict can be anything but unproven, the cooking rule's floor
 
 
@@ -38,9 +40,10 @@ def rows(root):
     for f in sorted((Path(root) / ".harness/facepalms").glob("*.jsonl")):
         for line in f.read_text().splitlines():
             try:
-                out.append(json.loads(line))
+                r = json.loads(line)
             except ValueError:
                 continue
+            out.append({**r, "rule": LEARNED.get(r.get("rule"), r.get("rule"))})
     return out
 
 
