@@ -55,18 +55,18 @@ term:Hallucination,term,Hallucination,observer,none,,hallucinat|false fact|made 
 term:Frustration,term,Frustration,observer,finding,skills/fix/scripts/watch.py::findings,frustrat|wtf|how many times,
 term:Pushback,term,Pushback,observer,finding,skills/fix/scripts/watch.py::findings,pushback|correction,
 term:Stall,term,Stall,other,none,,stall,deprecated meaning
-term:Root cause,term,Root cause,observer,none,,root cause,LOGIC-6 unbuilt
-term:Burn,term,Burn,observer,none,,,LOGIC-5 unbuilt; coverage.py rank is the prototype
+term:Root cause,term,Root cause,observer,metric,skills/fix/scripts/coverage.py::rank,root cause,ranks causes by pushbacks times burn
+term:Burn,term,Burn,observer,metric,skills/fix/scripts/coverage.py::events,,tokens from first stating to the event; cook.py::burn is the per-session form
 term:RSI,term,RSI,other,audit,skills/fix/scripts/rsi.py::audit,,
 term:Obsolete context,term,Obsolete context,observer,none,,obsolete,LOGIC-10 unbuilt
 term:Learning,term,Learning,observer,audit,skills/fix/scripts/rsi.py::propose_learnings,,
 term:Cooking,term,Cooking,other,audit,skills/fix/scripts/cooking.py::check,,
 term:Prompts ontology,term,Prompts ontology,other,none,,,
 term:PSEUDOgate,term,PSEUDOgate,other,none,,pseudogate,
-term:Transcript,term,Transcript,observer,none,,,LOGIC-3 unbuilt
+term:Transcript,term,Transcript,observer,metric,skills/fix/scripts/coverage.py::parse,,reads owner and assistant turns from a saved session
 term:Runbook tag,term,Runbook tag,other,none,,runbook tag,
-term:Observable audit,term,Observable audit,observer,none,,,AUDIT-2 unbuilt
-term:Prose gate,term,Prose gate,observer,none,,prose gate|interpret as instructions,AUDIT-1 unbuilt
+term:Observable audit,term,Observable audit,observer,audit,skills/fix/scripts/coverage.py::table,,every row resolves to a real symbol or reads none
+term:Prose gate,term,Prose gate,observer,audit,skills/fix/scripts/coverage.py::prose,prose gate|interpret as instructions,a fence that starts as prose is counted
 term:Pits,term,Pits,other,metric,skills/fix/scripts/pits.py::measure,,
 term:Eat your own food,term,Eat your own food,other,none,,own food|dogfood,
 role:Counselor (elephant),role,Counselor (elephant),other,none,,counselor|elephant,
