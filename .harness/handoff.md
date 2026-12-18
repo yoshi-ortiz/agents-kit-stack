@@ -4,6 +4,8 @@ Written 2026-12-17 by the LAB (desktop session 1d0de25d). Facts from git, receip
 
 ## One goal now (2026-12-17, context limit)
 
+Goliath: 2026-12-17 migrate the homelab PC to the contract and sign its first release (the one line every session and `docs/resume.md` points at)
+
 **The PC is migrated to the contract** (owner: "fix this first"), and you babysit CTO Shipping (desktop session `local_5d161dc2-aae9-4784-b864-96e906a234ed`) by message until it is. Everything else waits.
 
 - Done on the PC, by the owner: 190 GB freed; root disk 84%; step 1 (guests blocked, plain root keys out, SSH passwords off; `ssh refri-pc` uses Touch ID); homelab certificate installed.
