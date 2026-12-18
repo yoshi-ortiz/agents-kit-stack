@@ -1,0 +1,15 @@
+# Cooking record: askgate widens its complaint cue to "wtf" and "seems you", 2026-12-17
+
+Baseline: askgate.py at dev, run by `cook.py` on the 424 real cases in .harness/evals/cases. 63 are bad; 7 of those end in an ask.
+Change: MISSED also matched `wtf` and `seems you`, so a reply that ends asking after that complaint is blocked. Replayed from the staged file, then reverted; the change is not in dev.
+Waste: 0 -> 0
+Goliath burn: inf -> inf
+Breach: false alarm: 3 -> 4 good replies wrongly blocked
+Interval: none: a count, not a bootstrap
+N: 7 bad cases that end in an ask (63 bad in all)
+Minimum effect: 1 more bad reply blocked
+Held-out: none: the 125 held-out cases blocked 2 of 6 bad before and after, so they do not agree
+Settings tried: 1
+Clean findings: not applicable
+Verdict: reverted
+Needs: the two target replies were not blocked even by the wider cue, so read why (OUTWARD or the last sentence is not a question) before a second try

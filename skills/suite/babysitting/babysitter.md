@@ -93,6 +93,10 @@ if change.goliath_burn == baseline.goliath_burn and change.waste >= baseline.was
 keep(change, receipt=[baseline, change])                      # a second campus before claiming it scales
 ```
 
+Runs today for a gate: `python3 skills/fix/scripts/cook.py GATE OLD NEW` replays both versions on the same real cases
+(`.harness/evals/cases/`) and prints caught, false alarms and `kept | reverted | inconclusive`. Gates other than Stop gates, and
+the waste and burn lines above, have no runnable episode yet.
+
 A model or harness upgrade is a method change: run the same episode before and after it. A report that a model got
 worse is a hypothesis until that episode shows it. `skills/fix/scripts/cooking.py` blocks a method commit with no
 valid record and expires a provisional verdict, so a rotten change cannot stay.
