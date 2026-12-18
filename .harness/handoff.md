@@ -14,6 +14,8 @@ Goliath: 2026-12-17 migrate the homelab PC to the contract and sign its first re
 - Later: SSO for Proxmox (keep root as break-glass); clean shutdown with notice; the LAB's `ACT-1..8` (`spec/v1.draft.md`), spec only until he says code.
 - He talks by voice too: answer short, do not interrupt, do not prototype when he asked for a spec.
 
+Branches with work not yet in `dev` (one line each, rewritten at session close): `.harness/handoff-branches.md`.
+
 ## The LAB (start here if you were asked to pick up the LAB)
 
 You are the LAB director in `cyber-skills`, branch `dev`, not pushed. The LAB's only focus is **self-healing**: when the owner facepalms, a test and a gate stop the same mistake from returning. You coach campus CTOs by message; you do not write in a campus.
