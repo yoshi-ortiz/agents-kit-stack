@@ -1,10 +1,8 @@
-# REPORT: cooking replays PreToolUse gates
+# REPORT: cooking PreToolUse, segunda vuelta
 
-- ✅ `cook.py` ahora repite gates PreToolUse: `cook.py GATE OLD NEW --arg session [--patch 'viejo=>nuevo']`.
-- ✅ Test rojo primero: COOK_5 (bloquea start de goldfish a campus desde LAB), COOK_6 (mutación empeora), COOK_7 (30% held-out por hash). Los 7 de `cook_test.py` en verde.
-- ✅ `cook.py minepre` minó 154 casos reales en `.harness/evals/cases/pretooluse.jsonl`: 20 malos, 134 buenos, 41 held-out.
-- ✅ Resultado railgate session en dev: 7 de 17 malos bloqueados, 5 falsas alarmas (train); held-out 1 de 3.
-- ✅ Mutación (regla rota) bajó a 2 de 17: veredicto `reverted`.
-- 🧾 Registro: `.harness/evals/cooking/2026-12-17-pretooluse-episode.md` N=20 malos, held-out 3 malos, veredicto `inconclusive` (faltan malos held-out).
-- ⚠️ No corrí: babysitgate.py, ningún modelo, ningún gate a enforce. `watch_test.py` ya falla en dev (guardrail.toml sin 5 tests); no es de este cambio.
-- ⚠️ Etiquetas ruidosas: "malo" = llamada antes de un FACEPALM, no siempre por rol equivocado.
+- ✅ Minados todos los proyectos (185 carpetas, 692 transcripts): railgate 540 casos, 25 malos, 5 fuera de entrenamiento; babysitgate 259 casos, 17 malos, 4 fuera.
+- ✅ `cook.py` acepta `--arg ""` para gates sin argumento (babysitgate); un mensaje genera caso para ambos gates.
+- ✅ Mutación railgate: 7 → 2 malos bloqueados, `reverted`. Fuera de entrenamiento 1 → 0.
+- ⚠️ Mutación babysitgate (MIN alto): recompensa sube (159 → 7 falsas alarmas), `inconclusive`. El gate dispara por diseño en todo mensaje largo; "el dueño no se quejó" no es etiqueta limpia.
+- 🧾 Registro actualizado: veredicto `inconclusive`, held-out 5 y 4 (<10). Faltan ~25 malos más; ya no existen más FACEPALM en transcripts.
+- ⚠️ No corrí: modelo, enforce, hooks globales, push, casos de Codex.
