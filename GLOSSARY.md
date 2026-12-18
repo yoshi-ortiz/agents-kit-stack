@@ -334,6 +334,14 @@ _Avoid_: installer, setup script
 A stack a **campus** declares, with its skills and MCP servers.
 _Avoid_: tag
 
+**Bootstrapping**:
+Founding a campus or a project from its **domain** manifests: `bigbang <domain>` reads the domain declared in `PACK.md # Domains` and `skills/kit/domains/<name>.toml` and makes the directory a guarded, audited dev environment. The immature stage of the LAB and its campuses, before the **shelf**. Not the order-of-work draft in `spec/bootstrap.draft.md`, which keeps its own name.
+_Avoid_: setup, init
+
+**Shelf** (anaquel):
+Production: a **release** published on `main`. Food is cooked and packed in the LAB, tasted by the snob and offered to the campus, and only an approved **delivery** reaches the shelf. Eureka is the one hard gate "ready for the shelf".
+_Avoid_: deploy, launch
+
 **Derail**:
 Leaving the **rail**, through **dementia** or a missing **gate**.
 _Avoid_: dementia (one cause of it)
