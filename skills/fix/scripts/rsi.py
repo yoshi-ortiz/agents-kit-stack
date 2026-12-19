@@ -169,6 +169,23 @@ def audit(root=".", today=None, min_sessions=2):
     return RsiReport(decision=decision, proposals=proposals, expired=expired)
 
 
+def obsolete_context(root=".", index_file="AGENTS.md", read_files=(), cited_files=()):
+    """Indexed local markdown links under `index_file` missing from both `read_files` and `cited_files`."""
+    index_path = Path(root) / index_file
+    if not index_path.is_file():
+        return []
+    seen_read = {str(Path(p).as_posix()) for p in read_files}
+    seen_cited = {str(Path(p).as_posix()) for p in cited_files}
+    out = []
+    for m in re.finditer(r"\[[^\]]+\]\(([^)#\s]+\.md)\)", index_path.read_text(errors="replace")):
+        target = m.group(1)
+        if "://" in target or target in out:
+            continue
+        if target not in seen_read and target not in seen_cited:
+            out.append(target)
+    return out
+
+
 def main(argv, out=print):
     root, do_apply = ".", False
     i = 0

@@ -168,6 +168,23 @@ def incidents(root="."):
     return out
 
 
+def hallucinations(root="."):
+    """Dated HALLUCINATIONS.md ## Log rows: [{date, claim, truth_source, rail}]."""
+    path = Path(root) / "HALLUCINATIONS.md"
+    if not path.is_file():
+        return []
+    out, in_log = [], False
+    for line in path.read_text(errors="replace").splitlines():
+        if line.startswith("## "):
+            in_log = line.strip() == "## Log"
+            continue
+        if in_log and line.startswith("|") and not re.match(r"^\|\s*(?:Date\s*\||---)", line):
+            cols = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cols) >= 4 and re.match(r"^\d{4}-\d{2}-\d{2}$", cols[0]):
+                out.append({"date": cols[0], "claim": cols[1], "truth_source": cols[2], "rail": cols[3]})
+    return out
+
+
 def main(argv, root=Path(__file__).resolve().parents[3]):
     if argv[:1] == ["log"] and len(argv) >= 3:
         log(root, argv[1], argv[2], argv[3] if len(argv) > 3 else "none")

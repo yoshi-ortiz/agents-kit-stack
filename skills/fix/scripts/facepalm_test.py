@@ -8,6 +8,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import facepalm  # noqa: E402
 import register_hooks  # noqa: E402
+import rsi  # noqa: E402
 
 
 class Facepalm(unittest.TestCase):
@@ -126,6 +127,32 @@ class Facepalm(unittest.TestCase):
         self.assertEqual(len(got), 2)
         self.assertEqual((got[0]["date"], got[0]["title"], got[0]["status"]), ("2026-12-11", "Duplicate mini app", "owed"))
         self.assertEqual((got[1]["symptom"], got[1]["root_cause"], got[1]["repair"]), ("Missed rule", "No read", "Quote rule"))
+
+    def test_LOGIC_0_hallucinations_parses_log_entries(self):
+        (self.root / "HALLUCINATIONS.md").write_text(
+            "# Hallucinations\n\n"
+            "| Claim about | Owner |\n| --- | --- |\n| ticket state | `bigbang` |\n\n"
+            "## Log\n\n"
+            "| Date | Claim | Truth and source | Rail that now checks it |\n"
+            "| --- | --- | --- | --- |\n"
+            "| 2026-11-28 | `bigbang` is on PATH | python3 packages.py | runbooks |\n"
+            "| 2026-11-27 | `MVP-0a` matches `MVP-[0-9]+` | fails burndown | babysitter |\n"
+        )
+        got = facepalm.hallucinations(self.root)
+        self.assertEqual(len(got), 2)
+        self.assertEqual((got[0]["date"], got[0]["claim"], got[0]["rail"]), ("2026-11-28", "`bigbang` is on PATH", "runbooks"))
+        self.assertEqual(got[1]["truth_source"], "fails burndown")
+
+    def test_LOGIC_10_obsolete_context_flags_unread_uncited_links(self):
+        (self.root / "AGENTS.md").write_text(
+            "- [read](spec/read.md)\n"
+            "- [cited](spec/cited.md)\n"
+            "- [stale](spec/stale.md)\n"
+            "- [stale dup](spec/stale.md)\n"
+            "- [ext](https://example.com/a.md)\n"
+        )
+        got = rsi.obsolete_context(self.root, read_files=["spec/read.md"], cited_files=["spec/cited.md"])
+        self.assertEqual(got, ["spec/stale.md"])
 
 
 if __name__ == "__main__":
