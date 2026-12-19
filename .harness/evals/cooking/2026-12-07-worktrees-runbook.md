@@ -5,8 +5,8 @@ Change: `skills/suite/worktrees.md` gains the Railed and Converge methods and se
 Waste: 0 -> 0
 Goliath burn: inf -> inf
 Breach: none
-Verdict: provisional
-Expires: 2026-12-10
+Verdict: inconclusive
+Needs: unverified/needs-rerun — baseline vs new replayed episode verifying no stranded worktree and no extra fetches (was provisional, expired 2026-12-10)
 
 ## Why provisional
 

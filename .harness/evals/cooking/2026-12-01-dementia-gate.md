@@ -6,7 +6,8 @@ Waste: 15 -> 36
 Goliath burn: inf -> inf
 Breach: none
 Verdict: provisional
-Expires: 2026-12-04
+Expires: 2026-12-25
+Verified: 2026-12-18 (kept provisional: missing RESULT stats / Interval / Held-out; `python3 skills/fix/scripts/drift_gate_test.py` -> 10 tests OK)
 
 ## Replay (`scratchpad/replay.py`: each assistant step of the saved transcript through `evaluate`)
 

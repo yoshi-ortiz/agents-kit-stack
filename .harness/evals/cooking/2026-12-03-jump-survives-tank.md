@@ -6,7 +6,8 @@ Waste: 43.7 -> 43.7
 Goliath burn: inf -> inf
 Breach: none
 Verdict: provisional
-Expires: 2026-12-06
+Expires: 2026-12-25
+Verified: 2026-12-18 (kept provisional: missing RESULT stats / Interval / Held-out; `watch_test.py -k REF_27` green in 42-test batch OK; `jump_heal_test.py` -> 2 tests OK)
 
 Waste and burn are carried from `2026-12-03-quantum-jump`, not remeasured. The honest reward is the jump actually starting a CEO that commits to base within the hour.
 

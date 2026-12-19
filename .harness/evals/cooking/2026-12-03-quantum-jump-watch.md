@@ -5,8 +5,8 @@ Change: `skills/fix/scripts/watch.py` (claude-code and codex adapters, five find
 Waste: 43.7 -> 43.7
 Goliath burn: inf -> inf
 Breach: none
-Verdict: provisional
-Expires: 2026-12-06
+Verdict: inconclusive
+Needs: unverified/needs-rerun — fresh CEO transcript read by hand before running `watch_replay.py`, plus dementia/pushback/sabotage positives (was provisional, expired 2026-12-06)
 
 Waste and burn are carried from `2026-12-03-quantum-jump`, not remeasured: the watch is read-only and adds no tokens to a shot, and no episode has run it as the LAB's check. The honest reward here is the replay below.
 

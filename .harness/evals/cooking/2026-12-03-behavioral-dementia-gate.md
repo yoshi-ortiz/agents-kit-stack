@@ -6,7 +6,8 @@ Waste: 43.7 -> 43.7
 Goliath burn: inf -> inf
 Breach: none
 Verdict: provisional
-Expires: 2026-12-10
+Expires: 2026-12-25
+Verified: 2026-12-18 (kept provisional: missing RESULT stats / Interval / Held-out; `dementia_gate.py` -> `ok: dementia-gate (claude-code) · tanks 79/89/95 · report 15m`; `watch_test.py -k REF_34..REF_37` green in 42-test batch OK)
 
 ## Proof
 

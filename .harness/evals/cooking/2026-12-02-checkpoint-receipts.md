@@ -6,7 +6,8 @@ Waste: 43.7 -> 43.7
 Goliath burn: inf -> inf
 Breach: none
 Verdict: provisional
-Expires: 2026-12-04
+Expires: 2026-12-25
+Verified: 2026-12-18 (kept provisional: missing RESULT stats / Interval / Held-out; `python3 skills/fix/scripts/cooking_test.py` -> 11 tests OK, `python3 skills/fix/scripts/pits_test.py` -> 60 tests OK)
 
 ## Replay (the CTO deliveries in CEO `9299daec`: 05:01, 05:05, 05:08, 05:10, 05:20, 05:24, 05:27, 06:13, 06:14, 06:16, 06:23)
 

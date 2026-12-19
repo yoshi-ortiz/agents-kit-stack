@@ -5,8 +5,8 @@ Change: `skills/suite/project.md`, `implement.md`, `ship-and-land.md`, `observe.
 Waste: 0 -> 0
 Goliath burn: inf -> inf
 Breach: none
-Verdict: provisional
-Expires: 2026-12-10
+Verdict: reverted
+Closed: 2026-12-18 (was provisional, expired 2026-12-10; sketch artifact with no baseline episode run, waste 0 -> 0, burn inf -> inf)
 
 ## Why provisional
 

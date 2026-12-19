@@ -5,8 +5,8 @@ Change: `skills/fix/scripts/delivery.py` run by each keeper pass on `list_sessio
 Waste: 43.7 -> 43.7
 Goliath burn: inf -> inf
 Breach: none
-Verdict: provisional
-Expires: 2026-12-04
+Verdict: inconclusive
+Needs: unverified/needs-rerun — cold rerun on a real homelab chain stall to measure hop latency and false positives (was provisional, expired 2026-12-04)
 
 ## Replay (`scratchpad/replay.py`: the real 05:45:17 keeper pass, then the pass the script schedules, on the fixture's real timestamps)
 

@@ -5,8 +5,8 @@ Change: `skills/fix/scripts/jump.py` (`none`, `wait` or `jump` from `list_sessio
 Waste: 43.7 -> 43.7
 Goliath burn: inf -> inf
 Breach: none
-Verdict: provisional
-Expires: 2026-12-05
+Verdict: inconclusive
+Needs: unverified/needs-rerun — next real stall run through `jump.py` end-to-end with a base commit within the hour (was provisional, expired 2026-12-05)
 
 ## Replay
 

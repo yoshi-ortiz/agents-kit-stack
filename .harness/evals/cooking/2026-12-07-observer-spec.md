@@ -5,8 +5,8 @@ Change: the `AGENTS.md` Flow section and non-negotiable 3 name the six flow runb
 Waste: 0 -> 0
 Goliath burn: inf -> inf
 Breach: none
-Verdict: provisional
-Expires: 2026-12-10
+Verdict: inconclusive
+Needs: unverified/needs-rerun — first observer walk on a real campus with RESULT stats (was provisional, expired 2026-12-10)
 
 ## Why provisional
 
