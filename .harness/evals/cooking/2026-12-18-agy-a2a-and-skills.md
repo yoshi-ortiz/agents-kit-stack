@@ -19,3 +19,4 @@ Needs: cold Antigravity Desktop multi-campus shot verifying zero symlink Permiss
 
 - Unit tests (`packages_test.py` 26/26, `babysitgate_test.py` + `askgate_test.py` + `grantgate_test.py` + `prosegate_test.py` 49/49) and live `read_file` on copied `~/.gemini/config/skills/` core + catalog skills prove the symlink and hook fixes locally, but no full cold CEO -> CTO -> goldfish campus episode has replayed yet.
 - Covers `skills/suite/fat/shots.md` (`## On Antigravity (agy)`) cross-project and left-sidebar alignment.
+- Experience-first update: idle cross-project threads dispatch directly via `CreateConversation` instead of making the owner copy-paste; only pause with `ask_question` on active `RUN_STATE_RUNNING` writer collision or explicit owner no-new-thread constraint.

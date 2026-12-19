@@ -399,11 +399,12 @@ only `shot ROADMAP.md`: never stuff git shas, worktree paths, handoff paths or r
   Idle workers stay in `waiting` (0 tokens) until `@mention`ed.
 - **Cross-project & CLI limits:** `send_message` works only within the same `projectId` (both `invoke_subagent`
   and same-project left-sidebar `CreateConversation` threads); cross-project `send_message` is rejected by the
-  host (`cross-project messaging is not allowed`). `ConversationService/CreateConversation` opens a left-sidebar
-  chat in any `projectId` with an initial `prompt`, and is the sanctioned cross-project dispatch path (no
-  `SendMessage` RPC exists). Never spawn a right-pane `invoke_subagent` when the owner asks for a left-sidebar
-  thread. `agy -p` CLI sessions run under `~/.gemini/antigravity-cli` and do not see desktop trajectories; use
-  them for cold evals/tanks, not interactive babysitting.
+  host (`cross-project messaging is not allowed`). For cross-project dispatch, check `GetConversation`: if the
+  target is `RUN_STATE_IDLE` (no writer collision) and the owner did not forbid a new thread, proceed immediately
+  via `ConversationService/CreateConversation` in that `projectId` (carrying the prior thread's context) rather
+  than asking the owner to copy-paste. Never spawn a right-pane `invoke_subagent` when the owner asks for a
+  left-sidebar thread. `agy -p` CLI sessions run under `~/.gemini/antigravity-cli` and do not see desktop
+  trajectories; use them for cold evals/tanks, not interactive babysitting.
 - **Models:** CEO = Gemini 4 Carbon (mid); CTO = Gemini 4 Neon (top, medium); goldfish = Gemini 4 Carbon (low)
   or Gemini 3.8 Flash (small, CLI chores only). Never transplant Claude or Codex model names.
 
