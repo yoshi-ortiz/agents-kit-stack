@@ -4,7 +4,7 @@ Written 2026-12-17 by the LAB director. Facts from git and transcripts. The owne
 
 ## Pick up here (2026-12-18, EUREKA SPEC handoff) — supersedes the older sections below
 
-Goliath: the `Goliath:` line in `.harness/handoff.md`. Roles: EUREKA SPEC is head of QA (judges, no dispatch); LAB COOKING babysits; ARCHI is the campus Architect; spec rows CMD-9..16. The owner speaks only in the LAB.
+Goal link: see the `Goliath:` line in `.harness/handoff.md`. Roles: EUREKA SPEC is head of QA (judges, no dispatch); LAB COOKING babysits; ARCHI is the campus Architect; spec rows CMD-9..16. The owner speaks only in the LAB.
 
 | Delivered | Where | Open |
 | --- | --- | --- |
