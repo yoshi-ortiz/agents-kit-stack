@@ -1546,6 +1546,33 @@ class ReleaseTests(Repo):
         code, lines = self.bigbang("web", "--only", "index")
         self.assertTrue(any("GEMINI.md imports missing path `@agents/antigravity.md`" in l for l in lines), lines)
 
+    def test_stale_avalanche_spec_path_fails_guardrail_as_manual(self):
+        self.git("init", "-q", "-b", "main")
+        self.write("bugs/avalanche/specs/requirements.md", "# old\n")
+        self.write(
+            "guardrail.toml",
+            'domains = ["web"]\ncompass = []\nbase = "main"\ntest = ""\nspec = "bugs/avalanche/specs"\n'
+            '[ids]\npattern = "T-[0-9]+"\n[burndown]\nselect = "pytest -k {id}"\ntests = []\n',
+        )
+        code, lines = self.bigbang("web", "--only", "guardrail", "--dry-run")
+        self.assertEqual(code, 1, lines)
+        self.assertTrue(any("stale avalanche path `bugs/avalanche/specs`" in l for l in lines), lines)
+
+    def test_live_githooks_reports_only_missing_hooks_and_passes_probe(self):
+        self.git("init", "-q", "-b", "main")
+        hook = self.root / ".githooks/pre-merge-commit"
+        hook.parent.mkdir(parents=True, exist_ok=True)
+        hook.write_text("#!/bin/sh\nexit 0\n")
+        hook.chmod(0o755)
+        self.git("config", "core.hooksPath", str(self.root / ".githooks"))
+        code, lines = self.bigbang("web", "--only", "guardrail", "--dry-run")
+        self.assertEqual(code, 0, lines)
+        self.assertFalse(any("stale or missing path" in l for l in lines), lines)
+        report = [l for l in lines if "gate hooks not enforced:" in l]
+        self.assertEqual(len(report), 1, lines)
+        self.assertIn(".harness/hooks/pre-push", report[0])
+        self.assertNotIn(".harness/hooks/pre-merge-commit", report[0])
+
 
 if __name__ == "__main__":
     unittest.main()

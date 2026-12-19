@@ -579,6 +579,21 @@ class KitTest(unittest.TestCase):
             self.assertEqual(entry, cached)
             self.assertIsNone(err)
 
+    def test_portable_inlines_skill_body_without_redirect_hop(self):
+        skill = K.MARKET / "plugins/pub/skills/fix-root/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("---\nname: fix-root\ndescription: \"Fix the root cause.\"\n---\n\n# Fix Root\nTrace back first.\n")
+        (K.MARKET / ".claude-plugin").mkdir(parents=True, exist_ok=True)
+        (K.MARKET / ".claude-plugin/marketplace.json").write_text(json.dumps({
+            "plugins": [{"name": "pub", "source": "./plugins/pub"}]
+        }))
+        with mock.patch.object(K, "dedupe_codex"):
+            K.portable()
+        stub = (self.h / ".gemini/config/skills/pub-fix-root/SKILL.md").read_text()
+        self.assertIn("disable-model-invocation: true", stub)
+        self.assertIn("# Fix Root\nTrace back first.", stub)
+        self.assertNotIn("Open `~/", stub)
+
 
 if __name__ == "__main__":
     unittest.main()
