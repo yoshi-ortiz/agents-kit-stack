@@ -4,6 +4,8 @@ Written 2026-12-17 by the LAB director. Facts from git and transcripts. The owne
 
 ## Pick up here (2026-12-18, EUREKA SPEC handoff) — supersedes the older sections below
 
+**A cold LAB the owner starts for a different campus:** take the campus and Goliath from his first message. The `homelab-infra` items below belong to LAB COOKING; do not pick them up, and do not treat its `Goliath:` line as yours. Read that campus's `AGENTS.md`, `guardrail.toml` and backlog first, name its codebase outline and contract, and keep the line of command (you coach, its Architect dispatches).
+
 Goal link: see the `Goliath:` line in `.harness/handoff.md`. Roles: EUREKA SPEC is head of QA (judges, no dispatch); LAB COOKING babysits; ARCHI is the campus Architect; spec rows CMD-9..16. The owner speaks only in the LAB.
 
 | Delivered | Where | Open |
