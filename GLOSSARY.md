@@ -52,11 +52,11 @@ clarity (plain words, short briefs), economy (tokens, steps and moving parts, se
 (**rails** and **safety gates** hold) and delight (the **stars**). Two instruments read it. The splendor gate
 checks structure and fails red. The **stars** record sentiment. Neither replaces the other, and a red gate
 stops a **ticket** going **live** whatever its stars.
-Splendor is also the certainty a **vibe coding** user gets that the code is clean: the promise that **PSEUDOgate**, **reciPYs** and deterMDinistic keep (owner, 2026-12-17; Nippon Craft quality, `knowledge/quality/nippon/`). Whether the promise holds is measured by `python3 skills/fix/scripts/coverage.py table`, which still lists rules with no observer.
+Splendor is also the certainty a **vibe coding** user gets that the code is clean: the promise that **PSEUDOgate**, **reciPYs** and **deterMDinistic** keep (owner, 2026-12-17; Nippon Craft quality, `knowledge/quality/nippon/`). Whether the promise holds is measured by `python3 skills/fix/scripts/coverage.py table`, which still lists rules with no observer.
 _Avoid_: polish, quality (too vague), "best effort"
 
 **Vibe coding**:
-Building software by describing it to an agent, without writing the code by hand. The suite's promise is that anyone can do it and still get clean code (owner, 2026-12-17, relayed by the starting session). The fat burning that makes the promise checkable is **reciPYs** (the prompt grammar, `skills/suite/determdinistic/recipys.md`), **PSEUDOgate** (`pseudogate.py lint` fails a gate that is only prose) and deterMDinistic (`python3 determdinistic.py`, the root gates). The result is **splendor**. Inference, unconfirmed: the plain register is the default for these users (spec REG-3).
+Building software by describing it to an agent, without writing the code by hand. The suite's promise is that anyone can do it and still get clean code (owner, 2026-12-17, relayed by the starting session). The fat burning that makes the promise checkable is **reciPYs** (prompts as Python, grammar in `skills/suite/determdinistic/recipys.md`), **PSEUDOgate** (`pseudogate.py lint` fails a gate that is only prose) and **deterMDinistic** (notebook-style Markdown, `python3 determdinistic.py` the root gates). The result is **splendor**. Inference, unconfirmed: the plain register is the default for these users (spec REG-3).
 _Avoid_: using it as a synonym for the suite itself
 
 **Stars**:
@@ -455,10 +455,16 @@ for flow semantics). Prose says why; code says when.
 _Avoid_: procedure, tip
 
 **reciPYs**:
-The prompt grammar of every method: a line of prose for the mission, Python for the gates, CSV for anything
-structured. Defined in [the suite](skills/suite/determdinistic/recipys.md).
-With **PSEUDOgate** and deterMDinistic it is the fat burning behind **vibe coding**: a method that cannot stay prose.
+Prompts written as Python: a technical runbook first, a prompt by convention (a file like `runbooks.py` is only an
+example of the name). A line of prose for the mission, Python for the gates, CSV for anything structured. Grammar:
+[the suite](skills/suite/determdinistic/recipys.md) (owner, 2026-12-17).
+With **PSEUDOgate** and **deterMDinistic** it is the fat burning behind **vibe coding**: a method that cannot stay prose.
 _Avoid_: pseudo-code, JSON prompts
+
+**deterMDinistic**:
+Markdown documents in the spirit of a Jupyter notebook or Emacs org: prose and runnable cells in one file, cosmetically
+linted like prettier. `python3 skills/suite/determdinistic/determdinistic.py` reads and checks them (owner, 2026-12-17).
+_Avoid_: wiki, plain notes
 
 **Leading word**:
 A compact pretrained concept repeated as a token so the agent reaches the same behaviour every time it reads
@@ -538,9 +544,11 @@ its only source of truth. Spec: prompts ontology.
 _Avoid_: schema (it is more than a schema), knowledge graph
 
 **PSEUDOgate**:
-The gate dialect of **reciPYs**. A gate fence has a trigger, an exit and a named hand-off. A linter checks it and a
-generator compiles it into runnable hooks, so a gate cannot stay prose.
-Part of the fat burning behind **vibe coding** with **reciPYs** and deterMDinistic; `python3 skills/fix/scripts/pseudogate.py lint` is its check.
+The format decider, under the house conventions: it picks what is written as `md`, `py` or `txt`. A prompt prefers
+structured CSV in **deterMDinistic**; where a model's own writing conventions fit better it is saved as `llm.txt`.
+Its gate fence has a trigger, an exit and a named hand-off; a linter checks it and a generator compiles it into runnable
+hooks, so a gate cannot stay prose (owner, 2026-12-17).
+Part of the fat burning behind **vibe coding** with **reciPYs** and **deterMDinistic**; `python3 skills/fix/scripts/pseudogate.py lint` is its check.
 _Avoid_: pseudo-code (PSEUDOgate runs)
 Owner's meaning (voice, 2026-12-17): an entry belt before the roller coaster, so a project cannot start again as months of prose with nothing implemented. The "gate" is the academic-computing sense: a state with a named exit. It is **context engineering** aimed at pseudocode: a prompt that is not clear CSV or a gate is rewritten until any model, even one that is not an agent, can follow it and reach an exit.
 
@@ -549,7 +557,7 @@ Text piling up in a session faster than work lands: long prose, repeated answers
 _Avoid_: long context (length is not the fault; text without delivery is)
 
 **Prose burn**:
-Rewriting prose until a model can follow it to an exit: a trigger, a gate with a closed exit, rules in CSV and a "done when". The prose that stays is only the mission line. It is the **burndown** of words; **PSEUDOgate** is the belt that refuses to start until it is done.
+Rewriting prose into the format **PSEUDOgate** picks, until a model can follow it to an exit: a trigger, a gate with a closed exit, rules in CSV and a "done when". The prose that stays is only the mission line. It is the **burndown** of words; **PSEUDOgate** is the belt that refuses to start until it is done.
 _Avoid_: summarizing, shortening (shorter prose is still prose)
 
 **Transcript**:
@@ -634,7 +642,7 @@ Goliath          , register , fiction         , our metaphor; no technical word
 Mansion          , register , fiction         , our metaphor; no technical word
 Key ring         , register , technical       , traceability matrix is its technical word
 Dementia         , register , technical       , context loss is its technical word
-PSEUDOgate       , distinct , reciPYs         , the gate dialect versus the whole prompt grammar it belongs to
+PSEUDOgate       , distinct , reciPYs         , the format decider versus the Python prompts it routes to; owner words 12-17
 Vibe coding      , distinct , Splendor        , the activity versus the certainty of clean code it is promised; owner words 12-17
 Parachute        , plain    , recovery cut    , internal slang; end-user text says this
 Parachute        , distinct , Bigbang         , salvaging verified invariants from a derailed campus versus founding from domains; owner words 12-18
