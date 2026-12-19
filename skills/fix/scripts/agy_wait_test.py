@@ -27,6 +27,20 @@ class AgyWaitTest(unittest.TestCase):
             ]) + "\n", encoding="utf-8")
             self.assertEqual(W.last_reply("c1", brain=tmp), "final answer")
 
+    def test_dispatch_creates_waits_and_returns_reply_for_qa(self):
+        states = iter(["RUN_STATE_RUNNING", "RUN_STATE_IDLE"])
+        slept = []
+        cid, reply = W.dispatch(
+            "proj-1", "QA task", "do work", "127.0.0.1:1", "tok",
+            create=lambda: "conv-99",
+            fetch=lambda c: next(states),
+            read_reply=lambda c: f"reply from {c}",
+            sleep=slept.append,
+        )
+        self.assertEqual(cid, "conv-99")
+        self.assertEqual(reply, "reply from conv-99")
+        self.assertEqual(len(slept), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
