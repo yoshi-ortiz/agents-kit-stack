@@ -50,7 +50,7 @@ term:reciPYs,term,reciPYs,other,none,,recipys,
 term:Leading word,term,Leading word,other,audit,skills/suite/determdinistic/context.py::main,leading word,
 term:Stamp,term,Stamp,other,none,,,
 term:Notes,term,Notes,other,none,,,
-term:Incident,term,Incident,observer,none,,incident|incidents.md,LOGIC-8 unbuilt
+term:Incident,term,Incident,observer,metric,skills/fix/scripts/facepalm.py::incidents,incident|incidents.md,LOGIC-8 dated INCIDENTS.md parser
 term:Hallucination,term,Hallucination,observer,none,,hallucinat|false fact|made up|not true,LOGIC-0 unbuilt
 term:Frustration,term,Frustration,observer,finding,skills/fix/scripts/watch.py::findings,frustrat|wtf|how many times,
 term:Pushback,term,Pushback,observer,finding,skills/fix/scripts/watch.py::findings,pushback|correction,
