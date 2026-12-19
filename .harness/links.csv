@@ -1,0 +1,15 @@
+slang,term,runbook,gate
+cook,Cooking,skills/fix/SKILL.md,skills/fix/scripts/cooking.py
+cooking,Cooking,skills/suite/babysitting/babysitter.md,skills/fix/scripts/cooking.py
+babysit,Babysitting,skills/suite/babysitting/babysitter.md,skills/fix/scripts/babysitgate.py
+coach,Coaching,skills/suite/babysitting/babysitter.md,skills/fix/scripts/coach.py
+coach,Coaching,skills/suite/babysitting/babysitter.md,skills/fix/scripts/coachmsg.py
+goliath,Goliath,spec/v1.draft.md,skills/fix/scripts/handoffgate.py
+burndown,Burndown,spec/v1.draft.md,skills/fix/scripts/coverage.py
+parachute,Parachute,skills/kit/SKILL.md,skills/kit/bigbang/guardrail.py
+avalanche,Context avalanche,skills/kit/SKILL.md,skills/fix/scripts/avalanchegate.py
+avalanche,Context avalanche,skills/kit/SKILL.md,skills/kit/bigbang/guardrail.py
+kit,Kit shortcuts,skills/kit/SKILL.md,skills/kit/packages.py
+solution approval,Owner solution format,.claude/output-styles/owner-solution.md,vendors/google/antigravity.desktop.md
+botón presidencial,Owner solution format,.claude/output-styles/owner-solution.md,vendors/google/antigravity.desktop.md
+facepalm,Facepalm ledger,skills/fix/SKILL.md,skills/fix/scripts/watch_test.py
