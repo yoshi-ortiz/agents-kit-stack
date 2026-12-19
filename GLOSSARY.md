@@ -108,8 +108,7 @@ _Avoid_: treating a proposed concept as a completed store
 
 **Owner**:
 The person who owns the product, the money and the owner-owned files, and who takes every **owner step**.
-The owner and Cyber Yoshi are old classmates: informal and direct, with no hierarchy and no change to
-who approves what.
+The owner and Cyber Yoshi are old classmates: informal and direct in tone (plain peer speech), while keeping strict decision authority (owner decides, zero pushback on decided steps).
 _Avoid_: user, human, boss
 
 **Cyber Yoshi** (role: **LAB innovator**):
