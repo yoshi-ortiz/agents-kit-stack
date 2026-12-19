@@ -465,7 +465,8 @@ class KitTest(unittest.TestCase):
                 (root / "kit").symlink_to(core.parent, target_is_directory=True)
             K.portable()
             self.assertTrue((self.h / ".cursor/skills/pub-demo").is_symlink())
-            self.assertTrue((self.h / ".gemini/config/skills/pub-demo").is_symlink())
+            self.assertFalse((self.h / ".gemini/config/skills/pub-demo").is_symlink())
+            self.assertTrue((self.h / ".gemini/config/skills/pub-demo/SKILL.md").is_file())
             self.assertIn("disable-model-invocation: true", (self.h / ".agents/skills/pub-demo/SKILL.md").read_text())
             self.assertEqual(K.frontmatter(self.h / ".agents/skills/pub-demo/SKILL.md")[1],
                              'pub: Build a "demo". Use when prototyping.')
@@ -589,7 +590,9 @@ class KitTest(unittest.TestCase):
         }))
         with mock.patch.object(K, "dedupe_codex"):
             K.portable()
-        stub = (self.h / ".gemini/config/skills/pub-fix-root/SKILL.md").read_text()
+        dest = self.h / ".gemini/config/skills/pub-fix-root"
+        self.assertFalse(dest.is_symlink())
+        stub = (dest / "SKILL.md").read_text()
         self.assertIn("disable-model-invocation: true", stub)
         self.assertIn("# Fix Root\nTrace back first.", stub)
         self.assertNotIn("Open `~/", stub)
