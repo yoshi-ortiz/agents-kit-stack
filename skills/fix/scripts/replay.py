@@ -74,8 +74,9 @@ def table(data, gates):
 def run_gate(cases, mod):
     """Run a gate on real cases (the owner's order, the reply, what he said next). Per class of what he said: bad cases and how many the gate blocked."""
     import cook
+    stop_cases = [c for c in cases if "tool" not in c]
     out = {}
-    for name, c in [(classify(c.get("said", "")), c) for c in cases] + [("all", c) for c in cases]:
+    for name, c in [(classify(c.get("said", "")), c) for c in stop_cases] + [("all", c) for c in stop_cases]:
         row = out.setdefault(name, {"bad": 0, "blocked": 0, "good": 0, "false_alarms": 0})
         hit = cook.blocks(mod, c)
         if c["bad"]:

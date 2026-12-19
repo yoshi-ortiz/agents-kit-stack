@@ -79,6 +79,20 @@ class Replay(unittest.TestCase):
         self.assertEqual(out["asks-decided"], {"bad": 2, "blocked": 1, "good": 0, "false_alarms": 0})
         self.assertEqual(out["all"], {"bad": 2, "blocked": 1, "good": 2, "false_alarms": 1})
 
+    def test_REPLAY_10_run_gate_skips_pretooluse_cases_without_reply(self):
+        class Gate:
+            @staticmethod
+            def asked_after_order(event):
+                return "no" if event["last_assistant_message"].endswith("?") else ""
+        cases = [
+            {"bad": True, "order": "do it", "reply": "ok?", "said": "FACEPALM it asked again, a question"},
+            {"bad": True, "order": "start goldfish", "tool": "start_session", "input": {}, "said": "wrong role"},
+            {"bad": False, "order": "do it", "reply": "done", "said": "ok"},
+        ]
+        out = replay.run_gate(cases, Gate)
+        self.assertEqual(out["asks-decided"], {"bad": 1, "blocked": 1, "good": 0, "false_alarms": 0})
+        self.assertEqual(out["all"], {"bad": 1, "blocked": 1, "good": 1, "false_alarms": 0})
+
 
 if __name__ == "__main__":
     unittest.main()
