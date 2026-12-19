@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Wait for an Antigravity ConversationService session to go idle (0 LLM tokens while waiting),
+then print its final PLANNER_RESPONSE once. Stdlib only.
+"""
+import json
+import os
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+BRAIN = Path.home() / ".gemini/antigravity/brain"
+
+
+def get_state(conv_id, addr, token, urlopen=urllib.request.urlopen):
+    req = urllib.request.Request(
+        f"http://{addr}/product.v1.ConversationService/GetConversation",
+        data=json.dumps({"conversationId": conv_id}).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "Connect-Protocol-Version": "1",
+            "x-antigravity-csrf-token": token,
+        },
+        method="POST",
+    )
+    with urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read().decode()).get("state", {}).get("runState", "")
+
+
+def last_reply(conv_id, brain=BRAIN):
+    path = Path(brain) / conv_id / ".system_generated/logs/transcript.jsonl"
+    if not path.is_file():
+        return ""
+    reply = ""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if row.get("type") == "PLANNER_RESPONSE" and row.get("content"):
+            reply = row["content"]
+    return reply
+
+
+def wait_idle(conv_id, fetch, sleep=time.sleep, interval=2.0, timeout=300.0):
+    deadline = time.monotonic() + timeout
+    while True:
+        state = fetch(conv_id)
+        if state == "RUN_STATE_IDLE":
+            return state
+        if time.monotonic() >= deadline:
+            return state or "TIMEOUT"
+        sleep(interval)
+
+
+def main(argv):
+    if len(argv) != 1:
+        print("usage: agy_wait.py <conversation_id>", file=sys.stderr)
+        return 2
+    addr = os.environ.get("ANTIGRAVITY_LS_ADDRESS", "")
+    token = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "")
+    if not addr or not token:
+        print("missing ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN", file=sys.stderr)
+        return 2
+    conv_id = argv[0]
+    state = wait_idle(conv_id, lambda cid: get_state(cid, addr, token))
+    if state != "RUN_STATE_IDLE":
+        print(f"timeout waiting for {conv_id} (last state: {state})", file=sys.stderr)
+        return 1
+    reply = last_reply(conv_id)
+    print(reply if reply else f"{conv_id}: idle (no PLANNER_RESPONSE found)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
