@@ -1157,24 +1157,43 @@ def portable():
     for folder in shared.iterdir():
         if folder not in install and owned(folder):
             shutil.rmtree(folder)
-    for mirror in (HOME / ".cursor/skills", HOME / ".gemini/config/skills"):
-        mirror.mkdir(parents=True, exist_ok=True)
-        mirror_links = {mirror / name: shared / name for name in commands}
-        gate([f"{link}: another skill already owns this path"
-              for link, target in mirror_links.items()
-              if (link.exists() or link.is_symlink())
-              and not (link.is_symlink() and link.resolve() == target.resolve())])
-        for link, target in mirror_links.items():
-            if not link.is_symlink():
-                link.symlink_to(target, target_is_directory=True)
-        for entry in list(mirror.iterdir()):
-            if entry.is_symlink() and entry not in mirror_links:
-                target = Path(os.readlink(entry))
-                if not target.is_absolute():
-                    target = entry.parent / target
-                if target.parent == shared and (not entry.exists() or owned(target)):
-                    entry.unlink()
-    print(f"shared: {len(commands)} catalog aliases synced to ~/.agents/skills, ~/.cursor/skills, and ~/.gemini/config/skills")
+    cursor = HOME / ".cursor/skills"
+    cursor.mkdir(parents=True, exist_ok=True)
+    mirror_links = {cursor / name: shared / name for name in commands}
+    gate([f"{link}: another skill already owns this path"
+          for link, target in mirror_links.items()
+          if (link.exists() or link.is_symlink())
+          and not (link.is_symlink() and link.resolve() == target.resolve())])
+    for link, target in mirror_links.items():
+        if not link.is_symlink():
+            link.symlink_to(target, target_is_directory=True)
+    for entry in list(cursor.iterdir()):
+        if entry.is_symlink() and entry not in mirror_links:
+            target = Path(os.readlink(entry))
+            if not target.is_absolute():
+                target = entry.parent / target
+            if target.parent == shared and (not entry.exists() or owned(target)):
+                entry.unlink()
+    gemini = HOME / ".gemini/config/skills"
+    gemini.mkdir(parents=True, exist_ok=True)
+    gemini_dirs = {gemini / name: shared / name for name in commands}
+    # AGY blocks read_file on symlinks resolving into ~/.agents/skills, so copy real folders instead.
+    def gemini_owned(path):
+        if path.is_symlink():
+            return path.resolve() == (shared / path.name).resolve()
+        return owned(path)
+    gate([f"{dest}: another skill already owns this path"
+          for dest in gemini_dirs if (dest.exists() or dest.is_symlink()) and not gemini_owned(dest)])
+    for dest, src in gemini_dirs.items():
+        if dest.is_symlink():
+            dest.unlink()
+        elif dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(src, dest)
+    for entry in list(gemini.iterdir()):
+        if entry not in gemini_dirs and owned(entry):
+            shutil.rmtree(entry)
+    print(f"shared: {len(commands)} catalog aliases synced to ~/.agents/skills, ~/.cursor/skills, and ~/.gemini/config/skills (copied)")
     dedupe_codex()
 
 
