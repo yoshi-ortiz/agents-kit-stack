@@ -113,6 +113,20 @@ class Facepalm(unittest.TestCase):
         self.assertEqual(facepalm.main(["learn", "s1", "ask-after-order"], root=self.root), 0)
         self.assertEqual(facepalm.count(self.root)["unruled"], [])
 
+    def test_LOGIC_8_incidents_parses_dated_entries(self):
+        (self.root / "INCIDENTS.md").write_text(
+            "# Value Breach Incidents\n\n"
+            "## 2026-12-11: Duplicate mini app\n\n"
+            "| # | Symptom | Root cause | Repair | Status |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            "| 1 | Built second app | Bad handoff | Fixed AGENTS.md | owed |\n"
+            "| 2 | Missed rule | No read | Quote rule | fixed |\n"
+        )
+        got = facepalm.incidents(self.root)
+        self.assertEqual(len(got), 2)
+        self.assertEqual((got[0]["date"], got[0]["title"], got[0]["status"]), ("2026-12-11", "Duplicate mini app", "owed"))
+        self.assertEqual((got[1]["symptom"], got[1]["root_cause"], got[1]["repair"]), ("Missed rule", "No read", "Quote rule"))
+
 
 if __name__ == "__main__":
     unittest.main()

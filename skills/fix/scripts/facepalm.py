@@ -150,6 +150,24 @@ def learn(root, session, gate):
     return 0
 
 
+def incidents(root="."):
+    """Dated INCIDENTS.md table rows: [{date, title, symptom, root_cause, repair, status}]."""
+    path = Path(root) / "INCIDENTS.md"
+    if not path.is_file():
+        return []
+    out, cur_date, cur_title = [], "", ""
+    for line in path.read_text(errors="replace").splitlines():
+        head = re.match(r"^##\s+(\d{4}-\d{2}-\d{2}):\s*(.+?)\s*$", line)
+        if head:
+            cur_date, cur_title = head.group(1), head.group(2)
+            continue
+        if cur_date and line.startswith("|") and not re.match(r"^\|\s*(#|---)", line):
+            cols = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cols) >= 5:
+                out.append({"date": cur_date, "title": cur_title, "symptom": cols[1], "root_cause": cols[2], "repair": cols[3], "status": cols[4]})
+    return out
+
+
 def main(argv, root=Path(__file__).resolve().parents[3]):
     if argv[:1] == ["log"] and len(argv) >= 3:
         log(root, argv[1], argv[2], argv[3] if len(argv) > 3 else "none")
