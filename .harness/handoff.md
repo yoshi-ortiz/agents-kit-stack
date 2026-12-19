@@ -102,3 +102,4 @@ In a terminal or any agent, from `/Users/bebote-pro/Development/cyber-skills`:
     Read .harness/handoff.md. You are the LAB. Run its three commands, then start open LAB work 1.
 Shift 13aa8205: missing
 Shift b5d9410b: missing
+Shift 489f2800: missing
