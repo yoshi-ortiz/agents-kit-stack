@@ -13,8 +13,11 @@ claude-code,2.1.309,memory and AGENTS.md,https://code.claude.com/docs/en/memory,
 claude-code,2.1.309,skills,https://code.claude.com/docs/en/skills,"disable-model-invocation: true keeps a skill's description out of context; the default puts every description in context, so a catalog skill sets it",2026-12-01
 claude-code,2.1.309,subagents,https://code.claude.com/docs/en/sub-agents,"a subagent's model is the per-invocation alias, then its definition, then CLAUDE_CODE_SUBAGENT_MODEL, then the main model: set model and effort in the definition",2026-12-01
 claude-code,2.1.309,model config,https://code.claude.com/docs/en/model-config,"aliases are sonnet, opus, haiku and fable; a subagent on another model does not take the session's effort",2026-12-01
+claude-code,,desktop actions,https://code.claude.com/docs/en/desktop.md,"sessions, PR and tool actions in the Code tab are summarized in anthropic/claude-code.desktop.md; in Auto or Bypass permissions a session is archived with no approval card",2026-12-18
 ```
 
 `verified` is the date the endpoint was last read: the four prompting guides and the docs map fetched on 2026-12-01 (HTTP 200),
 and the Claude Code pages read through Context7 the same day; `claude --version` reported 2.1.309. Cold behaviors are what each
 guide says about a fresh, unattended session at the stated effort; a coaching line is a lead to test with a cold run, not a result.
+
+Desktop app actions: [claude-code.desktop](anthropic/claude-code.desktop.md).
