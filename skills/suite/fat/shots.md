@@ -397,10 +397,13 @@ only `shot ROADMAP.md`: never stuff git shas, worktree paths, handoff paths or r
 - **Swarm board (`/swarm` / `/teamwork`):** when the owner invokes `/swarm` or `/teamwork`, the CEO coordinates
   named workers (`@cto`, `@goldfish-*`, `@verifier`) with `workspace: "share"` on `/swarm board` (`Alt+S`).
   Idle workers stay in `waiting` (0 tokens) until `@mention`ed.
-- **Cross-project & CLI limits:** `ConversationService/CreateConversation` can open a top-level sidebar chat in
-  another `projectId`, but has no `SendMessage` RPC between independent top-level chats. `agy -p` CLI sessions
-  run under `~/.gemini/antigravity-cli` and do not appear in the desktop sidebar; use them for cold evals/tanks,
-  not interactive babysitting.
+- **Cross-project & CLI limits:** `send_message` works only within the same `projectId` (both `invoke_subagent`
+  and same-project left-sidebar `CreateConversation` threads); cross-project `send_message` is rejected by the
+  host (`cross-project messaging is not allowed`). `ConversationService/CreateConversation` opens a left-sidebar
+  chat in any `projectId` with an initial `prompt`, and is the sanctioned cross-project dispatch path (no
+  `SendMessage` RPC exists). Never spawn a right-pane `invoke_subagent` when the owner asks for a left-sidebar
+  thread. `agy -p` CLI sessions run under `~/.gemini/antigravity-cli` and do not see desktop trajectories; use
+  them for cold evals/tanks, not interactive babysitting.
 - **Models:** CEO = Gemini 4 Carbon (mid); CTO = Gemini 4 Neon (top, medium); goldfish = Gemini 4 Carbon (low)
   or Gemini 3.8 Flash (small, CLI chores only). Never transplant Claude or Codex model names.
 
