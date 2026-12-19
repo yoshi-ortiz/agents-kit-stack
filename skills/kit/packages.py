@@ -1118,13 +1118,13 @@ def portable():
             name = f"{publisher}-{skill.parent.name}"
             gate([f"{name}: duplicate or invalid portable command name"]
                  if name in commands or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64 else [])
-            path = skill.relative_to(HOME)
+            path = skill.parent.relative_to(HOME)
             description = frontmatter(skill)[1]
             gate([f"{skill}: missing catalog description"] if not description else [])
-            commands[name] = (
-                f"Open `~/{path}` and follow that skill for the user's request. "
-                "Resolve its relative paths from that skill's directory.", description
-            )
+            raw = skill.read_text()
+            parts = raw.split("---", 2)
+            body = parts[2].strip() if raw.startswith("---") and len(parts) == 3 else raw.strip()
+            commands[name] = (f"Skill dir: `~/{path}` (resolve relative paths there).\n\n{body}", description)
 
     router = HOME / ".gemini/config/skills/kit"
     install = {shared / name: (body, True, description) for name, (body, description) in commands.items()}

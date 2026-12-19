@@ -164,9 +164,16 @@ def validate(rail, root, agents, pack=None):
         if not branch_sha(root, base) and current_branch(root) != base:
             fails.append(Fail(f"{RAIL}: `base` names branch `{base}`, which does not exist",
                               f"set base in {RAIL} or git branch {base}"))
-    if isinstance(rail.get("spec"), str) and not (Path(root) / rail["spec"]).is_dir():
-        fails.append(Fail(f"{RAIL}: `spec` names {rail['spec']}, which is not a directory",
-                          f"mkdir -p {rail['spec']} or set spec in {RAIL}"))
+    if isinstance(rail.get("spec"), str):
+        spec = rail["spec"]
+        spec_posix = spec.replace("\\", "/").strip("/")
+        if not (Path(root) / spec).is_dir():
+            fails.append(Fail(f"{RAIL}: `spec` names {spec}, which is not a directory",
+                              f"mkdir -p {spec} or set spec in {RAIL}"))
+        elif spec_posix == "bugs/avalanche" or spec_posix.startswith("bugs/avalanche/"):
+            fails.append(Fail(f"{RAIL}: `spec` points at stale avalanche path `{spec}`",
+                              f"move live specs to `docs/specs` (or `drive/docs/specs`) and set `spec` in {RAIL} (Owner-Approved commit)",
+                              manual=True))
     return fails
 
 
@@ -459,8 +466,12 @@ class Guardrail(Module):
                          "the Owner-Approved trailer is the only record")
         hooks_path, _ = hooks_state(ctx.root)
         if hooks_path and hooks_path != HOOKS:
-            lines.append(f"guardrail: gate hooks not enforced: core.hooksPath is {hooks_path}; add "
-                         f"`{HOOKS}/pre-merge-commit` and `{HOOKS}/pre-push` to its hooks")
+            target = hooks_dir(ctx.root, hooks_path)
+            if ".bigbang/hooks" not in hooks_path and (not Path(hooks_path).is_absolute() or target.is_dir()):
+                needed = [f"{HOOKS}/{n}" for n in HOOK_NAMES if not (target.is_dir() and os.access(target / n, os.X_OK))]
+                if needed:
+                    lines.append(f"guardrail: gate hooks not enforced: core.hooksPath is {hooks_path}; add "
+                                 f"{' and '.join(f'`{h}`' for h in needed)} to its hooks")
         found = detect_manifests(ctx.root)
         lines.append(f"guardrail: manifests: stack ({', '.join(found['stack'][:4]) or 'none'}) · "
                      f"agent ({', '.join(found['agent']) or 'none'})")
