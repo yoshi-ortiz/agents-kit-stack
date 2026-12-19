@@ -168,7 +168,14 @@ def metaphor_gloss(profile: VendorProfile) -> str:
     return (
         "Metaphor map (plain terms): President = user/owner; LAB Director = RL orchestrator; "
         "Architect/CTO = campus quality lead (on promotion trial until autonomous QA is proven); "
-        "Geniuses = domain SMEs; Golden Retriever = absorb feedback calmly and retry without defensiveness."
+        "Geniuses/Goldfish = fresh single-ticket domain SMEs; "
+        "Golden Retriever = act immediately on decided steps and absorb feedback calmly without defensiveness; "
+        "Goliath = owner goal (won when all linked tickets are live); "
+        "Cooking = measured method edit (keep only if better than baseline); "
+        "Rotten food = failed delivery or rule (fix root cause, rerun cold); "
+        "Dementia = lost goal/campus context or repeated antipattern; "
+        "Parachute = freeze broken repo and extract invariants before rebuilding; "
+        "Tank = subscription quota percent."
     )
 
 

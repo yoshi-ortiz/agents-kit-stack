@@ -158,7 +158,10 @@ class BehavioralOutcomesTests(unittest.TestCase):
     def test_OUT_7_vendor_calibration_emits_metaphor_gloss_for_high_literalism_vendors(self):
         self.assertEqual(bo.metaphor_gloss(bo.vendor_profile("claude")), "")
         self.assertIn("President = user/owner", bo.metaphor_gloss(bo.vendor_profile("codex")))
-        self.assertIn("LAB Director = RL orchestrator", bo.metaphor_gloss(bo.vendor_profile("antigravity")))
+        agy_gloss = bo.metaphor_gloss(bo.vendor_profile("antigravity"))
+        self.assertIn("LAB Director = RL orchestrator", agy_gloss)
+        for term in ("Goliath =", "Cooking =", "Rotten food =", "Dementia =", "Parachute =", "Tank =", "Goldfish =", "act immediately"):
+            self.assertIn(term, agy_gloss)
 
     def test_OUT_8_cli_hook_entrypoint_runs_for_antigravity_and_claude(self):
         script = Path(__file__).resolve().parent / "behavioral_outcomes.py"
