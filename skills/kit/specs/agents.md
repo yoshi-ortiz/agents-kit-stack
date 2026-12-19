@@ -11,7 +11,7 @@ Moved out of AGENTS.md to keep every agent's startup context small.
 | `cursor` | `~/.cursor/skills/` | Symlinks to `~/.agents/skills/<publisher>-<skill>` stubs | `/publisher-skill` |
 | `pi` | `~/.agents/skills/` | `~/.agents/skills/<publisher>-<skill>` stubs | `/skill:publisher-skill` |
 | `zed` | `~/.agents/skills/` | `~/.agents/skills/<publisher>-<skill>` stubs | `/publisher-skill` |
-| `antigravity` | `~/.gemini/config/skills/` | Symlinks to `~/.agents/skills/<publisher>-<skill>` stubs | `/publisher-skill` |
+| `antigravity` | `~/.gemini/config/skills/` | Copied real dirs (`.kit-core` / `.kit-stub`, never symlinks into `~/.agents/skills/`) | `/publisher-skill` |
 
 Antigravity injects `AGENTS.md`/`GEMINI.md` but does not follow their links; see [vendors/google.md](vendors/google.md). Claude (all models): [vendors/anthropic.md](vendors/anthropic.md).
 

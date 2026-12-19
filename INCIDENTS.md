@@ -2,6 +2,17 @@
 
 Record of product value breaches where Kit failed its core promise (skills callable across every configured agent without preloading the catalog), traced to root causes and structural fixes.
 
+## 2026-12-18: Antigravity Desktop pushback, cross-project A2A confusion, and blocked `~/.agents/skills` symlinks
+
+Source: Antigravity Desktop transcripts `47d40f4c`, `53fd6e55`, `3937d467`, `63b6bbdb`, and `9ce90d5e` (6 explicit facepalms + 5 recurring implicit failure patterns), audited by fresh-context adversarial review (`47d0dfc8`). Status is `fixed`, `detector` or `owed`.
+
+| # | Symptom | Root cause | Repair | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Every `/pstack-*`, `/matt-pocock-*`, and core skill (`fix`, `determdinistic`, `ora`, `rehearsal`, `sketch`, `suite`) failed `read_file` with `Permission denied` (`Matches hardcoded system protection boundary rule`). | `~/.gemini/config/skills/` held symlinks into `~/.agents/skills/` or outside workspace; `dev_sync()` and `canary()` created symlinks for AGY, and `agent_coverage()` checked `.is_file()` (which follows symlinks) instead of rejecting symlinks on `antigravity`. | `packages.py` (`dev_sync`, `canary`, `portable`, `agent_coverage`) now copies real `.kit-core` / `.kit-stub` dirs for AGY, rejects any AGY symlink for both core/ref skills and catalog aliases (`packages_test.py` regression), and aligns `specs/agents.md`, `specs/vendors/google.md`, and `skills/kit/SKILL.md`. | detector |
+| 2 | Repeated pushback when asked to message another campus session (`d0d32924`, `c1abc480`, `e6cd10d4`), wasted retries on `agy -r`, and right-pane `invoke_subagent` spawned when left-sidebar threads were requested (`3937d467` L308). | `vendors/google/antigravity.desktop.md` claimed `send_message` works on any left-sidebar thread without stating the same-`projectId` boundary (`cross-project messaging is not allowed`), contradicted `owner-solution.md`'s bash block, and left duplicate-session handling ambiguous. | Updated `vendors/google/antigravity.desktop.md`, `skills/suite/fat/shots.md`, `HALLUCINATIONS.md`, and wired `babysitgate.py` (`send_message` + `Message`), `askgate.py`, and `grantgate.py` into `.agents/hooks.json`. | detector |
+| 3 | Reply shape swung between prose walls (`53fd6e55` L195, `3937d467` L281) and context-free tables (`3937d467` L294). | No AGY hook enforced reply length; `owner-solution.md` and `antigravity.desktop.md` conflicted on approval blocks. | Resolved doc conflict in `antigravity.desktop.md` and wired `prosegate.py` into `.agents/hooks.json` (`PostInvocation`). | detector |
+| 4 | Cross-campus dementia: `d0d32924` failed in a dead cwd (`47d40f4c` L148), 3 campuses confused (`63b6bbdb` L75), CAD vs print-and-cut domain misclassified (`63b6bbdb` L300), "we're all in dementia" (`3937d467` L330). | No dead-cwd guard on AGY `PreToolUse` and no cross-campus domain check. | Added dead-cwd deny guard in `.harness/hooks/antigravity-drift-gate.py` and `skills/kit/bigbang/guardrail.py`. | detector (dead cwd); owed (cross-campus domain classification) |
+
 ## 2026-12-11: The Chief of staff built a second app beside the module that already existed
 
 Source: the loklik-icraft session `local_ddd2d6a2` "Chief of staff: Penpot-ready print & cut mini app" (CLI `c7cfbb5d`), the owner's audit of its path, and the LAB director's own messages. Status is `fixed`, `detector` or `owed`.
