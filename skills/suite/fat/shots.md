@@ -397,12 +397,12 @@ only `shot ROADMAP.md`: never stuff git shas, worktree paths, handoff paths or r
 - **Swarm board (`/swarm` / `/teamwork`):** when the owner invokes `/swarm` or `/teamwork`, the CEO coordinates
   named workers (`@cto`, `@goldfish-*`, `@verifier`) with `workspace: "share"` on `/swarm board` (`Alt+S`).
   Idle workers stay in `waiting` (0 tokens) until `@mention`ed.
-- **Cross-project & CLI limits:** `send_message` works only within the same `projectId` (both `invoke_subagent`
-  and same-project left-sidebar `CreateConversation` threads); cross-project `send_message` is rejected by the
-  host (`cross-project messaging is not allowed`). For cross-project dispatch, check `GetConversation`: if the
-  target is `RUN_STATE_IDLE` (no writer collision) and the owner did not forbid a new thread, proceed immediately
-  via `ConversationService/CreateConversation` in that `projectId` (carrying the prior thread's context) rather
-  than asking the owner to copy-paste. Never spawn a right-pane `invoke_subagent` when the owner asks for a
+- **Cross-project & CLI limits (47 local calls measured: 39/39 same-project ok, 0/8 cross-project ok):**
+  `send_message` works only within the same `projectId` (both `invoke_subagent` and same-project left-sidebar
+  threads); cross-project calls always fail (`cross-project messaging is not allowed`). `CreateConversation` is
+  a **one-shot spawn** only (never a follow-up message channel). When the target project already has open
+  threads, never spawn a duplicate: hand the owner one paste-ready line (only pass `--new` to
+  `agy_wait.py dispatch` when asked). Never spawn a right-pane `invoke_subagent` when the owner asks for a
   left-sidebar thread. `agy -p` CLI sessions run under `~/.gemini/antigravity-cli` and do not see desktop
   trajectories; use them for cold evals/tanks, not interactive babysitting.
 - **Models:** CEO = Gemini 4 Carbon (mid); CTO = Gemini 4 Neon (top, medium); goldfish = Gemini 4 Carbon (low)
