@@ -2,6 +2,28 @@
 
 Written 2026-12-17 by the LAB (desktop session 1d0de25d). Facts from git, receipts and session reports. No session transcript is needed.
 
+## LAB COOKING close (2026-12-18, session 13aa8205)
+
+Campus = `gear/homelab-infra`. Facts from this session; items marked unverified were not checked.
+
+| Campus item | State |
+| --- | --- |
+| Codebase outline | `8a53b579` on `docs/pc-backlog`, 43 top-level entries present; verdicts not audited |
+| Docs merge into campus `dev` | asked of ARCHI (`local_e29aadf6`) on the owner's "commit to dev" relayed by Head QA; result unverified |
+| Signing code | the owner typed the row 9 approval in ARCHI's chat at 21:58Z; `dev` took `161c4d56` (sign-seen) and `796b154d` (Part A). Older "unmerged, not approved" lines are stale; confirm with ARCHI |
+| Deep spec, 12 rows | draft; no check run on the PC |
+| Touch ID alerts give no reason | asked of ARCHI, not built; the process raising them not found |
+| Helpers on the campus sidebar | proven: a fresh Architect session starts its own two, then is detached to top level |
+
+ARCHI's next step: report the docs merge commit and which signing commits are in `dev`, on whose words. Then the Touch ID notice test through `cpu/platform/scripts/pc-ssh.sh`.
+
+Retro, environment fixes by severity:
+1. No check that a delivery landed: `notify_when_idle` is refused for these peers, so a babysitter must set its own background wait.
+2. A rail gate now blocks the LAB's read-only git in the campus, so it cannot verify what it coached. Allow reads.
+3. A peer relay of an approval reads as hearsay or goes stale; the campus should record the owner's approval in a file.
+4. Briefings used row numbers; say what the thing does for him first.
+Facepalms: nine logged with `facepalm.py log`; eight have no gate.
+
 ## One goal now (2026-12-17, context limit)
 
 Goliath: 2026-12-18 a clean, clear context and codebase to burn down the homelab PC architecture contract and deep spec it (owner's words; the one line every session and `context/resume.md` points at)
