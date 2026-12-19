@@ -13,3 +13,12 @@ kit,Kit shortcuts,skills/kit/SKILL.md,skills/kit/packages.py
 solution approval,Owner solution format,.claude/output-styles/owner-solution.md,vendors/google/antigravity.desktop.md
 botón presidencial,Owner solution format,.claude/output-styles/owner-solution.md,vendors/google/antigravity.desktop.md
 facepalm,Facepalm ledger,skills/fix/SKILL.md,skills/fix/scripts/watch_test.py
+dementia,Dementia,skills/suite/babysitting/babysitter.md,skills/fix/scripts/drift_gate.py
+receipt,Receipt,skills/build/implement.md,skills/fix/scripts/receiptgate.py
+pits,Pits,skills/fix/fix-helper.md,skills/fix/scripts/pits.py
+splendor,Splendor,skills/suite/babysitting/babysitter.md,skills/kit/bigbang/splendor.py
+pseudogate,PSEUDOgate,skills/suite/determdinistic/recipys.md,skills/fix/scripts/pseudogate.py
+waste,Waste,spec/v1.draft.md,skills/fix/scripts/pits.py
+reward,Reward,skills/fix/SKILL.md,skills/fix/scripts/rsi.py
+episode,Episode,skills/fix/SKILL.md,skills/fix/scripts/cooking.py
+stars,Stars,spec/v1.draft.md,skills/kit/bigbang/burndown.py
