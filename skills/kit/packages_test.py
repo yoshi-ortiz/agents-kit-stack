@@ -330,8 +330,11 @@ class KitTest(unittest.TestCase):
             self.assertEqual(K.canary([], True), 0)  # a dry run changes nothing
             self.assertEqual((shared / "ora").resolve(), installed.resolve())
             self.assertEqual(K.canary([], False), 0)  # on a branch dev-sync would refuse
-            for root in (shared, self.h / ".claude/skills", self.h / ".cursor/skills", self.h / ".gemini/config/skills"):
+            for root in (shared, self.h / ".claude/skills", self.h / ".cursor/skills"):
                 self.assertEqual((root / "ora/SKILL.md").resolve(), (repo / "skills/ora/SKILL.md").resolve(), root)
+            self.assertFalse((self.h / ".gemini/config/skills/ora").is_symlink())
+            self.assertEqual((self.h / ".gemini/config/skills/ora/SKILL.md").read_text(),
+                             (repo / "skills/ora/SKILL.md").read_text())
             self.assertEqual(K.canary(["status"], False), 0)
             self.assertEqual(K.canary([], False), 0)  # a second run keeps the first baseline
             self.assertEqual(K.canary(["off"], False), 0)
@@ -409,8 +412,10 @@ class KitTest(unittest.TestCase):
             self.assertEqual(K.dev_sync([], False), 0)
             self.assertTrue((self.h / ".claude/skills/new-skill").is_symlink())
             self.assertTrue((self.h / ".cursor/skills/new-skill").is_symlink())
-            self.assertTrue((gemini / "new-skill").is_symlink())
-            self.assertTrue((gemini / "kit").is_symlink())
+            self.assertFalse((gemini / "new-skill").is_symlink())
+            self.assertTrue((gemini / "new-skill/.kit-core").is_file())
+            self.assertFalse((gemini / "kit").is_symlink())
+            self.assertTrue((gemini / "kit/.kit-core").is_file())
             self.assertFalse(stale.is_symlink())
             self.assertEqual(subprocess.check_output(["git", "-C", str(remote), "for-each-ref"]), b"")
             untracked.unlink()
@@ -460,9 +465,12 @@ class KitTest(unittest.TestCase):
             problems, _ = K.agent_coverage(pack)
             self.assertTrue(any("cursor: missing core skill" in p for p in problems))
             self.assertTrue(any("cursor: missing 1/1 catalog aliases" in p for p in problems))
-            for root in (self.h / ".agents/skills", self.h / ".cursor/skills", self.h / ".gemini/config/skills"):
+            for root in (self.h / ".agents/skills", self.h / ".cursor/skills"):
                 root.mkdir(parents=True, exist_ok=True)
                 (root / "kit").symlink_to(core.parent, target_is_directory=True)
+            agy_kit = self.h / ".gemini/config/skills/kit"
+            K.shutil.copytree(core.parent, agy_kit)
+            (agy_kit / ".kit-core").write_text("kit-core-v1\n")
             K.portable()
             self.assertTrue((self.h / ".cursor/skills/pub-demo").is_symlink())
             self.assertFalse((self.h / ".gemini/config/skills/pub-demo").is_symlink())
@@ -481,6 +489,15 @@ class KitTest(unittest.TestCase):
             alias.write_text(alias.read_text().replace('pub: Build a \\"demo\\". Use when prototyping.', 'Open the Kit skill pub-demo.'))
             problems, _ = K.agent_coverage(pack)
             self.assertTrue(any("alias descriptions differ" in p for p in problems))
+            agy_alias = self.h / ".gemini/config/skills/pub-demo"
+            K.shutil.rmtree(agy_alias)
+            agy_alias.symlink_to(self.h / ".agents/skills/pub-demo", target_is_directory=True)
+            problems, _ = K.agent_coverage(pack)
+            self.assertTrue(any("are symlinks (blocked by AGY read_file)" in p for p in problems))
+            K.shutil.rmtree(agy_kit)
+            agy_kit.symlink_to(core.parent, target_is_directory=True)
+            problems, _ = K.agent_coverage(pack)
+            self.assertTrue(any("core/reference skill(s)" in p and "are symlinks" in p for p in problems))
 
     def test_startup_context_checks_live_lists_and_fails_closed(self):
         manifest = K.MARKET / ".claude-plugin/marketplace.json"

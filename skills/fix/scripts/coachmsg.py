@@ -17,7 +17,7 @@ import sys
 NEW_WORK = re.compile(r"(?i)\b(hand ?over\b|take over\b|brief from\b|you now (report|own)\b)")
 HEARSAY = re.compile(r"(?i)(brief from the owner|owner[- ]ordered|\bvia the \w+ session|the owner (asked|ordered|wants) (that )?you|\bI attest\b|"
                      r"owner already (ordered|said|approved)|not an owner question|relaying the super human|owner \(chat)")
-TOOLS = ("SendMessage", "mcp__ccd_session_mgmt__send_message")
+TOOLS = ("SendMessage", "mcp__ccd_session_mgmt__send_message", "send_message")
 
 
 def lint(text):

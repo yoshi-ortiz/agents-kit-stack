@@ -18,16 +18,23 @@ NO_ACTION = __import__("re").compile(r"\bno action and no reply\b", __import__("
 CARD = __import__("re").compile(r"\b(?:propose|offer)\b[^.\n]{0,60}\b(?:card|genius|goldfish)\b|\bgenius card\b", __import__("re").I)
 NEST = __import__("re").compile(r"\bnest\w*\b[^.\n]{0,40}\bgoldfish|\bgoldfish\b[^.\n]{0,40}\bnested\b", __import__("re").I)
 
+HIDDEN = __import__("re").compile(r"(?<!never )(?<!not )\b(?:run|start|launch|spawn)\b[^.\n]{0,60}\b(?:as|in)\b[^.\n]{0,20}\bsubagent\b", __import__("re").I)
+GOLDFISH = __import__("re").compile(r"\b(?:goldfish|genius)\b", __import__("re").I)
+
 
 def verdict(event):
     if event.get("tool_name") not in coachmsg.TOOLS:
         return ""
-    text = str((event.get("tool_input") or {}).get("message", ""))
+    tool_input = event.get("tool_input") or {}
+    text = str(tool_input.get("message") or tool_input.get("Message") or "")
     if CARD.search(text):
         return ("Do not order a card: a goldfish a CTO starts on a turn you opened needs the owner's click. Leave the CTO be, "
                 "or have the owner type the order in its chat once")
     if NEST.search(text):
         return "Do not order nesting: goldfishgate already enforces how the CTO starts goldfish, and nested goldfish show on the sidebar, not in ListAgents."
+    if HIDDEN.search(text) and GOLDFISH.search(text):
+        return ("Do not order a goldfish as a subagent: the owner watches goldfish on the left sidebar. Order start_session; "
+                "if this turn refuses it, the CTO says so and starts it on a turn that can.")
     if len(text) < MIN or NO_ACTION.search(text) or (coachmsg.ECHO.search(text) and RUN_NOW.search(text)):
         return ""
     return ("Babysit this peer: end with 'Reply with the first step you will run and its deciding check, then run it in this turn; "

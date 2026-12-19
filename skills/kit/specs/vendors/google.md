@@ -24,7 +24,7 @@ Still open: success criterion 1 (cold run) and promoting `antigravity` from UNVE
 1. "Google vendor" = the `antigravity` host in `skills/kit/PACK.md # Agents`. Gemini CLI is out of scope.
 2. Parity means Claude Code behaviour: an agy session in a suite checkout runs the behavioural model (`skills/suite/babysitting/babysitter.md#behavioural-model`) when coaching, shot, splendor or EXEC words appear.
 3. Root cause (observed): agy injects `AGENTS.md` and `GEMINI.md` as rules but does not follow links. The behavioural model sits behind a pointer, so it is never read unless the agent chooses to.
-4. agy discovers skills at `~/.gemini/config/skills/` (symlinks to `~/.agents/skills/<publisher>-<skill>` stubs; already synced). Global rules load from `~/.gemini/config/{AGENTS,GEMINI}.md` and `~/.gemini/config/rules/*.md` (frontmatter required). Workspace rules load from `<dir>/AGENTS.md`, `.agents/rules/*.md`, parents up to the repo root only.
+4. agy discovers skills at `~/.gemini/config/skills/` (real copied directories via `packages.py dev-sync` / `portable`, never symlinks into `~/.agents/skills/` which AGY `read_file` blocks). Global rules load from `~/.gemini/config/{AGENTS,GEMINI}.md` and `~/.gemini/config/rules/*.md` (frontmatter required). Workspace rules load from `<dir>/AGENTS.md`, `.agents/rules/*.md`, parents up to the repo root only.
 5. Source of the rule locations is a web search summary; the live docs page was not fetchable. Verify in the first cold run.
 
 ## Objective
@@ -75,7 +75,7 @@ Digest ≤ 10 lines: the EXEC rule, the role names, and the link to the runbook 
 
 ## Testing Strategy
 
-- Unit: `packages_test.py` gains a check that the antigravity row verifies real symlinks in `~/.gemini/config/skills/`, not lockfiles (contract 4).
+- Unit: `packages_test.py` verifies `antigravity` core/reference skills and catalog aliases in `~/.gemini/config/skills/` are real copied directories (rejects symlinks), not lockfiles (contract 4).
 - Unit: digest-in-sync check above.
 - Cold run (the real test): fresh agy session, `$0` bench style, read the transcript and confirm it applied the behavioural model without being told the file. Repeat with Codex row untouched to confirm no regression.
 - Startup-context probe: measure rule size added to the agy startup prompt; the digest must stay under the agreed budget (see Open Questions).
@@ -89,7 +89,7 @@ Digest ≤ 10 lines: the EXEC rule, the role names, and the link to the runbook 
 ## Success Criteria
 
 1. Fresh agy session in the repo: the agent applies the EXEC coaching structure on a coaching prompt, cited from the digest or runbook, with zero manual pointers. Receipt saved.
-2. `python3 skills/kit/packages.py` reports antigravity coverage for every first-party core skill (`kit`, `bigbang`, `determdinistic`, `fix`) as real, resolvable symlinks.
+2. `python3 skills/kit/packages.py` reports antigravity coverage for every first-party core skill (`kit`, `bigbang`, `determdinistic`, `fix`) as real, non-symlinked directories in `~/.gemini/config/skills/`.
 3. Catalog skills stay explicit-only on agy: startup rule/skill context adds no catalog entries.
 4. Digest-in-sync test fails if the runbook's role table changes and AGENTS.md does not.
 5. The Claude Code and Codex rows are unchanged and their tests pass.

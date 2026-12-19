@@ -27,11 +27,40 @@
       }
     ]
   },
+  "babysit-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "send_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/babysitgate.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "behavioral-outcomes": {
     "PostInvocation": [
       {
         "type": "command",
         "command": "python3 \"/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/behavioral_outcomes.py\" hook --host antigravity",
+        "timeout": 10
+      },
+      {
+        "type": "command",
+        "command": "python3 \"/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/askgate.py\"",
+        "timeout": 10
+      },
+      {
+        "type": "command",
+        "command": "python3 \"/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/grantgate.py\"",
+        "timeout": 10
+      },
+      {
+        "type": "command",
+        "command": "python3 \"/Users/bebote-pro/Development/cyber-skills/skills/fix/scripts/prosegate.py\"",
         "timeout": 10
       }
     ]

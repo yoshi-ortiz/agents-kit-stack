@@ -26,6 +26,9 @@ def verdict(event):
 
 
 if __name__ == "__main__":
-    why = verdict(json.load(sys.stdin))
+    try:
+        why = verdict(json.load(sys.stdin))
+    except ValueError:
+        sys.exit(0)
     if why:
         print(json.dumps({"decision": "block", "reason": why}))

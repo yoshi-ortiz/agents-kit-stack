@@ -68,5 +68,27 @@ class RunNow(unittest.TestCase):
         self.assertEqual(run(LONG + " No action and no reply.").returncode, 0)
 
 
+class NoHiddenGoldfish(unittest.TestCase):
+    """2026-12-18: the LAB told a CTO to run a goldfish as a subagent, so the owner never saw it on the left sidebar."""
+
+    def test_BABY_9_a_message_that_orders_a_goldfish_as_a_subagent_is_refused(self):
+        result = run("Start one goldfish. Use start_session; if refused on this turn, run it as an in-turn subagent. No action and no reply.")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("sidebar", result.stderr)
+
+    def test_BABY_10_forbidding_the_subagent_and_other_subagent_talk_go(self):
+        self.assertEqual(run("The goldfish starts with start_session; never run it as a subagent.").returncode, 0)
+        self.assertEqual(run("Run the search in a subagent, not here.").returncode, 0)
+
+    def test_BABY_11_antigravity_send_message_tool_and_capital_Message_are_gated(self):
+        ev = {"tool_name": "send_message", "tool_input": {"Recipient": "c1", "Message": LONG}}
+        r = subprocess.run([sys.executable, str(HERE / "babysitgate.py")], input=json.dumps(ev), capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("Babysit", r.stderr)
+        ev_ok = {"tool_name": "send_message", "tool_input": {"Recipient": "c1", "Message": LONG + " No action and no reply."}}
+        r_ok = subprocess.run([sys.executable, str(HERE / "babysitgate.py")], input=json.dumps(ev_ok), capture_output=True, text=True)
+        self.assertEqual(r_ok.returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
