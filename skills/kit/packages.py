@@ -814,6 +814,12 @@ def agent_coverage(pack):
         if missing_ref:
             problems.append(f"{agent}: missing reference dir(s) in {root}: {', '.join(missing_ref)}. "
                             "Run: python3 packages.py dev-sync --local-only")
+        if agent == "antigravity":
+            symlinked_core = [n for n in (*sources, *reference_dirs()) if (root / n).is_symlink()]
+            if symlinked_core:
+                problems.append(f"antigravity: core/reference skill(s) in {root} are symlinks "
+                                f"(blocked by AGY read_file): {', '.join(symlinked_core)}. "
+                                "Run: python3 packages.py dev-sync --local-only")
         if catalog:
             if agent == "claude-code" and shutil.which("claude"):
                 installed = HOME / ".claude/plugins/installed_plugins.json"
@@ -877,6 +883,11 @@ def agent_coverage(pack):
                 if leaked_c:
                     problems.append(f"{agent}: {len(leaked_c)}/{len(catalog)} catalog aliases in {root} are not "
                                     "explicit-only (disable-model-invocation: true). Run: python3 packages.py portable")
+                if agent == "antigravity":
+                    symlinked_c = [n for n in catalog if (root / n).is_symlink()]
+                    if symlinked_c:
+                        problems.append(f"antigravity: {len(symlinked_c)}/{len(catalog)} catalog aliases in {root} are "
+                                        "symlinks (blocked by AGY read_file). Run: python3 packages.py portable")
                 cat_note = f"{len(catalog) - len(missing_c)}/{len(catalog)} aliases"
         else:
             cat_note = "catalog not indexed"
@@ -1128,10 +1139,12 @@ def portable():
 
     router = HOME / ".gemini/config/skills/kit"
     install = {shared / name: (body, True, description) for name, (body, description) in commands.items()}
-    if not (router.is_symlink() and router.resolve() == (shared / "kit").resolve()):
+    if not (router.is_symlink() and router.resolve() == (shared / "kit").resolve()) and not (
+        router.exists() and not router.is_symlink() and (router / ".kit-core").is_file()
+    ):
         install[router] = (
-            "Open `~/.agents/skills/kit/SKILL.md` and follow its command table. "
-            "Run `packages.py` from that skill's directory using its absolute path.",
+            "Run `python3 skills/kit/packages.py` (or `python3 ~/.gemini/config/skills/kit/packages.py`) "
+            "and follow the Kit command table.",
             False,
             "Load a Kit catalog skill on demand or configure a project domain.",
         )
@@ -1671,8 +1684,15 @@ def canary(args, dry):
             link = Path(link)
             if link.is_symlink():
                 link.unlink()
+            elif link.exists() and (link / ".kit-core").is_file():
+                shutil.rmtree(link)
             if target:
-                link.symlink_to(target, target_is_directory=True)
+                if link.parent == HOME / ".gemini/config/skills":
+                    if Path(target).is_dir():
+                        shutil.copytree(target, link, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                        (link / ".kit-core").write_text("kit-core-v1\n")
+                else:
+                    link.symlink_to(target, target_is_directory=True)
         record.unlink()
         print(f"ok: canary off; restored {len(saved['previous'])} links (a portable stub that dev-sync replaced returns with kit-starter-pack)")
         return 0
@@ -1682,7 +1702,8 @@ def canary(args, dry):
     gate(["canary must run from a source checkout"] if top.returncode or Path(top.stdout.strip()).resolve() != skills.parent else [])
     branch = run([*git, "branch", "--show-current"], capture_output=True, text=True).stdout.strip() or "detached"
     shared = HOME / ".agents/skills"
-    roots = [HOME / ".claude/skills", HOME / ".cursor/skills", HOME / ".gemini/config/skills"]
+    roots = [HOME / ".claude/skills", HOME / ".cursor/skills"]
+    gemini = HOME / ".gemini/config/skills"
     sources = repository_skills()
     gate(["no first-party skill packages found"] if not sources else [])
     held = held_skills(skills.parent, sources)  # a dry run reports the same verdicts
@@ -1690,10 +1711,13 @@ def canary(args, dry):
         print(f"held: {name} ({why}); left as it was")
     sources = {n: s for n, s in sources.items() if n not in held}
     links = {}
+    gemini_copies = {}
     for name, source in {**sources, **reference_dirs()}.items():
         links[shared / name] = source
         links.update({root / name: shared / name for root in roots})
-    real = [str(l) for l in links if l.exists() and not l.is_symlink() and not (l / ".kit-stub").is_file()]
+        gemini_copies[gemini / name] = source
+    real = [str(l) for l in (*links, *gemini_copies)
+            if l.exists() and not l.is_symlink() and not (l / ".kit-stub").is_file() and not (l / ".kit-core").is_file()]
     gate([f"{l}: a real folder, not a link; move it aside first" for l in real])
     if dry:
         print(f"would link {len(sources)} skills from {skills.parent} ({branch}): {', '.join(sources)}")
@@ -1708,10 +1732,21 @@ def canary(args, dry):
             shutil.rmtree(link)  # a portable stub
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(target, target_is_directory=True)
+    for dest, source in gemini_copies.items():
+        if str(dest) not in previous:
+            previous[str(dest)] = str(dest.resolve()) if dest.is_symlink() else None
+        if dest.is_symlink():
+            dest.unlink()
+        elif dest.exists():
+            shutil.rmtree(dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(source, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        (dest / ".kit-core").write_text("kit-core-v1\n")
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(json.dumps({"checkout": str(skills.parent), "branch": branch, "previous": previous}, indent=1))
     bad = [n for n in sources if (shared / n / "SKILL.md").resolve().parent != sources[n].resolve()
-           or any((root / n / "SKILL.md").resolve() != (sources[n] / "SKILL.md").resolve() for root in roots)]
+           or any((root / n / "SKILL.md").resolve() != (sources[n] / "SKILL.md").resolve() for root in roots)
+           or not (gemini / n / "SKILL.md").is_file() or (gemini / n).is_symlink()]
     gate([f"canary: {n} does not resolve to {sources[n]} on every agent" for n in bad])  # the live probe: every agent reads this checkout
     print(f"ok: canary on, {len(sources)} skills from {skills.parent} ({branch}): {', '.join(sources)}; undo with `canary off`")
     return 0
@@ -1736,24 +1771,36 @@ def dev_sync(args, dry):
          if branch != base and not (branch == "main" and "--allow-main" in flags) else [])
 
     shared = HOME / ".agents/skills"
-    extra_roots = [HOME / ".claude/skills", HOME / ".cursor/skills", HOME / ".gemini/config/skills"]
+    extra_roots = [HOME / ".claude/skills", HOME / ".cursor/skills"]
+    gemini = HOME / ".gemini/config/skills"
     links = {}
+    gemini_copies = {}
     sources = repository_skills()
     gate(["no first-party skill packages found"] if not sources else [])
     for name, source in {**sources, **reference_dirs()}.items():
         links[shared / name] = source
         for root in extra_roots:
             links[root / name] = shared / name
+        gemini_copies[gemini / name] = source
     marker = "kit-portable-v1\n"
+    core_marker = "kit-core-v1\n"
 
     def stub(folder):
         stamp = folder / ".kit-stub"
         return not folder.is_symlink() and stamp.is_file() and stamp.read_text() == marker
 
+    def core_copy(folder):
+        stamp = folder / ".kit-core"
+        return not folder.is_symlink() and stamp.is_file() and stamp.read_text() == core_marker
+
     gate([f"{link}: existing skill is not linked to {target}"
           for link, target in links.items() if (link.exists() or link.is_symlink())
           and not stub(link)
-          and not (link.is_symlink() and link.resolve() == target.resolve())])
+          and not (link.is_symlink() and link.resolve() == target.resolve())]
+         + [f"{dest}: another skill already owns this path"
+            for dest, source in gemini_copies.items() if (dest.exists() or dest.is_symlink())
+            and not stub(dest) and not core_copy(dest)
+            and not (dest.is_symlink() and dest.resolve() in ((shared / dest.name).resolve(), source.resolve()))])
     if dry:
         if push_remote:
             print(f"would push committed {branch} to origin/{branch}")
@@ -1777,7 +1824,7 @@ def dev_sync(args, dry):
             gate([f"origin/{branch} has unrelated history to local {branch} (orphan branch); realign origin/{branch} or omit --push"
                   if unrelated else f"push to origin/{branch} failed; pull/rebase origin/{branch} or omit --push"])
         print(f"ok: pushed origin/{branch}", flush=True)
-    for root in (shared, *extra_roots):
+    for root in (shared, *extra_roots, gemini):
         if root.is_dir():
             for entry in sorted(root.iterdir()):
                 if entry.is_symlink() and not entry.exists():
@@ -1788,6 +1835,15 @@ def dev_sync(args, dry):
         if not link.is_symlink():
             link.parent.mkdir(parents=True, exist_ok=True)
             link.symlink_to(target, target_is_directory=True)
+    # AGY blocks read_file on symlinks resolving outside workspace / into ~/.agents/skills, so copy core/ref dirs.
+    for dest, source in gemini_copies.items():
+        if dest.is_symlink():
+            dest.unlink()
+        elif dest.exists():
+            shutil.rmtree(dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(source, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        (dest / ".kit-core").write_text(core_marker)
     print(f"ok: linked {len(sources)} local skills: {', '.join(sources)}; reference: {', '.join(reference_dirs()) or 'none'}", flush=True)
     main(["kit-starter-pack"])
     cov_problems, cov_summary = agent_coverage(Pack(PACK.read_text()))
