@@ -33,6 +33,7 @@ class AgyWaitTest(unittest.TestCase):
         cid, reply = W.dispatch(
             "proj-1", "QA task", "do work", "127.0.0.1:1", "tok",
             create=lambda: "conv-99",
+            existing=lambda: [],
             fetch=lambda c: next(states),
             read_reply=lambda c: f"reply from {c}",
             sleep=slept.append,
@@ -40,6 +41,17 @@ class AgyWaitTest(unittest.TestCase):
         self.assertEqual(cid, "conv-99")
         self.assertEqual(reply, "reply from conv-99")
         self.assertEqual(len(slept), 1)
+
+    def test_dispatch_refuses_a_second_thread_when_the_project_has_open_ones(self):
+        made = []
+        cid, reply = W.dispatch("p", "t", "x", "a", "t", create=lambda: made.append(1) or "c2",
+                                existing=lambda: [("c1", "CTO", "RUN_STATE_IDLE")])
+        self.assertEqual(cid, "")
+        self.assertIn("c1", reply)
+        self.assertEqual(made, [])
+        cid, _ = W.dispatch("p", "t", "x", "a", "t", new=True, create=lambda: "c2", fetch=lambda c: "RUN_STATE_IDLE",
+                            read_reply=lambda c: "ok", existing=lambda: [("c1", "CTO", "RUN_STATE_IDLE")])
+        self.assertEqual(cid, "c2")
 
 
 if __name__ == "__main__":

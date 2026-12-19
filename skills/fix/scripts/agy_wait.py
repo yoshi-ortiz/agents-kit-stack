@@ -74,9 +74,28 @@ def create_conversation(project_id, title, prompt, addr, token, model="pro", url
         return json.loads(resp.read().decode()).get("conversation", {}).get("id", "")
 
 
+def list_open(project_id, addr, token, urlopen=urllib.request.urlopen):
+    """[(id, title, runState)] of the project's open top-level conversations."""
+    req = urllib.request.Request(
+        f"http://{addr}/product.v1.ConversationService/ListConversations",
+        data=json.dumps({"projectId": project_id, "pageSize": 20}).encode(),
+        headers={"Content-Type": "application/json", "Connect-Protocol-Version": "1", "x-antigravity-csrf-token": token},
+        method="POST",
+    )
+    with urlopen(req, timeout=15) as resp:
+        rows = json.loads(resp.read().decode()).get("conversations", [])
+    return [(c["id"], c.get("annotations", {}).get("title", ""), c.get("state", {}).get("runState", "")) for c in rows]
+
+
 def dispatch(project_id, title, prompt, addr, token, model="pro", timeout=600.0,
-             create=None, fetch=None, read_reply=None, sleep=time.sleep):
-    """Create a cross-project conversation, wait at 0 LLM tokens until idle, and return (conv_id, reply)."""
+             create=None, fetch=None, read_reply=None, sleep=time.sleep, new=False, existing=None):
+    """Create a cross-project conversation, wait at 0 LLM tokens until idle, and return (conv_id, reply).
+
+    Reuse before spawn: a project that already has open threads refuses a new one unless `new` is set (owner facepalm 2026-12-18)."""
+    if not new:
+        rows = (existing or (lambda: list_open(project_id, addr, token)))()
+        if rows:
+            return "", "EXISTING THREADS (coach one, or rerun with --new):\n" + "\n".join(f"- {i} {t!r} {s}" for i, t, s in rows)
     create = create or (lambda: create_conversation(project_id, title, prompt, addr, token, model=model))
     fetch = fetch or (lambda cid: get_state(cid, addr, token))
     read_reply = read_reply or last_reply
@@ -97,15 +116,17 @@ def main(argv):
         print("missing ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN", file=sys.stderr)
         return 2
     if argv and argv[0] == "dispatch":
+        new = "--new" in argv
+        argv = [a for a in argv if a != "--new"]
         if len(argv) not in (4, 5):
-            print("usage: agy_wait.py dispatch <project_id> <title> <prompt_file> [model]", file=sys.stderr)
+            print("usage: agy_wait.py dispatch [--new] <project_id> <title> <prompt_file> [model]", file=sys.stderr)
             return 2
         project_id, title, prompt_file = argv[1], argv[2], argv[3]
         model = argv[4] if len(argv) == 5 else "pro"
         prompt = Path(prompt_file).read_text(encoding="utf-8")
-        conv_id, reply = dispatch(project_id, title, prompt, addr, token, model=model)
+        conv_id, reply = dispatch(project_id, title, prompt, addr, token, model=model, new=new)
         if not conv_id:
-            print("failed to create conversation", file=sys.stderr)
+            print(reply or "failed to create conversation", file=sys.stderr)
             return 1
         print(reply if reply else f"{conv_id}: idle (no PLANNER_RESPONSE found)")
         return 0 if not reply.startswith("TIMEOUT") else 1
