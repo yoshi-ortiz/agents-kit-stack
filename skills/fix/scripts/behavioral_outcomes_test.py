@@ -162,6 +162,10 @@ class BehavioralOutcomesTests(unittest.TestCase):
         self.assertIn("LAB Director = RL orchestrator", agy_gloss)
         for term in ("Goliath =", "Cooking =", "Rotten food =", "Dementia =", "Parachute =", "Tank =", "Goldfish =", "act immediately"):
             self.assertIn(term, agy_gloss)
+        root = Path(__file__).resolve().parents[3]
+        for term, meaning, detector in bo.METAPHOR_MAP:
+            self.assertTrue(term and meaning)
+            self.assertTrue((root / detector).is_file(), f"missing detector for {term}: {detector}")
 
     def test_OUT_8_cli_hook_entrypoint_runs_for_antigravity_and_claude(self):
         script = Path(__file__).resolve().parent / "behavioral_outcomes.py"

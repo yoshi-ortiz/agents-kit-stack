@@ -161,22 +161,30 @@ def wake_target(campus: CampusState) -> Role:
     return "architect"
 
 
+METAPHOR_MAP: tuple[tuple[str, str, str], ...] = (
+    ("President", "user/owner", "skills/fix/scripts/behavioral_outcomes.py"),
+    ("LAB Director", "RL orchestrator", "skills/fix/scripts/behavioral_outcomes.py"),
+    ("Architect/CTO", "campus quality lead (on promotion trial until autonomous QA is proven)", "skills/fix/scripts/behavioral_outcomes.py"),
+    ("Geniuses/Goldfish", "fresh single-ticket domain SMEs", "skills/fix/scripts/goldfishgate.py"),
+    ("Golden Retriever", "act immediately on decided steps and absorb feedback calmly without defensiveness", "skills/fix/scripts/askgate.py"),
+    ("Snob", "land looking finished with shown receipt", "skills/fix/scripts/receiptgate.py"),
+    ("Poka-Yoke", "check at the tool that prevents repeat breaches", "skills/fix/scripts/railgate.py"),
+    ("Subservient", "plain deferential peer tone, zero pushback on decided steps", "skills/fix/scripts/grantgate.py"),
+    ("Goliath", "owner goal (won when all linked tickets are live)", "skills/fix/scripts/drift_gate.py"),
+    ("Cooking", "measured method edit (keep only if better than baseline)", "skills/fix/scripts/cooking.py"),
+    ("Rotten food", "failed delivery or rule (fix root cause, rerun cold)", "skills/fix/scripts/cooking.py"),
+    ("Dementia", "lost goal/campus context or repeated antipattern", "skills/fix/scripts/drift_gate.py"),
+    ("Parachute", "freeze broken repo and extract invariants before rebuilding", "skills/kit/bigbang/guardrail.py"),
+    ("Tank", "subscription quota percent", "skills/fix/scripts/tankgate.py"),
+)
+
+
 def metaphor_gloss(profile: VendorProfile) -> str:
-    """Plain-English grounding emitted when a vendor has elevated slang/metaphor literalism risk."""
+    """Plain-English grounding emitted from METAPHOR_MAP when a vendor has elevated literalism risk."""
     if profile.slang_literalism_risk < 0.35:
         return ""
-    return (
-        "Metaphor map (plain terms): President = user/owner; LAB Director = RL orchestrator; "
-        "Architect/CTO = campus quality lead (on promotion trial until autonomous QA is proven); "
-        "Geniuses/Goldfish = fresh single-ticket domain SMEs; "
-        "Golden Retriever = act immediately on decided steps and absorb feedback calmly without defensiveness; "
-        "Goliath = owner goal (won when all linked tickets are live); "
-        "Cooking = measured method edit (keep only if better than baseline); "
-        "Rotten food = failed delivery or rule (fix root cause, rerun cold); "
-        "Dementia = lost goal/campus context or repeated antipattern; "
-        "Parachute = freeze broken repo and extract invariants before rebuilding; "
-        "Tank = subscription quota percent."
-    )
+    pairs = "; ".join(f"{term} = {meaning}" for term, meaning, _ in METAPHOR_MAP)
+    return f"Metaphor map (plain terms): {pairs}."
 
 
 # --- Internal Gate Checks ---

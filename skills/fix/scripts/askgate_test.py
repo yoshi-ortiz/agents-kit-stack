@@ -114,6 +114,15 @@ class ProgressIsATree(AskAfterOrder):
         for talk in ("this is what i mean by progress briefing, take ux note", "we're missing a spanish briefing prompt. should only brief progress"):
             self.assertEqual(self.stop(talk, "Anotado."), "", talk)   # talking about briefs asks for none
 
+    def test_AGY_1_antigravity_jsonl_order_blocks_closing_question(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "agy.jsonl"
+            p.write_text("\n".join([
+                json.dumps({"type": "USER_INPUT", "content": "<USER_REQUEST>\nfix the hook now\n</USER_REQUEST>"}),
+                json.dumps({"type": "PLANNER_RESPONSE", "content": "Ready. Should I run it?"}),
+            ]) + "\n")
+            self.assertIn("already ordered", askgate.asked_after_order({"transcript_path": str(p)}))
+
 
 if __name__ == "__main__":
     unittest.main()

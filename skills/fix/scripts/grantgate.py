@@ -40,6 +40,20 @@ def turns(path):
             row = json.loads(line)
         except ValueError:
             continue
+        if row.get("type") == "USER_INPUT":
+            raw = str(row.get("content") or "")
+            m = re.search(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", raw, re.S)
+            t = (m.group(1) if m else raw).strip()
+            if t and len(t) < 800:
+                out.append(("owner", t))
+            continue
+        if row.get("type") == "PLANNER_RESPONSE" and str(row.get("content") or "").strip():
+            t = str(row["content"])
+            if out and out[-1][0] == "agent":
+                out[-1] = ("agent", t)
+            else:
+                out.append(("agent", t))
+            continue
         msg = row.get("message") or {}
         c = msg.get("content")
         if row.get("type") == "user" and not row.get("isMeta"):

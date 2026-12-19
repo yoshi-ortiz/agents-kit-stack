@@ -32,6 +32,17 @@ MISSED = re.compile(r"\b(?:why )?(?:didn'?t|did not|doesn'?t|does not|isn'?t|was
 OUTWARD = re.compile(r"\b(push|deploy|merge|delete|publish|send|spend|install|reboot)\b", re.I)
 
 
+AGY_REQ = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.S)
+
+
+def _agy_user(row):
+    if row.get("type") != "USER_INPUT":
+        return ""
+    raw = str(row.get("content") or "")
+    m = AGY_REQ.search(raw)
+    return (m.group(1) if m else raw).strip()
+
+
 def owner_order(path):
     """The owner's last typed message when it is an order, else ''."""
     last = ""
@@ -39,6 +50,10 @@ def owner_order(path):
         try:
             row = json.loads(line)
         except ValueError:
+            continue
+        agy = _agy_user(row)
+        if agy:
+            last = agy
             continue
         if row.get("type") != "user" or row.get("isMeta") or row.get("isSidechain"):
             continue
@@ -69,6 +84,10 @@ def last_typed(path):
         try:
             row = json.loads(line)
         except ValueError:
+            continue
+        agy = _agy_user(row)
+        if agy:
+            last = agy
             continue
         content = (row.get("message") or {}).get("content")
         text = content if isinstance(content, str) else " ".join(c.get("text", "") for c in content or [] if isinstance(c, dict) and c.get("type") == "text")
@@ -116,6 +135,15 @@ def replies(path):
         try:
             row = json.loads(line)
         except ValueError:
+            continue
+        if row.get("type") == "USER_INPUT":
+            cur = None
+            continue
+        if row.get("type") == "PLANNER_RESPONSE" and str(row.get("content") or "").strip():
+            if cur is None:
+                cur = []
+                out.append(cur)
+            cur[:] = [str(row["content"])]
             continue
         content = (row.get("message") or {}).get("content")
         if row.get("type") == "user" and (isinstance(content, str) or any(c.get("type") == "text" for c in content or [] if isinstance(c, dict))):

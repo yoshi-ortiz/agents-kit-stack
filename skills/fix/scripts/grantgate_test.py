@@ -53,6 +53,14 @@ class GrantGate(unittest.TestCase):
         turns += [("owner", "what next?"), ("agent", "Should I go ahead with the cleanup?")]
         self.assertEqual(grantgate.verdict(transcript(self.d, turns)), "")
 
+    def test_GRANT_5_antigravity_jsonl_grant_blocks_reask(self):
+        p = Path(self.d) / "agy.jsonl"
+        p.write_text("\n".join([
+            json.dumps({"type": "USER_INPUT", "content": "<USER_REQUEST>\ngo ahead\n</USER_REQUEST>"}),
+            json.dumps({"type": "PLANNER_RESPONSE", "content": "Plan ready. Should I go ahead?"}),
+        ]) + "\n")
+        self.assertIn("go ahead", grantgate.verdict(p))
+
 
 if __name__ == "__main__":
     unittest.main()
