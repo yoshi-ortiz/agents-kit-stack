@@ -1,0 +1,14 @@
+#!/bin/sh
+# Both verdicts before a commit to the kit; git waits for them, a hook of the app has 20 seconds. `python3 adk/install.py install` in this folder turns it on.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! git diff --quiet -- adk spec check.py replay.py || [ -n "$(git ls-files --others --exclude-standard -- adk)" ]; then
+  echo "What would be checked is not what would be committed: stage the rest of adk, spec, check.py and replay.py, or stash it."; exit 1
+fi
+unset $(git rev-parse --local-env-vars)  # the exam makes repositories of its own
+said=$(mktemp -d) && trap 'rm -rf "$said"' EXIT
+python3 check.py >"$said/check" 2>&1 & check=$!
+python3 replay.py >"$said/replay" 2>&1 & replay=$!
+bad=0
+wait $check || { bad=1; echo "The kit does not change while it breaks CONSTRAINTS.md:"; tail -c 600 "$said/check"; }
+wait $replay || { bad=1; echo "The kit does not change while one of his corrections can happen again:"; tail -c 600 "$said/replay"; }
+exit $bad

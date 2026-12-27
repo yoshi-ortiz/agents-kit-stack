@@ -1,0 +1,503 @@
+"""The one hook. Reads an event, asks the rules, speaks for the first that refuses.
+
+  python3 adk/door.py < event.json     exit 2 and the reason when refused; a ticket, as JSON
+  python3 adk/door.py settings         the settings a session loads: claude --settings "$(python3 adk/door.py settings)" """
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+
+# with the rules gone, whatever could move main or a remote waits, also what only looks like it
+LANDS = (r"\bgit\b[\s\S]*\b(?:push|merge|pull|cherry-pick|rebase|revert|am|update-ref|reset|commit)\b|\bgit\b[\s\S]*\b(?:branch|checkout|switch|fetch)\b[\s\S]*\b(?:main|master)\b"
+         r"|\bgh\b[\s\S]*(?:\bmerges?\b|refs/heads)")
+
+
+def fault(why, raw):
+    """The kit itself failed. What cannot be undone waits; everything else goes on, and he is told."""
+    try:
+        event = json.loads(raw)
+        when, given = event.get("hook_event_name"), json.dumps(event.get("tool_input")) if event.get("tool_name") == "Bash" else ""  # an edit may be the repair
+    except (ValueError, AttributeError):
+        when, given = "PreToolUse" if "PreToolUse" in raw else "", raw
+    said = f"The kit failed and checked nothing here: {type(why).__name__}: {str(why)[:200]}"
+    if when == "PreToolUse" and re.search(LANDS, given):
+        print(f"[kit] {said}. A push or a merge waits until it works: python3 {Path(__file__).resolve().with_name('install.py')} doctor", file=sys.stderr)
+        return 2
+    print(json.dumps({"systemMessage": said}))
+    return 0
+
+
+try:
+    import facepalm
+    import flow
+    import mail
+    import pool
+    from rules import MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, WORKTREE, here, hint, language, shelf, stray, there, took
+    from turn import CORRECTS, NOTE, Turn, asked, bare, day, five_hours, typed, week
+except Exception as broken:  # one file of the kit does not load
+    if __name__ != "__main__" or sys.argv[1:]:
+        raise
+    sys.exit(fault(broken, sys.stdin.read()))
+
+ROOT = Path(__file__).resolve().parents[1]
+FIRST = "His order first: do it, show it. Kit rules yield when he insists."
+OPEN = facepalm.LOG  # his words, kept out of git
+SHOWN = {  # what he reads, in his language; one with no line here gets English
+    "spanish": {"tank": "Tanque", "shadow": "sin Goliath", "unseen": "lo corregiste, falta arreglarlo", "found": "ya pasa", "none": "aún no pasa", "unreadable": "no se pudo revisar", "running": "revisando", "rootless": "sin palabras tuyas detrás", "late": "Atrasado", "waiting": "por responder"},
+    "english": {"tank": "Tank", "shadow": "no Goliath", "unseen": "you corrected it, not fixed yet", "found": "passes now", "none": "does not pass yet", "unreadable": "could not be checked", "running": "being checked", "rootless": "no words of yours behind it", "late": "Late", "waiting": "waiting for your answer"}}
+MOVE = {"project": "name a Goliath with a check that fails today", "fix": "repair what he corrected and get a green check",
+        "implement": "change code until the check passes", "ship": "send him a picture of it working that he can open",
+        "check": "run the check after the last change", "": "nothing is left to do on it"}
+
+
+def commits_here(turn):
+    """Each part of this command that commits to the kit, from whatever folder the session sits in."""
+    command = SPAN.sub(lambda found: "" if found["doc"] else found[0], str(turn.given.get("command")))  # a text it writes to a file runs nothing
+    parts = []
+    for found in re.finditer(r"\bgit\b([^\n;&|]*)\bcommit\b[^\n;&|]*", command):
+        moves = [m[1] for m in re.finditer(r"\bcd [\"']?([^\s;\"'&|)]+)", command[:found.start()])] + re.findall(r"(?:-C |--work-tree[ =]|--git-dir[ =])[\"']?([^\s\"']+)", found[1])
+        folder = Path(turn.home)
+        for move in moves:
+            folder /= Path(move).expanduser()
+        if folder.resolve().is_relative_to(ROOT):
+            parts.append((command[found.start():], found[0]))
+    return parts
+
+
+def skips(rest, part):
+    """This commit tells git to run no hook. Read as the shell does, up to where the command ends; a message is not a flag."""
+    try:
+        reader = shlex.shlex(rest, posix=True, punctuation_chars=";&|\n")
+        reader.whitespace, reader.whitespace_split, reader.commenters, words = " \t\r", True, "", []
+        for word in reader:
+            if set(word) <= set(";&|\n"):
+                break
+            words.append(word)
+    except ValueError:  # a quote with no end
+        words = re.sub(r"\"[^\"]*\"|'[^']*'", " x ", part).split()
+    return any(not re.fullmatch(r"-[a-zA-Z]*[mFCc]|--message|--file", before) and (word.startswith("--no-v") or re.match(r"-[a-ln-zA-BD-EG-Z]*n", word))
+               for before, word in zip(words, words[1:]))
+
+
+def unproved(turn):
+    """A commit to the kit is proved by git's own hook, which has no time limit: here only that nobody goes around it."""
+    if not (parts := commits_here(turn)):
+        return ""
+    if any(skips(*part) for part in parts) or re.search(r"hooksPath|GIT_CONFIG", str(turn.given.get("command")), re.I):
+        return "This commit goes around the kit's own checks. Commit without that; if they fail, repair what they name."
+    wired = subprocess.run(["git", "config", "core.hooksPath"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    return "" if wired == "adk/hooks" and os.access(ROOT / "adk/hooks/pre-commit", os.X_OK) else f"Nothing checks a commit to the kit yet. Turn it on, then commit: git -C {shlex.quote(str(ROOT))} config core.hooksPath adk/hooks && chmod +x {shlex.quote(str(ROOT))}/adk/hooks/pre-commit"
+
+
+def refusals(turn, faults=None):
+    """(rule name, reason) of each rule that refuses this moment. With a list for `faults`, a rule that breaks is noted there and the rest still speak."""
+    ending = turn.event.get("hook_event_name") == "Stop"
+    for tools, ends, check in RULES:
+        if not ending and (check.__name__, turn.tool) in turn.insisted:  # the kit speaks once; then his order stands
+            continue
+        try:
+            if (ends if ending else tools.fullmatch(turn.tool)) and (why := check(turn)):
+                yield check.__name__, why
+        except Exception as broken:
+            if faults is None:
+                raise
+            faults.append(f"{check.__name__}: {type(broken).__name__}: {str(broken)[:120]}")
+
+
+def did(turn):
+    """What happened in this session, for `flow.step`; an unreadable chat is an empty one."""
+    try:
+        return [what for _, what in flow.happened(turn.rows)]
+    except Exception:
+        return []
+
+
+def briefing(event):
+    """The open Goliath, for a session that starts."""
+    if not event.get("cwd"):  # check.py counts the start text without one
+        return ""
+    turn = Turn(event)
+    now, left = here(turn), ""
+    with contextlib.suppress(Exception):
+        if now.root:
+            pool.sweep(now.root)
+            left = pool.brief(now.root)
+    if now.state not in flow.OPEN or not took(turn, now):
+        return left
+    late = flow.late(now)
+    return (f"LATE by {late:.0f} h: show him the smallest piece that runs. " if late else "") + f"Open Goliath, step {flow.step(now.root, now, did(turn))}: {now.goliath}. Its check: `{now.check}` in {now.root}. Do not ask him what the goal is." + (f"\n{left}" if left else "")
+
+
+def judged(event, words, corrected):
+    """His words over a Goliath that works: a correction reopens it, a bare grade is logged."""
+    grade = " ".join(re.sub(r"^[\W_]+|[\W_]+$", "", words).lower().split())
+    result = "reopened" if corrected else grade if grade in flow.WON else ""
+    if not result:
+        return
+    turn = Turn(event)
+    now = there(turn)  # a LAB sends its work to a campus: his word is about that
+    if not now.root:
+        now = here(turn)
+    past = turn.past[:-1] if turn.past and turn.past[-1].who == "him" and turn.past[-1].text.strip() == words.strip() else turn.past  # the chat may hold this message already
+    past = past[max((i for i, s in enumerate(past) if s.who == "him"), default=0):]
+    asks = [asked(s.given) for s in past if s.tool in ("wrap_up", "AskUserQuestion") and asked(s.given)]
+    saw = any(s.tool == "SendUserFile" for s in past) and not asks or asks and re.search(r"\bgrade|calific", asks[-1], re.I)
+    if grade == "ok" and not corrected and not saw:  # it answers whatever was asked last; it grades only what he was just shown
+        return
+    if now.state == "built" or corrected and now.state == "won":
+        flow.log(now.root, now.goliath, now.check, result)
+
+
+PAGE = r"(?:brief|value proposition|infographic|infograf[ií]a|propuesta de valor|ficha t[eé]cnica|one.pager)\b"
+ASKS = r"\b(?:give|make|write|draw|create|send|show|prepare|want|need|request(?:ing)?(?: for)?|start|run|use|follow|do|dame|haz(?:me)?|quiero|necesito|escribe(?:me)?|prepara(?:me)?|manda(?:me)?|crea(?:me)?|dibuja(?:me)?|arranca|corre|usa|sigue)\b"
+
+
+def small(words):
+    """He orders one page: the size of the work is said with his message, before anybody plans a build. Twice on 2026-12-25 it became one. A page he only speaks of ("the infographic is slop") orders nothing."""
+    def orders(thing):
+        return any(not re.search(REFUSES, line, re.I) and re.search(rf"{ASKS}(?: [\w'-]+){{0,4}}? {thing}|^\W*{thing}\s*:(?!\s*[/~@])|\b{thing} (?:must|has to|debe|tiene que)\b|^\W*(?:an?|one|una?) (?:[\w'-]+ ){{0,2}}{thing}(?:,| (?:of|for|about|de|del|sobre|para)\b).*\b(?:please|por favor)\b", line, re.I)
+                   and not re.search(rf"\b(?:send|manda) (?:the|el|la) {thing} (?:to|al?) (?!me\b|m[ií]\b)", line, re.I) for line in re.split(r"(?<=[.!?;\n])", words))
+    kit = shlex.quote(str(Path(flow.__file__).resolve().with_name("methods.py")))
+    if orders(r"bigbang\b"):
+        return f"The bigbang runbook, from an idea to the first piece he opens: python3 {kit} start bigbang \"GOLIATH\", then `next`."
+    return (f"He asks for one page, not for a build: one ticket, one goldfish, an HTML file, shown today. python3 {kit} start brief \"GOLIATH\" gives its three steps. "
+            "Unless he named other contents: how it works, the components to buy, the total cost.") if orders(PAGE) else ""
+
+
+def skilled(words):
+    """The skills of the pack for the work he speaks of, ranked, with his message. "context skills from pack.md are not being ranked or considered at all" (83c1c65b, 2026-12-26): only a ticket was asked for one, so a chat that does the work itself never heard of the pack."""
+    import tools
+    if len(words.split()) < 4 or not (best := tools.rank(words)):
+        return ""
+    return (f"Skills for this, best first: {'; '.join(f'{skill}, when {when}' for _, skill, when in best)}. "
+            f"If you do that work, read the first that fits before you start: python3 {shlex.quote(str(Path(tools.__file__).resolve()))} read PUBLISHER:SKILL. A ticket names it.")
+
+
+def answered(event):
+    """What the rules say of the last answer he read, told with his next message. Sent back at the ending, it made the agent write to him twice: "YOU'VE BEEN DROWNING ME ON TEXT" (03f681ed, 2026-12-26)."""
+    rows = Turn(event).rows
+    rows = rows[:max((i for i, r in enumerate(rows) if r.get("type") == "assistant"), default=-1) + 1]
+    turn = Turn({**event, "hook_event_name": "Stop"}, rows)
+    if not turn.past or turn.past[-1].who != "say":
+        return ""
+    turn.event["last_assistant_message"], turn.at = turn.past[-1].text, turn.past[-1].at
+    why = next((why for _, why in refusals(turn, [])), "")
+    return why and f"Your last answer broke a rule. Do what he says now; do not repair or mention it, only do not repeat it: {why}"
+
+
+def corrected_now(event, words):
+    """Log his correction with its price; what the session is told of how bad the day is. A chat that cannot be read still leaves its row."""
+    session, sent = event.get("session_id", ""), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    rows, more = [], {}
+    with contextlib.suppress(Exception):
+        turn = Turn(event)
+        now = here(turn) if event.get("cwd") else flow.goal(None)
+        rows, more = [r for r in turn.rows if r.get("timestamp")], {"campus": now.root.name if now.root else "", "goliath": now.goliath, "tank": turn.tank}
+    row = facepalm.record(session, sent, words, rows, **more)
+    with contextlib.suppress(Exception):
+        return facepalm.told(row)
+    return ""
+
+
+def shown():
+    """The lines he reads, in the native language set once in his own rules: `OWNER_LANGUAGE: Spanish (Mexico)`."""
+    return SHOWN.get(language(), SHOWN["english"])
+
+
+def mark(tank):
+    return 10 if tank >= 95 else int(tank // 10)  # 95 is a step of its own: the handoff
+
+
+def look(event):
+    """Every 10 % of the 5-hour tank: check the Goliath, add the row, show him one line. It never blocks."""
+    turn = Turn(event)
+    read = turn.tool == "get_usage" and five_hours(json.dumps(event.get("tool_response")))
+    if not read:
+        return
+    tank, now = read[0], here(turn)
+    full = max(tank, week(json.dumps(event.get("tool_response")))) >= 95
+    handoff = f" The tank is at 95 % or more: write the handoff in NEXT.md and move the open ticket now: {MOVE_TICKET}."
+    if not now.root and not flow.campus(turn.home.split(WORKTREE)[0]):  # no campus; with one, its record cannot be read
+        return
+    his = shown()
+    line, context = his["unreadable"], "The kit could not read or check this campus's record, rail/shifts.csv: look at it."
+    try:
+        if now.root:
+            last = float(now.pct or -1)
+            if tank >= last and mark(tank) == mark(last):  # a lower percent is a new window
+                if full and tank < 95:  # the week is full: told without a new row
+                    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": handoff.strip()}}))
+                return
+            fresh, late, mine = tank < last or last < 0, 0, took(turn, now)
+            if now.state == "shadow":
+                line = his["shadow"]
+                flow.log(now.root, "", "", "shadow", pct=f"{tank:g}")
+            else:
+                found = flow.probe(now.check, now.root)
+                result = flow.verdict(now, found) if found != "running" else ""  # no answer yet is no row: the next reading looks again
+                unseen = found == "found" and result == "reopened"
+                if now.state == "won" and result not in ("red", ""):
+                    result = flow.records(now.root)[-1]["result"]  # his grade stands
+                if result:
+                    flow.log(now.root, now.goliath, now.check, result, pct=f"{tank:g}")
+                now = flow.goal(now.root)
+                if read[1] and now.state in flow.OPEN and (flow.due(now) or ("x",))[0] == "":  # he gave none: the shift ends when the tank does
+                    flow.write(now.root, now.goliath, day(read[1]).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "due")
+                late = flow.late(now)
+                line = (f"{his['late']} {late:.0f} h · " if late else "") + f"Goliath: {' '.join(now.goliath.split())} · {his['unseen' if unseen else found]}"
+            with contextlib.suppress(Exception):
+                pool.sweep(now.root)
+            open_ = len(pool.waiting(now.root, "ask"))
+            step = flow.step(now.root, now, did(turn))
+            context = f"Flow step: {step or 'none'}. Next: {MOVE[step]}."
+            kit = shlex.quote(str(Path(flow.__file__).resolve()))
+            if late and mine:
+                context += f" It is late by {late:.0f} h. Show him next the smallest piece that runs; order nothing he cannot open."
+            elif mine and flow.half(now):
+                context += " Half of its time is gone and its check is red: order the smallest piece he can open now."
+            bare = now.state in flow.OPEN and not flow.rooted(now)
+            if open_:
+                line += f" · {open_} {his['waiting']}"
+                context += " " + pool.brief(now.root)
+            if bare:
+                line += f" · {his['rootless']}"
+            if fresh and now.state != "won" or bare:
+                context += (f" Plan this shift from its root: read what he typed last, and say which words ask for {'this Goliath' if now.goliath else 'the next Goliath'}. "
+                            + (f'Then, in {now.root}: python3 {kit} root "HIS WORDS". If none do, it is a shadow: ask him once what he wants to open at the end.' if now.goliath
+                               else f'Then name it, in {now.root}: python3 {kit} name "GOLIATH" "CHECK" "HIS WORDS".'))
+            if now.state == "reopened" and unseen:
+                context += f' The check passes but does not see what he corrected: name one that fails on his words, from {now.root}: python3 {kit} name {shlex.quote(now.goliath)} "NEW CHECK"'
+            if now.state == "derailed":
+                context += ' It is derailed. Keep that check as it is; the next ticket is smaller: one thing the check names.'
+    except Exception:
+        pass  # the line says it could not look
+    with contextlib.suppress(Exception):  # "facepalms must be healed every 10% to not derail the deadline" (d5282935, 2026-12-24)
+        if heal := facepalm.next_heal():
+            name, how, still = heal
+            context += (f" Heal at this mark, before the next order: top recurring family is \"{name}\" ({len(still)} logged; {how}). "
+                        "Find that fault in what you did since the last mark and put it right in one step, then go on with the Goliath: it never waits for this.")
+    if full:
+        context += handoff
+    print(json.dumps({"systemMessage": f"{his['tank']} {tank:g} % · {line}",
+                      "hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": f"Tank {tank:g} %. {context}"}}))
+
+
+def is_antigravity(event):
+    """True when the hook payload uses Antigravity Desktop's schema."""
+    return event.get("hookEventName") == "PostInvocation" or (any(k in event for k in ("transcriptPath", "response", "conversationId")) and "transcript_path" not in event)
+
+
+def last_planner_reply(event):
+    """Reply text from the payload, or the current Antigravity turn's trailing PLANNER_RESPONSE."""
+    if direct := str(event.get("last_assistant_message") or event.get("response") or event.get("draft_reply") or "").strip():
+        return direct
+    if not (tp := str(event.get("transcript_path") or event.get("transcriptPath") or event.get("rollout_path") or "")):
+        return ""
+    try:
+        lines = Path(tp).read_text(errors="ignore").splitlines()
+    except OSError:
+        return ""
+    for line in reversed(lines):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if row.get("type") == "PLANNER_RESPONSE":
+            return str(row.get("content") or "")
+        if row.get("type") in ("USER_INPUT", "GENERIC", "SYSTEM_MESSAGE"):
+            return ""
+    return ""
+
+
+def normalize(event):
+    """Fill standard keys (`hook_event_name`, `transcript_path`, `session_id`, `last_assistant_message`) across hosts."""
+    if not event.get("hook_event_name") and event.get("hookEventName"):
+        event["hook_event_name"] = event["hookEventName"]
+    if not event.get("transcript_path") and (tp := event.get("transcriptPath") or event.get("rollout_path")):
+        event["transcript_path"] = tp
+    if not event.get("session_id"):
+        sid = event.get("conversation_id") or event.get("conversationId")
+        event["session_id"] = str(sid) if sid else (Path(event["transcript_path"]).stem if event.get("transcript_path") else "x")
+    if not event.get("last_assistant_message") and (reply := last_planner_reply(event)):
+        event["last_assistant_message"] = reply
+    return event
+
+
+def _turn_count(tp):
+    if not tp:
+        return -1
+    try:
+        lines = Path(tp).read_text(errors="ignore").splitlines()
+    except OSError:
+        return -1
+    count = 0
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        rtype = row.get("type")
+        if rtype == "USER_INPUT" or (rtype == "SYSTEM_MESSAGE" and "injected by a PostInvocation hook" not in str(row.get("content") or "")):
+            count += 1
+    return count
+
+
+def _gate_file(event, gate, state_dir=None):
+    folder = Path(state_dir) if state_dir is not None else Path(tempfile.gettempdir()) / "ystack-agy-hook-state"
+    key = f"{event.get('session_id') or 'x'}:{gate}".encode("utf-8", "ignore")
+    return folder / f"{hashlib.sha256(key).hexdigest()[:24]}.txt"
+
+
+def already_fired(event, gate, state_dir=None):
+    """True when this Stop/PostInvocation gate must not fire again for the current turn."""
+    if event.get("stop_hook_active"):
+        return True
+    if not is_antigravity(event) or (turn := _turn_count(event.get("transcript_path", ""))) < 0:
+        return False
+    try:
+        return _gate_file(event, gate, state_dir).read_text().strip() == str(turn)
+    except OSError:
+        return False
+
+
+def mark_fired(event, gate, state_dir=None):
+    """Record that this Antigravity PostInvocation gate fired for the current USER_INPUT turn."""
+    if not is_antigravity(event) or (turn := _turn_count(event.get("transcript_path", ""))) < 0:
+        return
+    path = _gate_file(event, gate, state_dir)
+    with contextlib.suppress(OSError):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(turn))
+
+
+def block_payload(event, reason):
+    """Format a blocking Stop / PostInvocation hook response in the calling host's schema."""
+    if is_antigravity(event):
+        return {"injectSteps": [{"systemMessage": {"systemMessage": reason}}], "terminationBehavior": "force_continue"}
+    return {"decision": "block", "reason": reason}
+
+
+_REPLY_CHECKS = (
+    ("Plan de turno heading", r"(?mi)^#\s.*plan de turno"),
+    ("module table (Se cumple cuando)", r"(?mi)^\|.*se cumple cuando.*\|"),
+    ("Por implementar heading", r"(?mi)^#\s.*por implementar"),
+    ("Por implementar is analysis, not a past report", r"(?is)^(?!.*por implementar\s*\n+[^\n]*\b(cambi[eé]|constru[ií]|agregu[eé]|hice|conect[eé]|corregí|arregl[eé])\b)"),
+    ("Nivel table (Nivel | Solución)", r"(?mi)^\|\s*nivel\s*\|.*soluci[oó]n"),
+    ("Scope row", r"(?mi)^\|.*\bscope\b.*\|"),
+    ("Stretch row", r"(?mi)^\|.*\bstretch\b.*\|"),
+    ("Opcional row with `Overkill:` and `no es solución`", r"(?mi)^\|.*\bopcional\b.*overkill:.*no es soluci[oó]n.*\|"),
+    ("# Jornada heading", r"(?mi)^#\s.*jornada\s*$"),
+    ("`**Tanque:**` line with a measured %", r"(?m)^\*\*Tanque:\*\*\s*5 h\s*\d+\s*%"),
+    ("TLDR heading", r"(?mi)^#\s.*tldr:"),
+)
+
+
+def reply_gaps(text):
+    """Names of missing sections or markup faults in a plain-text reply."""
+    plan = [re.search(rx, text) for _, rx in _REPLY_CHECKS[:2]]
+    found = [name for i, (name, rx) in enumerate(_REPLY_CHECKS) if not re.search(rx, text) and not (i < 2 and not any(plan))]
+    if len(re.findall(r"(?m)^[^|#\n]*¿[^\n]*\?\s*$", text)) > 1:
+        found.append("only one question")
+    if re.search(r"(?m)^#+[ \t]*$", text):
+        found.append("empty heading")
+    found += [f"bold the label and key subject: {m.group(0)[:40]}" for m in re.finditer(r"(?mi)^\|\s*[^\w|\n]*\**\s*(scope|stretch|opcional|optional)\b.*$", text) if m.group(0).count("**") < 4]
+    if any("❓" in line and not re.search(r"¿[^\n]*\?", line) for line in text.splitlines()):
+        found.append("❓ on a line that is not a question")
+    return found
+
+
+def main(event):
+    when = normalize(event).get("hook_event_name")
+    if when == "SessionStart":
+        print("\n".join(f"- {line}" for line in (FIRST, *(check.__doc__ for *_, check in RULES))))
+        if line := briefing(event):
+            print(line)
+    elif when == "UserPromptSubmit":
+        words = bare(event.get("prompt", ""))
+        with contextlib.suppress(Exception):
+            if NOTE.match(words) and (his := mail.heard(words, event.get("session_id", ""))):
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "additionalContext": his}}))
+        if not NOTE.match(words):
+            said = [corrected_now(event, typed(words))] if (corrected := CORRECTS.search(typed(words))) else []
+            with contextlib.suppress(Exception):
+                if root := here(Turn(event)).root:
+                    said.append(pool.heard(root, typed(words), event.get("session_id", "")))
+            with contextlib.suppress(Exception):
+                said.append(small(typed(words)))
+            with contextlib.suppress(Exception):
+                said.append(skilled(typed(words)))
+            with contextlib.suppress(Exception):
+                said.append(answered(event))
+            if said := "\n".join(filter(None, said)):
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "additionalContext": said}}, ensure_ascii=False))
+            with contextlib.suppress(OSError):  # a record that cannot be written never holds his message
+                judged(event, words, bool(corrected))
+    elif when == "PostToolUse":
+        look(event)
+    else:
+        turn, news, words, faults = Turn(event), "", "", []
+        with contextlib.suppress(Exception):  # a letter that cannot be kept or read never stops the work
+            mail.post(turn)
+            if when == "PreToolUse":
+                mail.keep(turn)
+                news = mail.take(turn)
+                words = "" if news or turn.goldfish else mail.heard("\n".join(s.text for s in turn.now if s.who == "note"), event.get("session_id", ""))
+        ending = when in ("Stop", "PostInvocation")
+        found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else next(refusals(turn, faults), None)
+        if ending and turn.torn:
+            faults.append(f"{turn.torn} line{'s' * (turn.torn > 1)} of this chat cannot be read, and {'were' if turn.torn > 1 else 'was'} skipped")
+        if not found:
+            with contextlib.suppress(Exception):  # what this turn leaves open stays after it
+                if ending and not turn.goldfish and (root := here(turn).root):
+                    pool.harvest(turn, root)
+            said = "\n".join(filter(None, (hint(turn), words))) if when == "PreToolUse" else ""
+            out = {**({"systemMessage": "The kit: " + "; ".join(faults)} if faults else {}), **({"hookSpecificOutput": {"hookEventName": when, "additionalContext": said}} if said else {})}
+            if out:
+                print(json.dumps(out))
+            return 0
+        if words:  # they were handed over already: a refusal carries them, or they are lost
+            found = found[0], f"{found[1]}\n{words}"
+        if found[0] == "ticket":  # when two kits refuse one start only the first is shown; the context of both arrives, so once is enough
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "permissionDecision": "deny", "permissionDecisionReason": "[ticket] Refused; the whole of it is in this hook's context.",
+                                                     "additionalContext": f"[ticket] {found[1]}"}}))
+            return 0
+        print(f"[{found[0]}] {found[1]}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def settings():
+    door = shlex.quote(str(Path(__file__).resolve()))  # python exits 2 on a missing file, and 2 refuses every tool: gone, it is told
+    gone = shlex.quote(json.dumps({"systemMessage": f"The kit is gone from {Path(__file__).resolve().parent}: nothing is checked here"}))
+    hook = [{"hooks": [{"type": "command", "command": f"if [ -f {door} ]; then python3 {door}; else echo {gone}; fi", "timeout": 20}]}]
+    hooks = {when: hook for when in ("SessionStart", "UserPromptSubmit", "Stop")}
+    hooks["PreToolUse"] = [{"matcher": "^Bash$", "hooks": [{**hook[0]["hooks"][0], "onFailure": "block"}]}, {"matcher": "^(?!Bash$)", **hook[0]}]  # out of time, it holds the shell and nothing else
+    hooks["PostToolUse"] = [{"matcher": "mcp__.*get_usage", **hook[0]}]  # no other tool pays for a hook
+    return json.dumps({"hooks": hooks})
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["settings"]:
+        print(settings())
+    else:
+        raw = sys.stdin.read()
+        try:
+            code = main(json.loads(raw))
+        except Exception as broken:
+            code = fault(broken, raw)
+        sys.exit(code)

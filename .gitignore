@@ -1,0 +1,6 @@
+corrections.jsonl
+bugs/
+__pycache__/
+.DS_Store
+.harness/
+rail/
