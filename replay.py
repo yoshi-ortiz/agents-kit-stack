@@ -3004,6 +3004,20 @@ def onboarded():
 
             code_out, out_out = run_door({"hookEventName": "PreInvocation", "cwd": "/tmp", "conversationId": "other", "invocationNum": 0, "lastUserInput": "brief me on something"})
             expect("Antigravity outside registered campus returns {}", (code_out, json.loads(out_out)), (0, {}))
+
+            # 7. Presidential/campus PoC auto-heals (facepalm -> reopens Goliath + logs correction) and 95% handoff-ready
+            import facepalm as fp_mod
+            kept_fp_log = fp_mod.LOG
+            fp_mod.LOG = temp / "corrections.jsonl"
+            try:
+                flow.log(root, "blue cut", "test -f shipped", "pass")
+                code_fp, out_fp = run_door({"hookEventName": "PreInvocation", "cwd": str(root), "conversationId": "c55c2430", "invocationNum": 0, "lastUserInput": "FACEPALM this brief is unreadable"})
+                expect("facepalm reopens built Goliath and logs correction", code_fp == 0 and flow.goal(root).state == "reopened" and fp_mod.LOG.is_file() and "FACEPALM" in fp_mod.LOG.read_text(), True)
+                code_95, out_95 = run_door(usage(95))
+                ctx_95 = json.loads(out_95).get("hookSpecificOutput", {}).get("additionalContext", "")
+                expect("95% tank mark signals handoff in NEXT.md", code_95 == 0 and "NEXT.md" in ctx_95 and "95 %" in ctx_95, True)
+            finally:
+                fp_mod.LOG = kept_fp_log
         finally:
             flow.CAMPUSES, flow.ROOTS, flow.CHATS, door.MARKS = kept_campuses, kept_roots, kept_chats, kept_marks
     return faults
