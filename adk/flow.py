@@ -545,12 +545,18 @@ def rooted(goal):
 
 
 def root_it(root, goliath, words):
-    try:
-        kept = json.loads(ROOTS.read_text())
-    except (OSError, ValueError):
-        kept = {}
     ROOTS.parent.mkdir(parents=True, exist_ok=True)
-    ROOTS.write_text(json.dumps({**kept, str(root): [goliath, words]}, ensure_ascii=False, indent=1) + "\n")
+    with ROOTS.open("a+") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        fh.seek(0)
+        try:
+            kept = json.loads(fh.read() or "{}")
+        except ValueError:
+            kept = {}
+        fh.seek(0)
+        fh.truncate()
+        fh.write(json.dumps({**kept, str(root): [goliath, words]}, ensure_ascii=False, indent=1) + "\n")
+        fh.flush()
 
 
 def main(argv, cwd="."):

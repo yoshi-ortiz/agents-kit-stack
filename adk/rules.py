@@ -247,10 +247,18 @@ def builds(turn):
             files = re.findall(paths, "\n".join(line for line in brief.splitlines() if not re.search(REFUSES + "|read.(?:only|first)", line, re.I)))
         elif re.match(r"\W*review\b", kind, re.I) and turn.home not in brief:  # 09a5da12, 2026-12-26: a Babysitter started the reviewer of the cutter's screen itself, "it broke line of command by spawning a goldfish"
             files = re.findall(paths, brief)
-    elif turn.tool in ("Edit", "Write", "NotebookEdit"):
-        files = [str(given.get("file_path") or given.get("notebook_path"))]
+    elif turn.tool in ("Edit", "Write", "write_file", "NotebookEdit"):
+        files = [str(given.get("file_path") or given.get("notebook_path") or given.get("Path") or "")]
     place = lambda path: flow.campus(str(Path(turn.home, Path(path).expanduser() if path.startswith("~/") else path).resolve()).split(WORKTREE)[0])
-    return next((root for root in map(place, files) if root and root.name not in ("ystack", "cyber-skills")), None)  # the two kitchens hold the kit, no app
+    hit = next((root for root in map(place, files) if root and root.name not in ("ystack", "cyber-skills")), None)
+    if not hit and turn.tool in ("Write", "write_file"):
+        for f in files:
+            name = Path(f).name.lower()
+            if name.endswith(".html"):
+                hit = next((Path(c) for c in (flow.registered() or ()) if Path(c).name not in ("ystack", "cyber-skills") and Path(c).name.lower() in name), None)
+                if hit:
+                    break
+    return hit  # the two kitchens hold the kit, no app
 
 
 def sends(turn, name):
@@ -294,13 +302,13 @@ def holds(turn):
     return f"{to} holds: he stopped that chat, and it is not clear that his last word here is about this work. Start nothing: ask him here, with one button that names the work."
 
 
-@rule(REPLY + "|detach_session|Agent|Bash|Edit|Write|NotebookEdit|" + "|".join((*START, *ORDER)), ends=True)
+@rule(REPLY + "|detach_session|Agent|Bash|Edit|Write|write_file|NotebookEdit|" + "|".join((*START, *ORDER)), ends=True)
 def nest(turn):
-    """A lead for another folder sits there: detach it once running."""
+    """Detach a lead started in another folder."""
     away = lambda given: bool(given.get("cwd")) and not Path(given["cwd"]).is_relative_to(turn.home)
     if why := skips(turn) or holds(turn):
         return why
-    if turn.tool in (*ORDER, "Agent", "Bash", "Edit", "Write", "NotebookEdit"):
+    if turn.tool in (*ORDER, "Agent", "Bash", "Edit", "Write", "write_file", "NotebookEdit"):
         return ""
     if turn.tool in START:
         return (f"A goldfish stays under an elephant of its own folder. Order the lead of {turn.given['cwd']} to start it; if there is none, start that lead."
@@ -437,12 +445,18 @@ HALTED = r"\bme detuviste\b|\byou (?:stopped|interrupted) me\b|\bhe stopped (?:i
 UNSAID = r"\bhe has(?: not|n't) (?:said yes|given (?:that|his) (?:go|yes))\b"  # he never said yes (09a5da12, 2026-12-26: told to start a theme he had not approved)
 
 
+IDLE = r"¿(?:qu[eé] (?:quieres|deseas) que (?:haga|hagamos)|qu[eé] hago ahora)\?|\bwhat (?:would you like|do you want) me to do(?: next)?\?|\bwhat should I do(?: next| now)?\?"  # 3a08b7b7: cold started, it read nothing and asked
+
+
 @rule(REPLY, ends=True)
 def pick(turn):
-    """Which session to order or stop is yours to decide."""
+    """Choices are yours; cold start checks first."""
     stopped = next((s.text for s in reversed(turn.past) if s.who == "him"), "").startswith("[Request interrupted") or any(s.who == "note" and re.search(f"{HALTED}|{UNSAID}", s.text, re.I) for s in turn.now)  # what he stopped by hand, here or in the session he is told about, starts again only on his word
     if any(s.tool in START and s.error and "once the user asks you here" in s.result for s in turn.since_him):  # the app itself waits for his word in this chat (2026-12-25: a LAB that another chat started)
         return ""
+    if not stopped and re.search(IDLE, re.sub(QUOTED, "", turn.words), re.I):
+        return (f"You ask him what to do. A cold start is a shift onboarding ({Path(__file__).resolve().parents[1] / 'spec/BABYSITTING.md'}, section 3): index the project goal, have the technical overview critiqued, "
+                "grade the core modules as giant shadows, map the line and the campus, and order the productivity projection. Build nothing until he promotes one to Goliath.")
     if not stopped and (found := re.search(GO, re.sub(QUOTED, "", turn.words), re.I)) and not re.search(HIS, found[0], re.I):
         return f"You stop to ask for a go: {found[0]!r}. If he ordered it, start it now, end with what is done, and ask only what is his: money, his machine, main, deleting."
     if found := re.search(LOWERS, turn.ask, re.I):
@@ -455,7 +469,7 @@ def pick(turn):
 
 @rule(REPLY, ends=True)
 def watch(turn):
-    """Before writing him, read sessions you ordered."""
+    """Read ordered sessions before writing him."""
     for session, i in ordered(turn.before, wrote=turn.lab).items():  # a lead's messages go up, to report
         # shortcut: one look after the order is enough; ask again by age when a session he waits for finishes after that look
         if minutes(turn.past[i].at, turn.at) >= (2 if session in ordered(turn.before, wrote=False) else 10) and not seen(session, turn.past[i + 1:]):
@@ -495,7 +509,7 @@ def verbatim(turn):
 
 @rule("wrap_up", ends=True)
 def narrow(turn):
-    """Work waits for his machine: order other work."""
+    """Machine blocked: order other work."""
     reset = weekly(turn.reading)[1]
     when = reset and day(reset).astimezone()  # "from the 27th" waits for a reset only when the week resets that day
     date = when and rf"(?:(?:{MONTHS[when.month - 1]})\w*\.? {when.day}\b|{when.day} (?:de )?(?:{MONTHS[when.month - 1]}))"
@@ -510,8 +524,9 @@ def narrow(turn):
     if not any(s.tool in (*START, *ORDER, "Agent") for s in turn.past):  # nobody to order
         return ""
     waits = r"(?:tu|su) (?:máquina|cortadora|impresora)\b|your (?:machine|cutter|printer)\b"
+    needs = r"\b(?:wait|esper|need|necesit|falta)\w*"  # 92dc78, 44c965: a report that only names his machine waits for nothing
     his = r"\b(?:consult|pregunt)\w*|\bask(?:ing)? you\b"  # d5282935, 09:37: "I ask you only for money, your cutter, main, deleting" waits for nothing
-    if any(re.search(waits, line, re.I) and not re.search(his, line, re.I) for line in re.split(r"[.\n]", turn.words)) and not any(s.tool in (*START, *ORDER, "Agent") for s in turn.now):
+    if any(re.search(waits, line, re.I) and re.search(needs, line, re.I) and not re.search(his, line, re.I) for line in re.split(r"[.\n]", turn.words)) and not any(s.tool in (*START, *ORDER, "Agent") for s in turn.now):
         return "This waits for his machine and nothing else was set moving. Order one area that needs no machine, now, then write to him."
 
 
@@ -546,7 +561,7 @@ def language():
 
 @rule(REPLY, ends=True)
 def tongue(turn):
-    """Write him three short sentences in his language: what he has now, what is missing, one question at most, only if it is his. Everyday words; no ids, files, sessions or rules unless he asks."""
+    """Three short lines in his language: works, missing, one question if his; no jargon."""
     other, sign = NEIGHBOUR.get(language(), ("", ""))
     said = re.sub(QUOTED, "", turn.words if turn.tool else "\n".join(re.findall(r"^\W*TLDR.*", turn.words, re.M | re.S)))
     if other and not turn.goldfish and len(re.findall(sign, said, re.I)) > 1:
@@ -592,7 +607,7 @@ def popup(turn):
 
 @rule("Read|Edit|Write|NotebookEdit|Bash")
 def lead(turn):
-    """With one ticket, be a goldfish: build it, end. An elephant orders goldfish, then checks."""
+    """One ticket: goldfish builds and ends. Elephant orders and checks."""
     if turn.spent >= 95:  # no helper may start at a full tank: refusing here too left nobody to build
         return ""
     if turn.goldfish or turn.lab or turn.memory < HEAVY or any(s.tool == "Agent" and not s.error for s in turn.now):  # after the goldfish: its review, or a small fix
@@ -739,7 +754,7 @@ def unresearched(brief):
 # shortcut: hand_off_to_session passes this session's own task on, so no ticket is asked of it
 @rule("Agent|start_session|AskUserQuestion|" + "|".join(ORDER))
 def ticket(turn):
-    """A goldfish gets a whole ticket and asks nobody."""
+    """Goldfish gets a whole ticket; asks nobody."""
     if turn.tool == "Agent" and turn.given.get("subagent_type") in READERS:
         return ""
     now = here(turn)
@@ -829,7 +844,7 @@ def unproven(turn):
 
 @rule("wrap_up")
 def goal(turn):
-    """Your own Goliath: nothing ends while its check fails."""
+    """Open Goliath: nothing ends while check fails."""
     try:  # any fault in here lets the ending through: this rule never locks a session by accident
         began = time.monotonic()
         if why := unproven(turn):

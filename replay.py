@@ -199,6 +199,7 @@ def nested():
 def ranked():
     """`nest`: d5282935, 2026-12-24: the chat above the babysitter started an elephant itself, "we're derailing the line of command again"."""
     kept, flow.campus = flow.campus, lambda cwd: Path("/w/campus") if "campus" in str(cwd) else None
+    kept_reg, flow.registered = flow.registered, lambda: {"/w/campus", "/w/homelab-infra"}
     call = lambda n, name, given: {"type": "assistant", "timestamp": "2026-01-01T09:00:01Z", "message": {"content": [{"type": "tool_use", "id": n, "name": name, "input": given}]}}
 
     def spoke(tool, given, his="the card is not legible", to="🦮 BABYSITTER", cwd="/x/ystack"):
@@ -234,9 +235,10 @@ def ranked():
             ("an edit in a copy", builds("Edit", page), True), ("a file of the kit", builds("Edit", {"file_path": "/x/ystack/adk/rules.py"}), False), ("a shell that writes", builds("Bash", "C=/w/campus/box; cd $C; echo x > a.ts"), True), ("a shell that reads", builds("Bash", "cd /w/campus; cat a.ts; git log"), False),
             ("its own goldfish", builds("Edit", page, agent_id="a1"), True), ("the elephant of the campus", builds("Edit", page, cwd="/w/campus"), False),
             ("a ticket for it", builds("Agent", ticket("/w/campus/box/page.html")), True), ("by its folder", builds("Agent", ticket("page.html", "Work in /w/campus.")), True),
+            ("a campus HTML brief written from the kit", builds("write_file", {"Path": "/tmp/brain/homelab-infra-brief.html"}), True),
             ("a ticket of the kit that reads there", builds("Agent", ticket("adk/crew.py", "Try it on /w/campus. Read only; never write there.")), False)) if got != want]
     finally:
-        flow.campus = kept
+        flow.campus, flow.registered = kept, kept_reg
 
 
 def strayed():
@@ -680,9 +682,9 @@ def looked():
                 faults.append(f"look: {when}: exit {ran.returncode} {ran.stderr[-300:]}")
             return ran.stdout
 
-        def look(percent, at=root, shape=lambda text: [{"type": "text", "text": text}], weekly=50):
+        def look(percent, at=root, shape=lambda text: [{"type": "text", "text": text}], weekly=50, **more):
             text = json.dumps({"plan": {"windows": [{"label": "5-hour limit", "percentUsed": percent}, {"label": "Weekly", "percentUsed": weekly}]}}, indent=2)
-            out = hook("PostToolUse", at, tool_name="mcp__x__get_usage", tool_input={}, tool_response=shape(text))
+            out = hook("PostToolUse", at, tool_name="mcp__x__get_usage", tool_input={}, tool_response=shape(text), **more)
             got = json.loads(out) if out else {}
             return got.get("systemMessage", ""), got.get("hookSpecificOutput", {}).get("additionalContext", "")
 
@@ -704,8 +706,23 @@ def looked():
         expect("the shadow", (line, rows()), ("Tanque 50 % \u00b7 sin Goliath", [("50", "shadow")]))
         expect("the shift is planned from his words", "Plan this shift from its root" in context and "HIS WORDS" in context)
         shutil.rmtree(root / "rail")
-        plain = start()
-        expect("a start with no Goliath", "what the goal is" in plain, False)
+        plain = start(None)
+        cold_start = start()
+        expect("a start with no Goliath", "what the goal is" in cold_start, False)
+        expect("a cold start in shadow gets Shift Onboarding", "giant shadow" in cold_start and "onboard first" in cold_start and "build nothing" in cold_start)
+
+        # 39a63839, 2026-12-27: "due dilligence detail each 10% expense performance eval, and facepalm pareto rank logging"
+        answer = lambda at, n: {"type": "assistant", "timestamp": at, "message": {"id": at, "model": "claude-opus-5-6", "usage": {"input_tokens": n}, "content": []}}
+        paid = temp / "paid.jsonl"
+        paid.write_text("\n".join(map(json.dumps, [answer("2026-01-01T08:00:00Z", 700000), answer("2099-01-01T08:00:00Z", 1234)])))
+        first = look(10, transcript_path=str(paid))[1]
+        expect("the first mark counts the whole chat", "701,234 tokens" in first)
+        second = look(20, transcript_path=str(paid))[1]
+        expect("the next one only what came after", ("1,234 tokens" in second, "701,234" in second), (True, False))
+        expect("the shadow is onboarded, not built", all(w in second for w in ("Nothing here is confirmed by him", "build nothing", "BABYSITTING.md", "onboarding")))
+        marks = [json.loads(r) for r in (temp / ".claude/adk/marks.jsonl").read_text().splitlines()][-2:]
+        expect("each mark is logged", [(m["pct"], m["tokens"], m["confirmed"]) for m in marks], [(10, 701234, False), (20, 1234, False)])
+        shutil.rmtree(root / "rail")
 
         flow.log(root, "cut", "test -f done", "red")
         expect("a chat that never took it is told nothing", start(), plain)
@@ -724,6 +741,7 @@ def looked():
         line, context = look(39)
         expect("39", (line, rows()[1:]), ("Tanque 39 % \u00b7 Goliath: cut \u00b7 a\u00fan no pasa", [("39", "red")]))
         expect("the step", "implement" in context)
+        expect("a confirmed one says so", 'His words ask for this Goliath: "cut the blue sheet"' in context and "build nothing" not in context)
         look(50, shape=str)
         expect("50", rows()[2:], [("50", "red")])
         expect("51", (look(51), len(rows())), (("", ""), 3))
@@ -761,6 +779,8 @@ def looked():
         expect("reopened is its own state", state(), "reopened")
         before = len(rows())
         line, context = look(20)
+        top = json.loads((temp / ".claude/adk/marks.jsonl").read_text().splitlines()[-1])["pareto"][0]
+        expect("the facepalms are ranked and logged", (f"Facepalm Pareto: 1. {top[0]}, {top[1]} times" in context, top[0], top[1] >= 1), (True, "not classified", True))
         expect("a look on a corrected one", (line, rows()[before:], state()),
                ("Tanque 20 % \u00b7 Goliath: cut \u00b7 lo corregiste, falta arreglarlo", [("20", "reopened")], "reopened"))
         expect("the check does not see it", "does not see what he corrected" in context)
@@ -1164,7 +1184,11 @@ def drawn():
         goal = flow.Goal("hunting", "He opens the app and the whole screen matches his wireframe, every drawn element present", "false", "", Path(temp))
         said = lambda words: "narrow" in dict(refusals(Turn({"hook_event_name": "Stop", "cwd": "/w/x", "goal": flow.goal(None), "last_assistant_message": words}, [
             {"type": "assistant", "timestamp": "2026-01-01T09:01:00Z", "message": {"content": [{"type": "tool_use", "id": "a", "name": "Agent", "input": {}}]}}, {"type": "user", "timestamp": "2026-01-01T09:02:00Z", "message": {"content": "go"}}])))
-        checks = [("main in passing", said("The next cut waits for your cutter, and main is untouched."), True), ("a list of what is his", said("Solo te consultaré por dinero, tu cortadora, `main`, publicar o borrar."), False), ("work that waits", said("Lo demás necesita tu cortadora."), True)]
+        checks = [("main in passing", said("The next cut waits for your cutter, and main is untouched."), True), ("a list of what is his", said("Solo te consultaré por dinero, tu cortadora, `main`, publicar o borrar."), False), ("work that waits", said("Lo demás necesita tu cortadora."), True), ("a state report that names his machine", said("Los mecanismos están prendidos otra vez en tu máquina."), False)]
+        told = lambda words: dict(refusals(Turn({"hook_event_name": "Stop", "cwd": "/w/x", "goal": flow.goal(None), "last_assistant_message": words}, [{"type": "user", "timestamp": "2026-01-01T09:00:00Z", "message": {"content": "go"}}]))).get("pick", "")
+        asks = lambda words: bool(told(words))
+        cold = told("¿Qué quieres que haga?")
+        checks += [("39a63839: a cold lead onboards and builds nothing", all(w in cold for w in ("onboarding", "giant shadow", "projection", "Build nothing", "BABYSITTING.md")) and "start the next piece" not in cold, True), ("3a08b7b7: a cold lead asks what to do", asks("Todavía no he revisado nada del proyecto. ¿Qué quieres que haga?"), True), ("a question only he can answer", asks("¿Qué quieres que diga el letrero?"), False), ("that question, quoted in a report", asks("Ya no puede preguntar «¿Qué quieres que haga?» al arrancar."), False)]
         if kept("7aca9eb4"):
             real = next(t for _, t in moments(chat("7aca9eb4"), "2026-12-23T09:04:50", "2026-12-23T09:04:58", goal) if t.tool == "Agent")
             whole = real.given["prompt"]
@@ -1255,7 +1279,7 @@ def briefed():
     from door import small
     real = [s.text for name, at in (("e36bc449", "2026-12-25T09:02"), ("02e31def", "2026-12-25T19:11"), ("03f681ed", "2026-12-25T19:25")) if kept(name) for r in chat(name) if r["timestamp"].startswith(at) and (s := said(r)) and s.who == "him"]
     return [f"briefed: {words[:60]}" for words, want in (*((w, "orchestration is failing" not in w) for w in real),  # his complaint about briefs orders none
-            *((w, False) for w in ("the infographic is slop", "la infografía quedó fea", "why is the brief so long?", "keep the brief, now build the app", "in a brief moment the screen flickers", "apruebo el brief", "do not make a brief", "brief: /private/tmp/x/brief.md")), ("brief: how the lending box works", True), ("make a simple brief of the box", True), ("a brief of the box, please", True), ("a brief pause, please", False), ("send the brief to the babysitter", False), ("send the brief to me", True), ("quiero una ficha técnica de la caja", True), ("elephants are not briefing goldfish", False), ("fix the briefing", False), ("build the lending box", False), ("where is the bigbang runbook", False), ("start the bigbang runbook for a plant sensor", True))
+            *((w, False) for w in ("the infographic is slop", "la infografía quedó fea", "why is the brief so long?", "keep the brief, now build the app", "in a brief moment the screen flickers", "apruebo el brief", "do not make a brief", "do not brief me", "brief: /private/tmp/x/brief.md")), ("brief: how the lending box works", True), ("brief me on the big picture for this project: compute development, testing and stable (homelab) production.", True), ("make a simple brief of the box", True), ("a brief of the box, please", True), ("a brief pause, please", False), ("send the brief to the babysitter", False), ("send the brief to me", True), ("quiero una ficha técnica de la caja", True), ("elephants are not briefing goldfish", False), ("fix the briefing", False), ("build the lending box", False), ("where is the bigbang runbook", False), ("start the bigbang runbook for a plant sensor", True))
             if bool(small(typed(words))) != want]
 
 
@@ -1400,6 +1424,8 @@ def reviewed():
         expect("a start that the app holds for his word may be asked", speaks("pick", rows, "¿Arranco el elefante de Nikkei?"), want)
     for words, want in (("The map is supposed to show rivers", False), ("esto está mal, no funciona", True), ("wrong again, you ignored me", True), ("the cto is supposed to manage", True), ("it's supposed to inform me each 10%", True)):
         expect(words, bool(CORRECTS.search(words)), want)
+    for close in ('</pasted_content>', '</pasted_content id="588f">'):  # the app repeats the id on the closing tag: what he pasted was heard as his complaint
+        expect(close, bool(CORRECTS.search(typed('build this\n<pasted_content id="588f">\nwrong again, you ignored me\n' + close))), False)
     expect("a quoted correction", [what for _, what in flow.happened([row("> facepalm that's false\n\nlooks good")])], ["ask"])
     for words, want in (("why does the printer need A4?", False), ("why do we use sonnet for goldfish?", False), ("the second tray is not used, ignore it", False), ("figure it out with the babysitter and tell me the plan", False),
                         ("why is chrome asking for my keychain?", True), ("that projection is still careless slop. What’s failing on the adk?", True), ("This was too poor", True), ("remove the slop button", False), ("that's a sketch wireframe quality. keep orchestrating upstream quality.", True), ("the draft is in docs", False), ("that's a great draft", False), ("the elephants are still not listing goldfish", True), ("<bash-stdout>it is not running, wtf</bash-stdout>", False)):
@@ -2827,9 +2853,184 @@ def proof(name):
     return 0
 
 
+def onboarded():
+    """Behavior-only tests for the 13-step onboard runbook, entry router, and concurrent state locking through public interfaces."""
+    faults, kept_campuses, kept_roots, kept_chats = [], flow.CAMPUSES, flow.ROOTS, flow.CHATS
+    import door
+    import methods
+    kept_marks = door.MARKS
+
+    def expect(what, got, want=True):
+        if got != want:
+            faults.append(f"onboard: {what}: {got!r}, not {want!r}")
+
+    with tempfile.TemporaryDirectory() as temp:
+        temp = Path(temp).resolve()
+        root = temp / "campus"
+        root.mkdir()
+        flow.CAMPUSES, flow.ROOTS, flow.CHATS, door.MARKS = temp / "campuses.json", temp / "roots.json", temp / "chats", temp / "marks.jsonl"
+        (flow.CHATS / "a").mkdir(parents=True)
+        flow.CAMPUSES.write_text(json.dumps([str(root)]))
+
+        def run_methods(*argv):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                return methods.main(list(argv), str(root)), out.getvalue().strip()
+
+        def run_door(event):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                return door.main(event), out.getvalue().strip()
+
+        def evidence_path(output):
+            found = re.search(r"^Evidence:\s*(\S+)", output, re.M)
+            return root / found[1] if found else None
+
+        try:
+            # 1. Cold start in Shadow routes (kit|fix) + check -> sketch (projection, onboard) <= 150 w even WITH populated pool.brief()
+            import pool as pool_mod
+            kept_pool = pool_mod.POOL
+            pool_mod.POOL = temp / "pool.jsonl"
+            with contextlib.redirect_stdout(io.StringIO()):
+                pool_mod.main(["ask", "Which layout?", "compact"], str(root))
+                pool_mod.main(["gap", "Missing dark check"], str(root))
+                pool_mod.main(["shadow", "cut-engine", "needs projection"], str(root))
+            try:
+                code, start_shadow = run_door({"hook_event_name": "SessionStart", "cwd": str(root)})
+                expect("SessionStart in Shadow routes (kit|fix) + check -> sketch <= 150 w with pool.brief", code == 0 and "(kit|fix) + check -> sketch (projection" in start_shadow and "methods.py start onboard" in start_shadow and "-> build" not in start_shadow and "-> ship" not in start_shadow and "Pool:" in start_shadow and len(start_shadow.split()) <= 150, True)
+            finally:
+                pool_mod.POOL = kept_pool
+
+            # 2. Public methods.py CLI drives Steps 1-9 via returned Evidence paths (never internal helpers)
+            code, out = run_methods("start", "onboard", "shift-1")
+            expect("onboard starts in Shadow", code == 0 and evidence_path(out) is not None, True)
+            expect("duplicate onboard start refused", run_methods("start", "onboard", "shift-1")[0], 2)
+
+            p1 = evidence_path(out)
+            p1.parent.mkdir(parents=True, exist_ok=True)
+            p1.write_text("Indexed goal, cold QA critique, tagged giant shadows, mapped campus.\n")
+            _, out2 = run_methods("next")
+            p2 = evidence_path(out2)
+            expect("index advances to project", p2 is not None and p2 != p1, True)
+
+            # Negative case: project without a Check: command must NOT advance
+            p2.write_text("Parallel projection memo drafted with no check command.\n")
+            expect("project without Check: does not advance", evidence_path(run_methods("next")[1]), p2)
+            p2.write_text("Parallel projection memo.\nCheck: test -f shipped\n")
+            _, out3 = run_methods("next")
+            p3 = evidence_path(out3)
+            expect("project with Check: advances to hunt", p3 is not None and p3 != p2, True)
+
+            p3.write_text("Recorded President lean quality feedback and warmed shadow hunt.\n")
+            _, out4 = run_methods("next")
+            p4 = evidence_path(out4)
+            expect("hunt advances to grade", p4 is not None and p4 != p3, True)
+
+            # Negative + positive case: bounded onboard retry (attempt < 3, delta required, reuses 1-index.md when git HEAD unchanged)
+            expect("retry without delta refused", run_methods("retry", "onboard", "")[0], 2)
+            code_r1, out_r1 = run_methods("retry", "onboard", "narrow scope to cut engine")
+            expect("retry 1 resets to project while keeping 1-index.md", code_r1 == 0 and evidence_path(out_r1) == p2 and p1.is_file(), True)
+            p2.write_text("Updated projection memo.\nCheck: test -f shipped\n")
+            code_r2, out_r2 = run_methods("retry", "onboard", "second refinement")
+            expect("retry 2 allowed (attempt 3/3)", code_r2 == 0 and evidence_path(out_r2) == p2, True)
+            expect("retry 3 refused (attempt >= 3 cap)", run_methods("retry", "onboard", "third retry")[0], 2)
+            p2.write_text("Final projection memo.\nCheck: test -f shipped\n")
+            p3.write_text("Recorded President lean quality feedback and warmed shadow hunt.\n")
+
+            # Negative + positive case: President approval requires real transcript words
+            p4.write_text('His words: "I approve the projection"\n')
+            expect("grade blocked without real typed approval", evidence_path(run_methods("next")[1]), p4)
+            (flow.CHATS / "a/his.jsonl").write_text(json.dumps({"type": "user", "timestamp": "2099-01-01T00:00:00Z", "message": {"content": "I approve the projection"}}) + "\n")
+            expect("grade closes with real approval", evidence_path(run_methods("next")[1]), None)
+
+            # 3. End-to-end promotion: Shadow -> Hunting/Derailed/Reopened routes (kit|fix) + check -> build (negative: non-owner gets neither)
+            (flow.CHATS / "a/his.jsonl").write_text(json.dumps({"type": "user", "timestamp": "2099-01-01T00:01:00Z", "message": {"content": "ship the blue cut"}}) + "\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                promoted = flow.main(["name", "blue cut", "test -f shipped", "ship the blue cut"], str(root))
+            expect("promotion transitions to Hunting", promoted == 0 and flow.goal(root).state == "hunting", True)
+            expect("onboard refused while Goliath is Hunting", run_methods("start", "onboard", "shift-2")[0], 2)
+
+            own = temp / "own.jsonl"
+            own.write_text(json.dumps({"type": "user", "timestamp": "2026-01-01T09:00:00Z", "message": {"content": "goliath: blue cut"}}))
+            _, start_other = run_door({"hook_event_name": "SessionStart", "cwd": str(root)})
+            expect("non-owner in Hunting gets no build/sketch route", "-> build" not in start_other and "-> sketch" not in start_other, True)
+            _, start_hunt = run_door({"hook_event_name": "SessionStart", "cwd": str(root), "transcript_path": str(own)})
+            expect("Hunting routes check -> build", "(kit|fix) + check -> build" in start_hunt and "blue cut" in start_hunt and "-> sketch" not in start_hunt and "-> ship" not in start_hunt, True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                flow.main(["check"], str(root))
+                flow.main(["check"], str(root))
+            _, start_derailed = run_door({"hook_event_name": "SessionStart", "cwd": str(root), "transcript_path": str(own)})
+            expect("Derailed routes check -> build", flow.goal(root).state == "derailed" and "(kit|fix) + check -> build" in start_derailed, True)
+            flow.log(root, "blue cut", "test -f shipped", "reopened")
+            _, start_reopened = run_door({"hook_event_name": "SessionStart", "cwd": str(root), "transcript_path": str(own)})
+            expect("Reopened routes check -> build", flow.goal(root).state == "reopened" and "(kit|fix) + check -> build" in start_reopened, True)
+
+            # 4. Built routes check -> ship (negative: non-owner gets no ship); Won routes check -> sketch
+            flow.log(root, "blue cut", "test -f shipped", "pass")
+            _, start_built_other = run_door({"hook_event_name": "SessionStart", "cwd": str(root)})
+            expect("non-owner in Built gets no ship route", "-> ship" not in start_built_other, True)
+            _, start_built = run_door({"hook_event_name": "SessionStart", "cwd": str(root), "transcript_path": str(own)})
+            expect("Built routes check -> ship", "(kit|fix) + check -> ship" in start_built and "SendUserFile" in start_built and "flow.py grade" in start_built and "-> sketch" not in start_built and "-> build" not in start_built, True)
+            (flow.CHATS / "a/his.jsonl").write_text(json.dumps({"type": "user", "timestamp": "2099-01-01T00:02:00Z", "message": {"content": "win"}}) + "\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                graded = flow.main(["grade", "win"], str(root))
+            _, start_won = run_door({"hook_event_name": "SessionStart", "cwd": str(root)})
+            expect("Won routes check -> sketch", graded == 0 and flow.goal(root).state == "won" and "(kit|fix) + check -> sketch (projection" in start_won and "-> build" not in start_won and "-> ship" not in start_won, True)
+
+            # 5. Concurrent state safety via public PostToolUse hook + flow.root_it
+            with ThreadPoolExecutor(8) as pool:
+                list(pool.map(lambda i: flow.root_it(temp / f"c{i}", f"g{i}", f"words {i}"), range(20)))
+            expect("concurrent roots.json preserves promoted + 20 campuses", len(json.loads(flow.ROOTS.read_text())), 21)
+            usage = lambda pct: {"hook_event_name": "PostToolUse", "tool_name": "mcp__x__get_usage", "tool_input": {}, "cwd": str(root), "tool_response": json.dumps({"windows": [{"label": "5-hour limit", "percentUsed": pct}]})}
+            with contextlib.redirect_stdout(io.StringIO()), ThreadPoolExecutor(6) as pool:
+                list(pool.map(lambda p: door.main(usage(p)), (10, 20, 30, 40, 50, 60)))
+            mark_rows = [json.loads(line) for line in door.MARKS.read_text().splitlines()]
+            expect("concurrent PostToolUse writes valid marks.jsonl with late_hours", len(mark_rows) >= 1 and all("late_hours" in r and "pareto" in r for r in mark_rows), True)
+
+            # 6. Strict Antigravity protojson contract (docs/hooks.md): SessionStart, PreInvocation (invocationNum 0 vs 1), PreToolUse (toolCall -> exit 0 deny), outside-campus no-op
+            flow.log(root, "blue cut", "test -f shipped", "win")
+            code_ss, out_ss = run_door({"hookEventName": "SessionStart", "cwd": str(root), "conversationId": "c55c2430"})
+            ss_json = json.loads(out_ss)
+            expect("Antigravity SessionStart emits strict injectSteps", code_ss == 0 and set(ss_json) == {"injectSteps"} and "sketch" in ss_json["injectSteps"][0]["systemMessage"]["systemMessage"], True)
+
+            code_pi0, out_pi0 = run_door({"hookEventName": "PreInvocation", "cwd": str(root), "conversationId": "c55c2430", "invocationNum": 0, "lastUserInput": "brief me on the big picture for this project"})
+            pi0_json = json.loads(out_pi0)
+            expect("Antigravity PreInvocation (invocationNum=0) injects HTML brief/projection on lastUserInput", code_pi0 == 0 and set(pi0_json) == {"injectSteps"} and "ystack-wizard" in pi0_json["injectSteps"][0]["systemMessage"]["systemMessage"], True)
+
+            code_pi1, out_pi1 = run_door({"hookEventName": "PreInvocation", "cwd": str(root), "conversationId": "c55c2430", "invocationNum": 1, "lastUserInput": "brief me on the big picture for this project"})
+            expect("Antigravity PreInvocation (invocationNum>0) debounces to {}", (code_pi1, json.loads(out_pi1)), (0, {}))
+
+            code_pt, out_pt = run_door({"hookEventName": "PreToolUse", "cwd": str(root), "conversationId": "c55c2430", "toolCall": {"id": "t1", "name": "run_command", "args": {"CommandLine": "git push origin main"}}})
+            pt_json = json.loads(out_pt)
+            expect("Antigravity PreToolUse denies main push with exit 0 + decision=deny", code_pt == 0 and pt_json.get("decision") == "deny" and "reason" in pt_json, True)
+
+            code_out, out_out = run_door({"hookEventName": "PreInvocation", "cwd": "/tmp", "conversationId": "other", "invocationNum": 0, "lastUserInput": "brief me on something"})
+            expect("Antigravity outside registered campus returns {}", (code_out, json.loads(out_out)), (0, {}))
+        finally:
+            flow.CAMPUSES, flow.ROOTS, flow.CHATS, door.MARKS = kept_campuses, kept_roots, kept_chats, kept_marks
+    return faults
+
+
+def rl_scored():
+    """4-bucket RL accounting and empirical reward on real homelab-infra chat f010c865 + real corrections.jsonl."""
+    if not kept("f010c865"):
+        return []
+    import facepalm
+    import score as score_mod
+    faults = []
+    expect = lambda what, got, want=True: faults.append(f"rl: {what}: {got!r}, not {want!r}") if got != want else None
+    corr = list(facepalm.book()[0].values())
+    b = score_mod.buckets(chat("f010c865"), corrections=corr)
+    expect("real homelab-infra chat splits code and prose > 0", b["code"] > 0 and b["prose"] > 0, True)
+    lam = score_mod.median_lambda(corr)
+    expect("real corrections produce positive family medians", bool(lam) and all(v > 0 for v in lam.values()), True)
+    r_ok = score_mod.reward(b, tank_onb_pct=15.0, verified_delta=1, confirmed=True, facepalms=1, lam=next(iter(lam.values())))
+    r_un = score_mod.reward(b, tank_onb_pct=15.0, verified_delta=1, confirmed=False, facepalms=1, lam=next(iter(lam.values())))
+    expect("real chat R_code in (0, 1) and confirmed ROI_10 > 0", 0 < r_ok["R_code"] < 1 and r_ok["T_work"] == 80.0 and r_ok["ROI_10"] > 0 and r_un["ROI_10"] == 0.0, True)
+    return faults
+
+
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + strayed() + ticketed() + looked() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + rl_scored() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:

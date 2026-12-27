@@ -36,7 +36,7 @@ class Step:
 
 def typed(text):
     """What he typed himself: not what he quoted or pasted, a command he ran or its output, what the app adds, or the title of a retro."""
-    text = re.sub(r"<(system-reminder|command-message|command-name|local-command-\w+|bash-\w+|pasted_content)\b[^>]*>.*?</\1>|<!--.*?-->|</?command-args>", "", text, flags=re.S)
+    text = re.sub(r"<(system-reminder|command-message|command-name|local-command-\w+|bash-\w+|pasted_content)\b[^>]*>.*?</\1\b[^>]*>|<!--.*?-->|</?command-args>", "", text, flags=re.S)
     return "\n".join(line for line in text.splitlines() if not re.match(r"\s*>|\s*/[\w:-]*\bretro\b", line)).strip()
 
 

@@ -16,6 +16,28 @@ import door
 import flow
 
 HERE = "adk/door.py"
+AGY_HOOKS = Path.home() / ".gemini/config/hooks.json"
+
+
+def _agy_block():
+    """Antigravity hooks.json spec (docs/hooks.md): flat for SessionStart/PreInvocation/Stop, grouped for PreToolUse."""
+    cmd = json.loads(door.settings())["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+    handler = [{"type": "command", "command": cmd, "timeout": 20}]
+    return {"SessionStart": handler, "PreInvocation": handler, "PreToolUse": [{"matcher": "*", "hooks": handler}], "Stop": handler}
+
+
+def sync_antigravity(enable):
+    """Merge or remove the campus-scoped `ystack` hook block in ~/.gemini/config/hooks.json when Antigravity is present."""
+    if not AGY_HOOKS.parent.is_dir():
+        return
+    data = read(AGY_HOOKS)
+    if data is None:
+        return
+    if enable:
+        data["ystack"] = _agy_block()
+    else:
+        data.pop("ystack", None)
+    AGY_HOOKS.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
 def read(path):
@@ -55,6 +77,10 @@ def faults(folder):
         yield f"the hooks are missing or old in {mine}: python3 {Path(__file__).resolve()} install {folder}"
     if str(folder) not in (flow.registered() or ()):
         yield f"{folder} is not registered: its record is not read"
+    if AGY_HOOKS.parent.is_dir():
+        agy = read(AGY_HOOKS)
+        if agy is None or agy.get("ystack") != _agy_block():
+            yield f"Antigravity hooks are missing or old in {AGY_HOOKS}: python3 {Path(__file__).resolve()} install {folder}"
     for event, want, what in (({"tool_name": "Bash", "tool_input": {"command": "git push origin main"}}, 2, "a push to main is not refused"),
                               ({"tool_name": "Bash", "tool_input": {"command": "ls"}}, 0, "a plain command does not pass")):
         event = {"hook_event_name": "PreToolUse", "cwd": str(folder), "session_id": "doctor", "transcript_path": "/dev/null", **event}
@@ -112,6 +138,7 @@ def main(argv):
         path.unlink(missing_ok=True)
     flow.CAMPUSES.parent.mkdir(parents=True, exist_ok=True)
     flow.CAMPUSES.write_text(json.dumps(sorted(known), indent=1) + "\n")
+    sync_antigravity(bool(known))
     print(f"{verb}ed: {folder}. A session that is open keeps the hooks it started with.")
     return main(["doctor", str(folder)]) if verb == "install" else 0
 

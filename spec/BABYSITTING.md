@@ -30,7 +30,7 @@ Orders go down one rung. Results go up one rung. Nobody skips a rung (`nest` ref
 
 ## 2. The loop, the same at every rung
 
-**Trigger:** an event, never a clock: an order arrives, a report arrives, the tank drains another 10 %, or he corrects.
+**Trigger:** an event, never a clock: a shift starts cold (section 3, onboarding), an order arrives, a report arrives, the tank drains another 10 %, or he corrects.
 
 1. **Name.** Write the goal as a check that fails today. No check that can fail: it is still a shadow, go back to section 3.
 2. **Order.** One written order, one rung down, with the fields of section 4.
@@ -63,7 +63,7 @@ No rung drops a requirement in silence: what was cut is named in the report.
 | 5 Win | golden LAB | opens the real thing, takes the picture, shows him | he saw it work and graded it |
 | 6 Cook | ADK cooker | each correction becomes a case and, if it can be refused, a rule | `replay.py` refuses that turn |
 
-Start at the stage whose inputs exist. A clear, small order from him is already his yes: go to stage 4.
+Start at the stage whose inputs exist. A cold shift start runs `(kit | fix)` + `check → sketch (projection) → build → ship`, routing `Shadow`/`Won` to `methods.py start onboard` (`door.py:briefing`, `methods.py`, `rules.py:ticket`; verbatim 13-step spec in [ONBOARDING.verb.md](ONBOARDING.verb.md) and [WORKFLOW.md](WORKFLOW.md)). Only an explicit, confirmed small Goliath from him enters Stage 4 directly.
 
 **Hunt.** Many asks with no single root is a shadow. No projection, no button and no build ticket while it lasts. Reading,
 wireframes and throwaway trials are allowed.
@@ -122,6 +122,8 @@ While it waits, an area he already approved keeps moving.
 | --- | --- |
 | Is the Goliath named, with its failing check? | recite a new root |
 | Did a walk pass since the last look? | cut a smaller walk to the same Goliath |
+| Did he confirm what this 10 % was spent on? The look gives the spend of this chat since the last mark | build nothing; back to the onboarding |
+| Which mistakes cost most? The look ranks them and logs the mark in `~/.claude/adk/marks.jsonl` | heal the first one before the next order |
 | Did this 10 % move it? | change the move; it has derailed, heal it now |
 | Is everyone on new work, not repeating? | record the case; hand over the finding |
 | Is there tank left to finish and hand off? | finish the open ticket, start no other |
@@ -182,7 +184,8 @@ A text line becomes a rule only with a real turn of his (Q24).
 | A cold review of the projection | `card`: no page reaches him before `run.py look` clears it |
 | Two failures, then a smaller ticket | `ticket` |
 | The papers have every field | `ticket`, for tickets |
-| The 10 % look | `door.py`, on `get_usage` |
+| The 10 % look, its spend, his yes and the ranked facepalms | `door.py`, on `get_usage` |
+| A cold start onboards, it does not ask or build | `pick`, for the asking; text for the rest; `ticket` refuses a build in the shadow |
 
 ## 9. Where each part comes from
 

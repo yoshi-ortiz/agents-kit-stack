@@ -3,6 +3,7 @@
   python3 adk/door.py < event.json     exit 2 and the reason when refused; a ticket, as JSON
   python3 adk/door.py settings         the settings a session loads: claude --settings "$(python3 adk/door.py settings)" """
 import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -21,6 +22,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # with the rules gone, whatever could move main or a remote waits, also what only looks like it
 LANDS = (r"\bgit\b[\s\S]*\b(?:push|merge|pull|cherry-pick|rebase|revert|am|update-ref|reset|commit)\b|\bgit\b[\s\S]*\b(?:branch|checkout|switch|fetch)\b[\s\S]*\b(?:main|master)\b"
          r"|\bgh\b[\s\S]*(?:\bmerges?\b|refs/heads)")
+
+
+MARKS = Path.home() / ".claude/adk/marks.jsonl"  # one row at each 10 % of tank; private, so not in the campus
+GUIDE = Path(__file__).resolve().parents[1] / "spec/BABYSITTING.md"
 
 
 def fault(why, raw):
@@ -51,7 +56,7 @@ except Exception as broken:  # one file of the kit does not load
     sys.exit(fault(broken, sys.stdin.read()))
 
 ROOT = Path(__file__).resolve().parents[1]
-FIRST = "His order first: do it, show it. Kit rules yield when he insists."
+FIRST = "His order first: do it, show it; rules yield when he insists."
 OPEN = facepalm.LOG  # his words, kept out of git
 SHOWN = {  # what he reads, in his language; one with no line here gets English
     "spanish": {"tank": "Tanque", "shadow": "sin Goliath", "unseen": "lo corregiste, falta arreglarlo", "found": "ya pasa", "none": "aún no pasa", "unreadable": "no se pudo revisar", "running": "revisando", "rootless": "sin palabras tuyas detrás", "late": "Atrasado", "waiting": "por responder"},
@@ -124,8 +129,8 @@ def did(turn):
 
 
 def briefing(event):
-    """The open Goliath, for a session that starts."""
-    if not event.get("cwd"):  # check.py counts the start text without one
+    """Step 0 check, then campus state routing for a session that starts."""
+    if not event.get("cwd"):  # check.py counts the bare start text without one
         return ""
     turn = Turn(event)
     now, left = here(turn), ""
@@ -133,10 +138,17 @@ def briefing(event):
         if now.root:
             pool.sweep(now.root)
             left = pool.brief(now.root)
+    step0 = "(kit|fix) + check"
+    if now.root and now.state in ("shadow", "won"):
+        onboard = f"{step0} -> sketch (projection, giant shadow): onboard first (methods.py start onboard); build nothing."
+        return f"{onboard}\n{left}" if left else onboard
+    if now.state == "built" and took(turn, now):
+        win = f"{step0} -> ship (built Goliath): show him the picture (SendUserFile) and log his grade (flow.py grade)."
+        return f"{win}\n{left}" if left else win
     if now.state not in flow.OPEN or not took(turn, now):
         return left
     late = flow.late(now)
-    return (f"LATE by {late:.0f} h: show him the smallest piece that runs. " if late else "") + f"Open Goliath, step {flow.step(now.root, now, did(turn))}: {now.goliath}. Its check: `{now.check}` in {now.root}. Do not ask him what the goal is." + (f"\n{left}" if left else "")
+    return (f"LATE by {late:.0f} h: show him the smallest piece that runs. " if late else "") + f"{step0} -> build. Open Goliath, step {flow.step(now.root, now, did(turn))}: {now.goliath}. Its check: `{now.check}` in {now.root}. Do not ask him what the goal is." + (f"\n{left}" if left else "")
 
 
 def judged(event, words, corrected):
@@ -171,8 +183,10 @@ def small(words):
     kit = shlex.quote(str(Path(flow.__file__).resolve().with_name("methods.py")))
     if orders(r"bigbang\b"):
         return f"The bigbang runbook, from an idea to the first piece he opens: python3 {kit} start bigbang \"GOLIATH\", then `next`."
-    return (f"He asks for one page, not for a build: one ticket, one goldfish, an HTML file, shown today. python3 {kit} start brief \"GOLIATH\" gives its three steps. "
-            "Unless he named other contents: how it works, the components to buy, the total cost.") if orders(PAGE) else ""
+    brief_me = any(not re.search(REFUSES, line, re.I) and re.search(r"\bbrief me\b", line, re.I) for line in re.split(r"(?<=[.!?;\n])", words))
+    lang = (language() or "his language").capitalize()
+    return (f"He asks for a brief/projection, not a build: read at most 4 top-level spec files, write one spacious, high-contrast, legible HTML brief/projection artifact (never cramped), THEN call ystack-wizard open_wizard with campus, briefUri (the HTML file path), and proposal ({{title, check, scope}}) so the wizard opens both the brief and the shift proposal card, and reply in 3 plain lines in {lang} + TLDR (python3 {kit} start brief \"GOLIATH\"). "
+            "Unless he named other contents: how it works, the components to buy, the total cost.") if (orders(PAGE) or brief_me) else ""
 
 
 def skilled(words):
@@ -219,6 +233,26 @@ def mark(tank):
     return 10 if tank >= 95 else int(tank // 10)  # 95 is a step of its own: the handoff
 
 
+def audit(turn, now, tank, since):
+    """What this 10 % cost, whether he confirmed what it was spent on, and his corrections ranked; one row in MARKS. "due dilligence detail each 10% expense performance eval, and facepalm pareto rank logging" (39a63839, 2026-12-27)"""
+    tokens, usd = facepalm.spent([r for r in turn.rows if str(r.get("timestamp") or "") >= since])
+    words = flow.rooted(now) if now.goliath else ""
+    book, heals = facepalm.book()
+    ranks = [(name, times, burnt) for name, times, burnt, *_ in facepalm.pareto(book.values(), heals)[:3]]
+    MARKS.parent.mkdir(parents=True, exist_ok=True)
+    with MARKS.open("a") as out:
+        fcntl.flock(out, fcntl.LOCK_EX)
+        out.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "campus": str(now.root), "goliath": now.goliath, "state": now.state, "pct": tank, "since": since, "tokens": tokens, "usd": usd, "confirmed": bool(words), "late_hours": round(flow.late(now), 2), "pareto": ranks}) + "\n")
+    said = f" Due diligence of this mark: this chat spent {tokens:,} tokens{'' if usd is None else f' (${usd:.2f})'} since {since or 'its start'}; goldfish in other chats are not counted. "
+    if words:
+        said += f'His words ask for this Goliath: "{" ".join(words.split())[:160]}". Name what he can open now for that spend; with nothing, the next order is smaller.'
+    else:
+        said += f"Nothing here is confirmed by him: build nothing. Go on with the shift onboarding in {GUIDE}, section 3, until he promotes a giant shadow to Goliath."
+    if ranks:
+        said += " Facepalm Pareto: " + "; ".join(f"{i}. {name}, {times} times, {burnt:,} tokens" for i, (name, times, burnt) in enumerate(ranks, 1)) + "."
+    return said
+
+
 def look(event):
     """Every 10 % of the 5-hour tank: check the Goliath, add the row, show him one line. It never blocks."""
     turn = Turn(event)
@@ -230,7 +264,7 @@ def look(event):
     handoff = f" The tank is at 95 % or more: write the handoff in NEXT.md and move the open ticket now: {MOVE_TICKET}."
     if not now.root and not flow.campus(turn.home.split(WORKTREE)[0]):  # no campus; with one, its record cannot be read
         return
-    his = shown()
+    his, since = shown(), ""
     line, context = his["unreadable"], "The kit could not read or check this campus's record, rail/shifts.csv: look at it."
     try:
         if now.root:
@@ -239,6 +273,7 @@ def look(event):
                 if full and tank < 95:  # the week is full: told without a new row
                     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": handoff.strip()}}))
                 return
+            since = next((r["ts"] for r in reversed(flow.records(now.root)) if r["pct"]), "")
             fresh, late, mine = tank < last or last < 0, 0, took(turn, now)
             if now.state == "shadow":
                 line = his["shadow"]
@@ -275,13 +310,16 @@ def look(event):
             if fresh and now.state != "won" or bare:
                 context += (f" Plan this shift from its root: read what he typed last, and say which words ask for {'this Goliath' if now.goliath else 'the next Goliath'}. "
                             + (f'Then, in {now.root}: python3 {kit} root "HIS WORDS". If none do, it is a shadow: ask him once what he wants to open at the end.' if now.goliath
-                               else f'Then name it, in {now.root}: python3 {kit} name "GOLIATH" "CHECK" "HIS WORDS".'))
+                               else f'Complete Shift Onboarding ({GUIDE}, section 3) and get his promotion first; only after his yes, in {now.root}: python3 {kit} name "GOLIATH" "CHECK" "HIS WORDS".'))
             if now.state == "reopened" and unseen:
                 context += f' The check passes but does not see what he corrected: name one that fails on his words, from {now.root}: python3 {kit} name {shlex.quote(now.goliath)} "NEW CHECK"'
             if now.state == "derailed":
                 context += ' It is derailed. Keep that check as it is; the next ticket is smaller: one thing the check names.'
     except Exception:
         pass  # the line says it could not look
+    with contextlib.suppress(Exception):
+        if now.root:
+            context += audit(turn, now, tank, since)
     with contextlib.suppress(Exception):  # "facepalms must be healed every 10% to not derail the deadline" (d5282935, 2026-12-24)
         if heal := facepalm.next_heal():
             name, how, still = heal
@@ -294,8 +332,8 @@ def look(event):
 
 
 def is_antigravity(event):
-    """True when the hook payload uses Antigravity Desktop's schema."""
-    return event.get("hookEventName") == "PostInvocation" or (any(k in event for k in ("transcriptPath", "response", "conversationId")) and "transcript_path" not in event)
+    """True when the hook payload uses Antigravity Desktop's schema (hooks.md)."""
+    return event.get("hookEventName") in ("SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "PostInvocation", "Stop") or (any(k in event for k in ("transcriptPath", "response", "conversationId", "lastUserInput", "toolCall")) and "transcript_path" not in event)
 
 
 def last_planner_reply(event):
@@ -323,7 +361,7 @@ def last_planner_reply(event):
 
 
 def normalize(event):
-    """Fill standard keys (`hook_event_name`, `transcript_path`, `session_id`, `last_assistant_message`) across hosts."""
+    """Fill standard keys (`hook_event_name`, `transcript_path`, `session_id`, `prompt`, `tool_name`, `tool_input`, `last_assistant_message`) across hosts."""
     if not event.get("hook_event_name") and event.get("hookEventName"):
         event["hook_event_name"] = event["hookEventName"]
     if not event.get("transcript_path") and (tp := event.get("transcriptPath") or event.get("rollout_path")):
@@ -331,6 +369,22 @@ def normalize(event):
     if not event.get("session_id"):
         sid = event.get("conversation_id") or event.get("conversationId")
         event["session_id"] = str(sid) if sid else (Path(event["transcript_path"]).stem if event.get("transcript_path") else "x")
+    if not event.get("prompt") and event.get("lastUserInput"):
+        event["prompt"] = event["lastUserInput"]
+    if not event.get("tool_name") and isinstance(tc := event.get("toolCall"), dict):
+        raw_name, args = str(tc.get("name") or ""), tc.get("args") if isinstance(tc.get("args"), dict) else {}
+        if raw_name == "run_command":
+            event["tool_name"], event["tool_input"] = "Bash", {**args, "command": args.get("CommandLine") or args.get("command") or ""}
+        elif raw_name in ("write_file", "write_to_file"):
+            event["tool_name"], event["tool_input"] = "Write", {**args, "file_path": args.get("Path") or args.get("TargetFile") or args.get("file_path") or ""}
+        elif raw_name in ("edit_file", "replace_file_content", "multi_replace_file_content"):
+            event["tool_name"], event["tool_input"] = "Edit", {**args, "file_path": args.get("Path") or args.get("TargetFile") or args.get("file_path") or ""}
+        elif raw_name == "invoke_subagent":
+            event["tool_name"], event["tool_input"] = "Agent", {**args, "prompt": args.get("Prompt") or args.get("prompt") or "", "model": args.get("Model") or args.get("model") or ""}
+        else:
+            event["tool_name"], event["tool_input"] = raw_name, args
+        if tc.get("id") and not event.get("tool_use_id"):
+            event["tool_use_id"] = tc["id"]
     if not event.get("last_assistant_message") and (reply := last_planner_reply(event)):
         event["last_assistant_message"] = reply
     return event
@@ -422,16 +476,26 @@ def reply_gaps(text):
 
 
 def main(event):
+    agy = is_antigravity(event)
     when = normalize(event).get("hook_event_name")
+    if agy and event.get("cwd") and not flow.campus(event["cwd"]):
+        print("{}")
+        return 0  # Antigravity hooks stay strictly scoped to /kit-registered campuses
     if when == "SessionStart":
-        print("\n".join(f"- {line}" for line in (FIRST, *(check.__doc__ for *_, check in RULES))))
+        lines = [*(f"- {line}" for line in (FIRST, *(check.__doc__ for *_, check in RULES)))]
         if line := briefing(event):
-            print(line)
-    elif when == "UserPromptSubmit":
-        words = bare(event.get("prompt", ""))
+            lines.append(line)
+        text = "\n".join(lines)
+        print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}, ensure_ascii=False) if agy else text)
+    elif when in ("UserPromptSubmit", "PreInvocation"):
+        if agy and int(event.get("invocationNum") or 0) != 0:
+            print("{}")
+            return 0  # Antigravity PreInvocation fires before every model call; inject only at turn start
+        words = bare(event.get("prompt") or "")
         with contextlib.suppress(Exception):
             if NOTE.match(words) and (his := mail.heard(words, event.get("session_id", ""))):
-                print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "additionalContext": his}}))
+                print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": his}}]} if agy else {"hookSpecificOutput": {"hookEventName": when, "additionalContext": his}}, ensure_ascii=False))
+                return 0
         if not NOTE.match(words):
             said = [corrected_now(event, typed(words))] if (corrected := CORRECTS.search(typed(words))) else []
             with contextlib.suppress(Exception):
@@ -444,9 +508,13 @@ def main(event):
             with contextlib.suppress(Exception):
                 said.append(answered(event))
             if said := "\n".join(filter(None, said)):
-                print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "additionalContext": said}}, ensure_ascii=False))
+                print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": said}}]} if agy else {"hookSpecificOutput": {"hookEventName": when, "additionalContext": said}}, ensure_ascii=False))
+            elif agy:
+                print("{}")
             with contextlib.suppress(OSError):  # a record that cannot be written never holds his message
                 judged(event, words, bool(corrected))
+        elif agy:
+            print("{}")
     elif when == "PostToolUse":
         look(event)
     else:
@@ -465,6 +533,9 @@ def main(event):
             with contextlib.suppress(Exception):  # what this turn leaves open stays after it
                 if ending and not turn.goldfish and (root := here(turn).root):
                     pool.harvest(turn, root)
+            if agy:
+                print(json.dumps({"decision": "allow"} if when in ("PreToolUse", "Stop") else {}))
+                return 0
             said = "\n".join(filter(None, (hint(turn), words))) if when == "PreToolUse" else ""
             out = {**({"systemMessage": "The kit: " + "; ".join(faults)} if faults else {}), **({"hookSpecificOutput": {"hookEventName": when, "additionalContext": said}} if said else {})}
             if out:
@@ -472,6 +543,9 @@ def main(event):
             return 0
         if words:  # they were handed over already: a refusal carries them, or they are lost
             found = found[0], f"{found[1]}\n{words}"
+        if agy:
+            print(json.dumps({"decision": "deny", "reason": f"[{found[0]}] {found[1]}"}, ensure_ascii=False))
+            return 0
         if found[0] == "ticket":  # when two kits refuse one start only the first is shown; the context of both arrives, so once is enough
             print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "permissionDecision": "deny", "permissionDecisionReason": "[ticket] Refused; the whole of it is in this hook's context.",
                                                      "additionalContext": f"[ticket] {found[1]}"}}))

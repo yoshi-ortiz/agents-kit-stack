@@ -1,12 +1,15 @@
-"""methods: BMAD, GSD or EGM on a Goliath of his, whose own check says when it is done.
+"""methods: plug-and-play method starters (onboard, brief, bigbang, bmad, gsd, egm — distinct from cyber-skills flow-rail suite runbooks).
 
-  python3 adk/methods.py start brief|bigbang|bmad|gsd|egm "GOLIATH"   writes docs/plan/METHOD.md, for the Goliath that is open
-  python3 adk/methods.py next                            the first step with no evidence, who does it and where the evidence goes
+  python3 adk/methods.py start onboard [LABEL]                         4-checkpoint Shift Onboarding in Shadow/Won
+  python3 adk/methods.py start brief|bigbang|bmad|gsd|egm "GOLIATH"    writes docs/plan/METHOD.md, for the Goliath that is open
+  python3 adk/methods.py next                                          the first step with no evidence, who does it and where the evidence goes
 brief when he asks for a brief, a value proposition or an idea on one page: three steps and one goldfish, never a build of many tickets. bigbang when there is an idea and no project yet: the brief first,
 then the stack, the folder and the first piece he opens. bmad when the product is not clear yet, gsd when the work is long, egm when a design needs doubt. These are starters in this kit's own words:
 nothing is installed or fetched, and a publisher's skill is named when it is on this machine. Exit 2 when refused."""
+import contextlib
 import re
 import shlex
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -24,7 +27,14 @@ BIGBANG = [*BRIEF,  # the runbook the older kit had and this one lost when its f
     ("ground", "elephant", "Make the folder ready: git, that command, a test command that runs, an AGENTS.md of one page that points to the brief, the stack and the checks, and this kit: `install.py install FOLDER`, until `install.py doctor FOLDER` says ok. Write what each one answered.", ""),
     ("first", "goldfish", "The thinnest piece of the brief that works from end to end, by one goldfish with one ticket. Write the link or the file where he opens it.", "incremental-implementation")]
 
+ONBOARD = [  # 13-step Shift Onboarding (Steps 1-9) collapsed to 4 disk-evidenced checkpoints for max working-shift headroom
+    ("index", "elephant", "Steps 1-4: index project goal, run cold QA/perf critique (kind: review, files: none), tag core modules as giant shadows (`pool.py shadow`), and map line of command & campus.", ""),
+    ("project", "elephant", "Steps 5-6: order parallel productivity projection (campus lead + golden LAB), include a verified failing `check_cmd`, and clear the memo with `run.py look FILE --as projection`.", ""),
+    ("hunt", "elephant", "Steps 7-8: record President quality feedback (lean Nippon / entry-plan bar) and warm pre-shift shadow hunting brief with campus commanders.", ""),
+    ("grade", "him", "Step 9: President giant grading. Ask with a button: `Approve the projection?` or `¿Apruebas la proyección?`. Unpromoted modules loop to step 2 (max 3 attempts, tank < 95 %, delta required). Evidence quotes his yes: `His words: \"...\"`.", "")]
+
 METHODS = {  # name: (where it comes from, [(step, who, what to do, the publisher's skill)])
+    "onboard": ("", ONBOARD),
     "brief": ("", BRIEF),
     "bigbang": ("", BIGBANG),
     "bmad": ("https://docs.bmad-method.org/", [
@@ -46,7 +56,7 @@ METHODS = {  # name: (where it comes from, [(step, who, what to do, the publishe
         ("drift", "goldfish", "Build it, then compare the code with the approved design. Write each difference and which side is right.", "egm-drift-report")])}
 
 
-DESIGN = r"(?:the|this|that|el|este|ese) (?:design|dise[ñn]o|brief)"
+DESIGN = r"(?:the|this|that|el|este|ese|la|esta|esa) (?:design|dise[ñn]o|brief|projection|proyecci[oó]n)"
 YES = rf"(?:(?:yes|s[ií]|ok|okay),? )?(?:(?:i )?approved?|apruebo|aprobado)(?: (?:it|{DESIGN}))?[.!]?"  # the whole of his message
 ASK = rf"¿?(?:do you |shall i )?(?:approve|apruebas|apruebo) {DESIGN}\b[^?]*\?"
 
@@ -74,17 +84,29 @@ def closed(root, name, n, goliath):
     text = path.read_text(errors="ignore").strip() if path.is_file() else ""
     if METHODS[name][1][n][0] == "page" and not any((root / p).is_file() for p in re.findall(r"[^\s`\"'()\[\]]+\.html\b", text)):  # a brief is a page that is there
         return False
+    if name == "onboard" and METHODS[name][1][n][0] == "project" and not re.search(r"(?mi)^\W*check\s*:\s*\S+", text):  # Step 6 must name the failing check before President review
+        return False
     if METHODS[name][1][n][1] != "him":
         return looks(root, name, n) and len(text.split()) > 4 and not re.search(r"\b(?:TODO|TBD)\b|^\W*(?i:todo|tbd)\s*(?::|$)", text, re.M)  # a word is a promise of evidence
     since = re.search(r"^Started: (\S+)", shown(root, name).read_text(errors="ignore"), re.M)
     return any(flow.allowed(words, since[1] if since else "9", YES, ASK) for words in re.findall(r"His words:\s*[\"\u201c](.+?)[\"\u201d]\s*(?:\n|$)", text, re.S))
 
 
-def page(name, now):
+def _git_head(root):
+    with contextlib.suppress(Exception):
+        r = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=2)
+        if r.returncode == 0:
+            return r.stdout.strip()
+    return ""
+
+
+def page(name, now, label="", attempt=1, head=""):
     source, steps = METHODS[name]
     todo = "\n".join(f"{n + 1}. **{step}** ({who}): {do} Evidence: `{proof(Path(), name, n)}`" for n, (step, who, do, _) in enumerate(steps))
     said = (f"The steps of {name.upper()} in the words of this kit: a starter, not the publisher's product. Source: {source}" if source else f"The steps of a {name}, as this kit does it.")
-    return (f"# {name.upper()} starter\n\nGoliath: {now.goliath}\nCheck: `{now.check}`\nStarted: {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n\n"
+    goliath, check = (label or "shadow", "pending promotion") if name == "onboard" else (now.goliath, now.check)
+    meta = (f"Attempt: {attempt}/3\n" + (f"HEAD: {head}\n" if head else "")) if name == "onboard" else ""
+    return (f"# {name.upper()} starter\n\nGoliath: {goliath}\nCheck: `{check}`\n{meta}Started: {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n\n"
             f"{said}\n\n{todo}\n\nIt ends when the check passes, not when the pages are written.\n")
 
 
@@ -95,24 +117,54 @@ def main(argv, cwd="."):
 
     root = flow.campus(cwd)
     now, kit = flow.goal(root), shlex.quote(str(Path(flow.__file__).resolve()))
-    if argv[:1] == ["start"] and len(argv) == 3 and argv[1] in METHODS:
-        name, goliath = argv[1:]
-        if now.state not in flow.OPEN:
-            return refuse(f'a method ends on the check of a Goliath, and none is open. Name it first: python3 {kit} name "GOLIATH" "CHECK" "HIS WORDS"')
-        if goliath.strip().lower() != now.goliath.lower():
-            return refuse(f"the open Goliath is `{now.goliath}`")
+    if argv[:2] == ["retry", "onboard"] and len(argv) in (2, 3):
+        delta = argv[2].strip() if len(argv) == 3 else ""
+        if not root or now.state not in ("shadow", "won") or not shown(root, "onboard").is_file():
+            return refuse("no active onboard run to retry in Shadow/Won")
+        if not delta:
+            return refuse('name what changed for this retry: retry onboard "DELTA"')
+        text = shown(root, "onboard").read_text(errors="ignore")
+        attempt = int(m[1]) if (m := re.search(r"^Attempt:\s*(\d+)/3", text, re.M)) else 1
+        if attempt >= 3:
+            return refuse("onboard retry cap reached (3/3): escalate to President or drop shadow")
+        old_head = m[1] if (m := re.search(r"^HEAD:\s*(\S+)", text, re.M)) else ""
+        head = _git_head(root)
+        if old_head and head and old_head != head:
+            proof(root, "onboard", 0).unlink(missing_ok=True)  # re-index only when git HEAD moved
+        for i in (1, 2, 3):
+            proof(root, "onboard", i).unlink(missing_ok=True)
+        updated = re.sub(r"^Attempt:\s*\d+/3", f"Attempt: {attempt + 1}/3", text, count=1, flags=re.M)
+        if head and old_head:
+            updated = re.sub(r"^HEAD:\s*\S+", f"HEAD: {head}", updated, count=1, flags=re.M)
+        shown(root, "onboard").write_text(updated + f"\n- Retry {attempt + 1}: {delta}\n")
+        return main(["next"], cwd)
+    if argv[:1] == ["start"] and len(argv) in (2, 3) and argv[1] in METHODS:
+        name, goliath = argv[1], argv[2] if len(argv) == 3 else ""
+        if name == "onboard":
+            if not root:
+                return refuse(f"not a registered campus: python3 {kit} register")
+            if now.state not in ("shadow", "won"):
+                return refuse(f"an active Goliath is already open: `{now.goliath}` ({now.state})")
+        else:
+            if not goliath:
+                return refuse(f'name the open Goliath: start {name} "GOLIATH"')
+            if now.state not in flow.OPEN:
+                return refuse(f'a method ends on the check of a Goliath, and none is open. Name it first: python3 {kit} name "GOLIATH" "CHECK" "HIS WORDS"')
+            if goliath.strip().lower() != now.goliath.lower():
+                return refuse(f"the open Goliath is `{now.goliath}`")
         if shown(root, name).exists() or shown(root, name).with_suffix("").exists():
             return refuse(f"{shown(root, name)} is there already: go on with `next`, or move it and its folder away first")
         shown(root, name).parent.mkdir(parents=True, exist_ok=True)
-        shown(root, name).write_text(page(name, now))
+        shown(root, name).write_text(page(name, now, goliath, head=_git_head(root) if name == "onboard" else ""))
         print(f"{shown(root, name)}")
         return main(["next"], cwd)
     if argv != ["next"]:
         print(__doc__)
         return 2
-    mine = [name for name in METHODS if root and shown(root, name).is_file() and f"\nGoliath: {now.goliath}\n" in shown(root, name).read_text(errors="ignore")] if now.goliath else []
+    mine = (["onboard"] if root and now.state in ("shadow", "won") and shown(root, "onboard").is_file() else
+            [name for name in METHODS if name != "onboard" and root and shown(root, name).is_file() and f"\nGoliath: {now.goliath}\n" in shown(root, name).read_text(errors="ignore")] if now.goliath else [])
     if not mine:
-        return refuse("no method was started for the Goliath of this campus: start brief|bigbang|bmad|gsd|egm \"GOLIATH\"")
+        return refuse("no method was started for the Goliath of this campus: start onboard|brief|bigbang|bmad|gsd|egm \"GOLIATH\"")
     name = max(mine, key=lambda m: shown(root, m).stat().st_mtime)
     for n, (step, who, do, skill) in enumerate(METHODS[name][1]):
         if not closed(root, name, n, now.goliath):
@@ -120,7 +172,9 @@ def main(argv, cwd="."):
             if known := next((k for k in tools.skills() if skill and k.split(":")[1] == skill), ""):
                 print(f"The publisher's own: python3 {shlex.quote(str(Path(tools.__file__).resolve()))} read {known}")
             return 0
-    if now.state in flow.OPEN:
+    if name == "onboard":
+        print(f'onboard: ready for Goliath promotion — python3 {kit} name "GOLIATH" "CHECK" "HIS WORDS" (queue extras via pool.py shadow).')
+    elif now.state in flow.OPEN:
         print(f"{name}: every step has its evidence, and it is not finished: `{now.check}` has not passed. Make it pass, then: python3 {kit} check")
     else:
         print(f"{name} is done: {now.goliath}, its check passed. The grade is his.")

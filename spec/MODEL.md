@@ -13,7 +13,7 @@ What he sees when a session runs with the kit. **Rule** is the code that refuses
 | B7 | His correction becomes a case | the facepalm is recorded | recorded; reopens the Goliath | Q11 |
 | B8 | A shadow gets a solved table | one table, a new root each time | text | Q14 |
 | B9 | A clear Goliath at every 10 % of tank drained | named, with a command that fails today | `ticket`, the look | Q15 |
-| B10 | One line to him each 10 % | the Goliath, what he can open, well spent or not | the look, in part | Q16, Q20 |
+| B10 | One line + due diligence each 10 % | the Goliath, spend since last mark, confirmation, Pareto rank | `door.py` (`look`, `audit`) | Q16, Q20 |
 | B11 | A derail is healed within 10 % | the next reading is back on the Goliath | the look, `goal` | Q30 |
 | B12 | No shift ends without a win | the Goliath stays open until he sees it | `goal` | Q18 |
 | B13 | A reply he can read | his language, plain, result first, picture first | text | Q19, Q21 |
@@ -21,5 +21,6 @@ What he sees when a session runs with the kit. **Rule** is the code that refuses
 | B15 | A goldfish does one ticket and ends | it builds or reviews, never both on the same work | `ticket` | Q7, Q8 |
 | B17 | Work is told in its chat | a line each ten minutes | `log` | case `log` |
 | B16 | His screen is as told | seen small and dark first | `sizes` | case `sizes` |
+| B18 | A cold start onboards before building | Shift Onboarding (Steps 1–9) runs in shadow; no build until Goliath promotion | `door.py` (`briefing`), `pick`, `ticket` | 39a63839 |
 
-Held by code, some in part: 15 of 17. How the seats produce this: [BABYSITTING.md](BABYSITTING.md).
+Held by code, some in part: 16 of 18. How the seats produce this: [BABYSITTING.md](BABYSITTING.md).

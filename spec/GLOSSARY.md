@@ -15,21 +15,23 @@ Five umbrellas partition the kit: **Orchestration**, **Recital**, **Healing**, *
 term,also,meaning,q
 President,user / owner / human / master / super human,"Him: instinct; agents are intelligence. Talks to golden LAB alone; holds money, machine and main. Clicks once per projection.",Q1 Q2 Q4
 elephant,babysitter / babysit / babysitting,"Session keeping its memory. Babysits one rung below: order, look, repeated check, coaching. Three seats: golden LAB, campus lead, ADK cooker.",Q12
-golden LAB,maitre d / chief of staff,"Elephant over campus leads. Holds Goliath and tank, orders leads only, opens what works first. Never orders goldfish or edits campus code.",Q5 Q6
-campus lead,architect / ARCHI / CTO,"Elephant over one campus's goldfish. Holds files, tickets and commits; keeps areas moving, reviews diffs and checks. Writes no code once memory is long.",Q7 Q8 Q26
+golden LAB,maitre d / chief of staff / lab director / golden babysitter,"Elephant over campus leads. Holds Goliath and tank, orders leads only, opens what works first. Never orders goldfish or edits campus code.",Q5 Q6
+campus lead,architect / ARCHI / CTO / lead campus elephant,"Elephant over one campus's goldfish. Holds files, tickets and commits; keeps areas moving, reviews diffs and checks. Writes no code once memory is long.",Q7 Q8 Q26
 goldfish,Genius / specialist / worker / counselor,"Fresh session with one ticket, build or review, never both. Reports result, evidence and limit, then ends.",Q7 Q8
 ADK cooker,ADK elephant / LAB cooking / head QA / chef,"Elephant over the kit. Babysits kit goldfish only; fixes the kit, not one chat, and proves which complaint can no longer happen.",Q9 Q10 Q11
 line of command,chain,"President, golden LAB, campus lead, goldfish. Each seat filters: faults go down, never up. Asks him only what is his, once.",Q3 Q12
 ADK,agent development kit,"Code every session loads; refuses repeated mistakes before they happen. Never costs more than working without it.",Q28
 flow,roller coaster,"Track from his idea to the win.",Q31
 rail,guardrail / gate,"Brake on the flow: code that refuses a move.",Q31
+suite runbooks,flow rail,"Cyber-skills shift execution rail: `(kit | fix)` beside the loop `check → sketch (projection) → build → ship`, plus `babysit`, `ora`, and `suite/*` (`babysitting`, `determdinistic`, `domain-snob`, `fat`, `internal`, `rehearsal`). Distinct from method starters.",
+method starter,,"Plug-and-play methodology template in `adk/methods.py` (`onboard`, `brief`, `bigbang`, `bmad`, `gsd`, `egm`) that runs inside a flow-rail stage.",
 Poka-Yoke,,Tool refuses the mistake so no rule needs remembering.,
 coaching,coach / recipe,"One written order down one rung, with evidence and check.",
 ticket,,"One visible piece with files and a failing check. A Goliath splits into tickets; a goldfish gets one.",
-brief,,"Starter runbook: ask, one-page HTML, approve. One goldfish, judged with `run.py look --as brief`.",
-bmad,,"Starter runbook when product is unclear: clarify, plan (~500-line stories), build, learn.",
-gsd,,"Starter runbook for long work: discuss, plan with failing checks, execute, verify, ship.",
-egm,,"Starter runbook when design needs doubt: draft, fresh review (`Look: finished|wireframe`), resolve, approve, drift.",
+brief,,"Method starter: ask, one-page HTML, approve. One goldfish, judged with `run.py look --as brief`.",
+bmad,,"Method starter when product is unclear: clarify, plan (~500-line stories), build, learn.",
+gsd,,"Method starter for long work: discuss, plan with failing checks, execute, verify, ship.",
+egm,,"Method starter when design needs doubt: draft, fresh review (`Look: finished|wireframe`), resolve, approve, drift.",
 grade,,"How well the tank was spent, given by him: aight, ok, win, epic win, eureka.",Q29
 win,,"He saw it work: middle grade. A pretend machine is only progress.",
 epic win,,"Above win: substantial progress.",
@@ -39,7 +41,7 @@ QA antitrust,taster / antitrust,"Seat above repeats the check: lead reviews diff
 rotten food,,"Something called done that fails when opened.",
 splendor,Nippon Craft,"Feels finished to its user, zero waste from consumables.",
 snob,,"How close a thing is to splendor, as a number; never a gate.",
-golden solver,GOLD,"Reply to him: native language, brief, equal, result and receipts first, then TLDR. Sessions write each other in English.",Q19 Q21 Q22 Q32
+golden solver,GOLD,"Orchestrates elite kanban from clear prototypes to frontier value, and replies in his language: brief, equal, result and receipts first, then TLDR. Sessions write each other in English.",Q19 Q21 Q22 Q32
 projection,wireframe / blueprint,"Finished, implementable picture offered once for his yes after its shadow clears.",Q3 Q13
 situation room,,"Moment a cleared projection is put to him.",Q3
 presidential button,button,"His one click confirming a projection or approving main, money, publish, delete or machine. Never a prompt to paste.",Q4 Q13
@@ -57,7 +59,8 @@ shelf,anaquel,"What strangers install from main.",
 
 ```csv
 term,also,meaning,q
-giant shadow,shadow,"Not yet the Goliath: many asks, no single root found. Nothing is built and no button reaches him.",Q14
+giant shadow,shadow,"Certainty stage for core modules under QA/perf critique before promotion: many asks, no single root yet. Nothing is built and no button reaches him.",Q14
+giant grading,grade taxonomy,"President's promotion gate turning graded giant shadows into confirmed Goliaths; unpromoted modules loop from projection step 5.",
 recital,recite,"Persistent context, known issues and root table held across sessions until a Goliath clears.",Q14
 Goliath,golliath / goliat,"The one big thing he opens at shift end, named with a failing check and his words. A size, not a grade.",Q15 Q29
 project table,,"Where each delivery stands. Updates only when agents work, Goliath reframes or a delivery moves.",Q20
@@ -96,6 +99,8 @@ shape to beat,,"2026-12-19 05:57 (34256e6f): one order, one committing lead, thr
 ```csv
 term,also,meaning,q
 shift,turno,"One 5-hour window: one Goliath at a time. Win by 93 % tank; write next start at 95 %. Live widget targets root causes.",Q17 Q18 Q29
+shift onboarding,pre-shift shadow hunting,"Cold-start 9-step protocol stretching shift headroom certainty toward 100 % before any build: index, critique, giant shadow grade, map, project, feedback, warm hunt, giant grading.",
+campus residency contract,residency contract,"Zero tolerance for deadline derail or tank drain on unconfirmed Goliaths; 10 % expenses approved only after positive feedback and Goliath promotion.",
 tank,gas tank / headroom,"Percent of plan used in this window. At each 10 % he gets one line: Goliath, what opens, well spent or not.",Q15 Q16
 freeze,,"Session stopped by the plan's limit; not resting.",
 hunt,,"Path from giant shadow to win inside one shift.",

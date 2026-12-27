@@ -169,12 +169,10 @@ def sweep(root):
 
 
 def brief(root):
-    """What a session that starts must know, or ''."""
+    """Compact SessionStart / 10% mark summary of open pool items, or ''."""
     asks, gaps, shadows = waiting(root, "ask"), waiting(root, "gap"), waiting(root, "shadow")
-    said = [f"{len(asks)} question{'s' * (len(asks) > 1)} he has not answered, the last: " + told(asks[-1])] if asks else []
-    said += [f"{len(gaps)} gap{'s' * (len(gaps) > 1)} found and not repaired: " + " · ".join(told(r) for r in gaps[-3:])] if gaps else []
-    said += [f"Shadows: {topics(root)}"] if shadows else []
-    return ". ".join(said) + f". All of it, and how to close each: python3 {Path(__file__).resolve()}. Repair the gaps with the work at hand; ask him one at most, when the work stops on it. His silence is no yes." if said else ""
+    parts = ([f"{len(asks)} ask ({told(asks[-1])})"] if asks else []) + ([f"{len(gaps)} gap{'s' * (len(gaps) > 1)}"] if gaps else []) + ([f"shadows: {topics(root)[:30]}"] if shadows else [])
+    return f"Pool: {'; '.join(parts)} (pool.py; silence != yes)." if parts else ""
 
 
 def main(argv, cwd="."):

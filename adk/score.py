@@ -5,6 +5,7 @@
 Accepted is his own grade, alone on the first line of a message: win, epic win, eureka. "cool", "ok" and "aight" let the work go on: he called counting them "AN OVERSTATEMENT" (03f681ed, 2026-12-26)."""
 import json
 import re
+import statistics
 import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -50,6 +51,56 @@ def counted(since, until="9", project=""):
             row = table.setdefault((f"{day - timedelta(days=day.weekday()):%Y-%m-%d}", name), Counter())
             row.update({"messages": 1, "accepted": value} if key in his else {"unpriced": 1} if value is None else {value: 1} if isinstance(value, tuple) else {"usd": value})
     return table
+
+
+def buckets(rows, shifts=(), corrections=()):
+    """Partition assistant turn tokens into 4 RL buckets: onb, code, prose, rework."""
+    by_id = {}
+    for i, r in enumerate(rows):
+        if r.get("type") == "assistant" and (r.get("message") or {}).get("usage"):
+            by_id[(r["message"].get("id") or i)] = r
+    ordered = sorted(by_id.values(), key=lambda r: str(r.get("timestamp") or ""))
+    promoted = min((str(s.get("ts") or "") for s in shifts if s.get("result") in ("red", "pass", "win", "epic win", "eureka")), default="")
+    for r in ordered:
+        for b in (r["message"].get("content") or []):
+            if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Bash" and "flow.py" in str((b.get("input") or {}).get("command") or "") and " name " in str((b.get("input") or {}).get("command") or ""):
+                ts = str(r.get("timestamp") or "")
+                promoted = min(promoted, ts) if promoted else ts
+    rework_ids = set()
+    for c in corrections:
+        sent = str(c.get("sent") or "")
+        prev = [r for r in ordered if str(r.get("timestamp") or "") < sent]
+        if prev:
+            rework_ids.add(id(prev[-1]))
+    out = {"onb": 0, "code": 0, "prose": 0, "rework": 0}
+    for r in ordered:
+        tok = spent([r])[0]
+        ts = str(r.get("timestamp") or "")
+        blocks = r["message"].get("content") or []
+        is_code = any(isinstance(b, dict) and b.get("type") == "tool_use" and (b.get("name") in ("Edit", "Write", "MultiEdit", "NotebookEdit") or b.get("name") == "Bash") for b in blocks)
+        key = "rework" if id(r) in rework_ids else "onb" if promoted and ts <= promoted else "code" if is_code else "prose"
+        out[key] += tok
+    return out
+
+
+def median_lambda(corrections):
+    """Median rework tokens per facepalm family."""
+    by_fam = {}
+    for c in corrections:
+        fam, tok = c.get("family"), c.get("tokens")
+        if fam and fam != "none" and isinstance(tok, (int, float)) and tok > 0:
+            by_fam.setdefault(fam, []).append(tok)
+    return {fam: float(statistics.median(vals)) for fam, vals in by_fam.items()}
+
+
+def reward(b, tank_onb_pct=0.0, verified_delta=0, confirmed=False, facepalms=0, lam=0.0):
+    """Empirical shift reward: T_work, R_code, and ROI_10."""
+    t_work = max(0.0, 95.0 - float(tank_onb_pct))
+    code_denom = b["code"] + b["prose"] + b["rework"]
+    r_code = b["code"] / code_denom if code_denom > 0 else 0.0
+    roi_denom = sum(b.values()) + float(lam) * int(facepalms)
+    roi_10 = (float(verified_delta) if confirmed else 0.0) / roi_denom if roi_denom > 0 else 0.0
+    return {"T_work": t_work, "R_code": r_code, "ROI_10": roi_10}
 
 
 def main(project="", days="28"):

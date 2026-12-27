@@ -5,11 +5,13 @@ and the project keeps the limits in CONSTRAINTS.md.
 import ast
 import csv
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import sysconfig
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -65,9 +67,19 @@ def limits():
             if path.name != "check.py" and isinstance(node, ast.Constant) and any(note in str(node.value) for note in NOTES):
                 yield f"{path.name}:{node.lineno}: the software reads the notes"
     start = subprocess.run([sys.executable, "adk/door.py"], cwd=HERE, input='{"hook_event_name": "SessionStart"}', capture_output=True, text=True, check=True).stdout
-    for row, words in (("Start text", len(start.split())), ("Root prose", sum(len((HERE / d).read_text().split()) for d in DOCS))):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        campus = root / "c"
+        campus.mkdir()
+        (root / ".claude/adk").mkdir(parents=True)
+        (root / ".claude/campuses.json").write_text(json.dumps([str(campus)]))
+        (root / ".claude/adk/pool.jsonl").write_text("\n".join(json.dumps({"id": i, "at": "2026-01-01T00:00:00Z", "campus": str(campus), "kind": k, "text": t, "topic": "cut"}) for i, k, t in (("1", "ask", "Which?"), ("2", "gap", "Fix"), ("3", "shadow", "pending"))) + "\n")
+        shadow = subprocess.run([sys.executable, "adk/door.py"], cwd=HERE, input=json.dumps({"hook_event_name": "SessionStart", "cwd": str(campus)}), capture_output=True, text=True, check=True, env={**os.environ, "HOME": str(root)}).stdout
+    if "(kit|fix) + check -> sketch" not in shadow or "onboard" not in shadow or "Pool:" not in shadow:
+        yield "Start text (shadow): did not route Shadow via (kit|fix) + check -> sketch with Pool summary"
+    for label, row, words in (("Start text", "Start text", len(start.split())), ("Start text (shadow)", "Start text", len(shadow.split())), ("Root prose", "Root prose", sum(len((HERE / d).read_text().split()) for d in DOCS))):
         if words > top(row):
-            yield f"{row}: {words} words, the limit is {top(row)}"
+            yield f"{label}: {words} words, the limit is {top(row)}"
     if not shutil.which("gitleaks"):
         yield "gitleaks is not installed, so secrets were not looked for: brew install gitleaks, or github.com/gitleaks/gitleaks"
     elif (leaks := run("gitleaks", "dir", ".", "--redact", "--no-banner")).returncode:
