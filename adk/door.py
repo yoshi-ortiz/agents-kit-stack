@@ -185,7 +185,7 @@ def small(words):
         return f"The bigbang runbook, from an idea to the first piece he opens: python3 {kit} start bigbang \"GOLIATH\", then `next`."
     brief_me = any(not re.search(REFUSES, line, re.I) and re.search(r"\bbrief me\b", line, re.I) for line in re.split(r"(?<=[.!?;\n])", words))
     lang = (language() or "his language").capitalize()
-    return (f"He asks for a brief/projection, not a build: read at most 4 top-level spec files, write one spacious, high-contrast, legible HTML brief/projection artifact (never cramped), THEN call ystack-wizard open_wizard with campus, briefUri (the HTML file path), and proposal ({{title, check, scope}}) so the wizard opens both the brief and the shift proposal card, and reply in 3 plain lines in {lang} + TLDR (python3 {kit} start brief \"GOLIATH\"). "
+    return (f"He asks for a brief/projection, not a build: keep (a) Project Brief (quality domain architecture -> spacious, legible HTML artifact + briefUri -> brief.json) separate from (b) Shift Planning (antitrust productivity -> Shift Proposal Card with failing check & cold judge -> shift.json). Read at most 4 top-level spec files, THEN call ystack-wizard open_wizard(campus, briefUri, proposal) and reply in 3 plain lines in {lang} + TLDR (python3 {kit} start brief \"GOLIATH\"). "
             "Unless he named other contents: how it works, the components to buy, the total cost.") if (orders(PAGE) or brief_me) else ""
 
 

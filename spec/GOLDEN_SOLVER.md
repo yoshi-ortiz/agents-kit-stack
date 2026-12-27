@@ -16,14 +16,16 @@ Core specs: [WORKFLOW.md](WORKFLOW.md), [ADK.md](ADK.md), [BABYSITTING.md](BABYS
 
 ---
 
-## 2. Unified Artifact: Brief = Projection
+## 2. Two Disjoint State Seams (Merged Only at Read Time)
 
-`brief` and `projection` are synonyms — one deliverable, never two separate tracks.
+Never share one mutable state file across architecture and shift orchestration:
 
-When the President starts cold on a campus or asks for a big picture / status / `"brief me..."`:
-1. **Sidecar:** Open/refresh `ystack-wizard` (`Work Plan & Project Brief` pane) for the active campus.
-2. **HTML Brief / Projection:** Produce one self-contained interactive HTML brief/projection (`methods.py start onboard` / `brief`), carrying a verified failing `Check:` command when work is proposed, cleared by cold visual review (`run.py look --as projection`).
-3. **Chat Reply:** 3 short lines in the President's native language (result/receipt first, what is missing, 1 decision at most if theirs) + 1-line `TLDR:`. Zero internal jargon in chat; code/diffs/agent briefs stay in English.
+| Seam | Purpose | Disjoint State File | Owned By |
+| --- | --- | --- | --- |
+| **a. Project Brief** | **Quality domain architecture** — system invariants, `Dev · Test · Prod` lanes, roadmap units, spacious/legible HTML brief | `~/.claude/adk/state/<campus>/brief.json` (`briefUri`) | Architect / `sketch` |
+| **b. Shift Planning** | **Antitrust productivity** — active Goliath, Shift Proposal Card (`Check:` + cold judge `Builder ≠ Judge`), 10 % marks, facepalm Pareto, open backlog | `~/.claude/adk/state/<campus>/shift.json` (`proposal`) + `rail/shifts.csv`, `marks.jsonl`, `pool.jsonl` | Golden LAB / Babysitter |
+
+`ystack-wizard` merges both read-only into two separate tabs (**Project Brief · Domain** and **Shift Planning · Antitrust**). Chat replies stay ≤ 3 plain lines in the President's native language + 1-line `TLDR:`.
 
 ---
 
