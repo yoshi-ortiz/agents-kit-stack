@@ -3411,6 +3411,49 @@ def onboarded():
             _, start_won = run_door({"hook_event_name": "SessionStart", "cwd": str(root)})
             expect("Won routes check -> sketch", graded == 0 and flow.goal(root).state == "won" and "(kit|fix) + check -> sketch (projection" in start_won and "-> build" not in start_won and "-> ship" not in start_won, True)
 
+            # 4b. cd0b61b7, 2026-12-28: "pre-shift onboarding keeps getting shorther and unexpensive": the last one was in the way of the next, which began from nothing and with no limit
+            import score as score_
+            counted, spends = score_.counted, []
+            score_.counted = lambda since, until="9", project="": {("w", project): {"messages": spends[-1][0], "usd": spends[-1][1]}}
+            try:
+                spends.append((2, 1.2))
+                (flow.CHATS / "a/his.jsonl").write_text(json.dumps({"type": "user", "timestamp": "2099-01-01T00:00:00Z", "message": {"content": "win"}}) + "\n")
+                expect("an onboarding he has not graded stays", run_methods("start", "onboard", "shift-2")[0], 2)
+                (flow.CHATS / "a/his.jsonl").write_text(json.dumps({"type": "user", "timestamp": "2099-01-01T00:00:00Z", "message": {"content": "I approve the projection"}}) + "\n")
+                key = pool_mod.add(root, "ask", "Which colour has the cut?")
+                pool_mod.close(root, key, "answered", his="blue, I said it many times")
+                for do in (["init", "-q"], ["-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-q", "--allow-empty", "-m", "a"]):
+                    subprocess.run(["git", "-C", str(root), *do], check=True, capture_output=True)
+                code_n, out_n = run_methods("start", "onboard", "shift-2")
+                kept_old = list((root / "docs/plan").glob("onboard-*/onboard.md"))
+                expect("the next one starts, with the last one kept", (code_n, len(kept_old)), (0, 1))
+                expect("it may take what the last one took and no more", "2 of 2 of his messages, $1.20 of $1.20" in out_n and "Over" not in out_n, True)
+                expect("what he settled is read before he is asked", "blue, I said it many times" in out_n, True)
+                expect("with no commit to compare, the index is made again", evidence_path(out_n), p1)
+                p1.parent.mkdir(exist_ok=True)
+                p1.write_text("Indexed goal, cold QA critique, tagged giant shadows, mapped campus.\n")
+                p2.write_text("Parallel projection memo.\nCheck: test -f shipped\n")
+                expect("within its budget the hunt is next", evidence_path(run_methods("next")[1]), p3)
+                spends.append((3, 1.2))
+                over = run_methods("next")[1]
+                expect("over its budget it goes to the grade", (evidence_path(over), "Over: ask him nothing more" in over), (p4, True))
+                spends.append((9, 9.0))
+                p4.write_text('His words: "I approve the projection"\n')
+                os.utime(p4, (2e9, 2e9))  # not in the second of the one before it
+                out_3 = run_methods("start", "onboard", "shift-3")[1]
+                expect("a dear one never raises the next", "of 2 of his messages, $9.00 of $1.20" in out_3, True)
+                expect("no commit since: the index is not made again", (p1.is_file(), evidence_path(out_3)), (True, p2))
+                p2.write_text("Parallel projection memo.\nCheck: test -f shipped\n")
+                p4.write_text('His words: "I approve the projection"\n')
+                os.utime(p4, (21e8, 21e8))
+                spends.append((0, 0))
+                expect("a cost nobody counted lowers nothing", "0 of 2 of his messages, $0.00 of $1.20" in run_methods("start", "onboard", "shift-4")[1], True)
+                shutil.rmtree(root / ".git")
+                shutil.rmtree(root / "docs/plan/onboard", ignore_errors=True)
+                (root / "docs/plan/onboard.md").unlink()
+            finally:
+                score_.counted = counted
+
             # 5. Concurrent state safety via public PostToolUse hook + flow.root_it
             with ThreadPoolExecutor(8) as pool:
                 list(pool.map(lambda i: flow.root_it(temp / f"c{i}", f"g{i}", f"words {i}"), range(20)))

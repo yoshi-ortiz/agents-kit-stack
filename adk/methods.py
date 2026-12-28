@@ -9,6 +9,7 @@ nothing is installed or fetched, and a publisher's skill is named when it is on 
 import contextlib
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -103,12 +104,45 @@ def _git_head(root):
     return ""
 
 
-def page(name, now, label="", attempt=1, head=""):
+FIRST = (4, 3.55)  # his messages and dollars: the dearest daily median of a session start, 2026-12-23 to 28; the budget of a first onboarding
+LEAST = (1, .5)  # his yes is one message
+
+
+def spent(root, until="9"):
+    """(his messages, dollars) in the chats of this campus from the start of its onboarding."""
+    import score
+    since = re.search(r"^Started: (\S+)", shown(root, "onboard").read_text(errors="ignore"), re.M)
+    rows = [row for (_, name), row in score.counted(since[1], until, root.name).items() if name == root.name] if since else []
+    return sum(r["messages"] for r in rows), round(sum(r["usd"] for r in rows), 2)
+
+
+def budget(root):
+    """(his messages, dollars) this onboarding may take."""
+    found = re.search(r"^Budget: (\d+) of his messages, \$([\d.]+)", shown(root, "onboard").read_text(errors="ignore"), re.M)
+    return (int(found[1]), float(found[2])) if found else FIRST
+
+
+def again(root, goliath):
+    """Put the last onboarding away, when he graded it: (its folder, the budget of the next one), or None while it is open. What it cost is the most the next may take:
+    "pre-shift onboarding keeps getting shorther and unexpensive" (cd0b61b7, 2026-12-28)."""
+    if not all(closed(root, "onboard", n, goliath) for n in (0, 1, 3)):
+        return None
+    grade = proof(root, "onboard", 3)
+    ended = time.gmtime(grade.stat().st_mtime)
+    took = spent(root, time.strftime("%Y-%m-%dT%H:%M:%SZ", ended))
+    old = shown(root, "onboard").with_name(f"onboard-{time.strftime('%Y%m%d-%H%M%S', ended)}")
+    most = tuple(max(low, min(now or was, was)) for low, now, was in zip(LEAST, took, budget(root)))
+    grade.parent.rename(old)  # a cost of nothing was not measured (an Antigravity chat has no such count): the budget stays
+    shown(root, "onboard").rename(old / "onboard.md")
+    return old, most
+
+
+def page(name, now, label="", attempt=1, head="", most=FIRST):
     source, steps = METHODS[name]
     todo = "\n".join(f"{n + 1}. **{step}** ({who}): {do} Evidence: `{proof(Path(), name, n)}`" for n, (step, who, do, _) in enumerate(steps))
     said = (f"The steps of {name.upper()} in the words of this kit: a starter, not the publisher's product. Source: {source}" if source else f"The steps of a {name}, as this kit does it.")
     goliath, check = (label or "shadow", "pending promotion") if name == "onboard" else (now.goliath, now.check)
-    meta = (f"Attempt: {attempt}/3\n" + (f"HEAD: {head}\n" if head else "")) if name == "onboard" else ""
+    meta = (f"Attempt: {attempt}/3\n" + (f"HEAD: {head}\n" if head else "") + f"Budget: {most[0]} of his messages, ${most[1]:.2f}\n") if name == "onboard" else ""
     return (f"# {name.upper()} starter\n\nGoliath: {goliath}\nCheck: `{check}`\n{meta}Started: {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n\n"
             f"{said}\n\n{todo}\n\nIt ends when the check passes, not when the pages are written.\n")
 
@@ -155,10 +189,16 @@ def main(argv, cwd="."):
                 return refuse(f'a method ends on the check of a Goliath, and none is open. Name it first: python3 {kit} name "GOLIATH" "CHECK" "HIS WORDS"')
             if goliath.strip().lower() != now.goliath.lower():
                 return refuse(f"the open Goliath is `{now.goliath}`")
+        old, most, head = None, FIRST, _git_head(root) if name == "onboard" else ""
+        if name == "onboard" and shown(root, name).is_file() and (last := again(root, now.goliath)):
+            old, most = last
         if shown(root, name).exists() or shown(root, name).with_suffix("").exists():
             return refuse(f"{shown(root, name)} is there already: go on with `next`, or move it and its folder away first")
         shown(root, name).parent.mkdir(parents=True, exist_ok=True)
-        shown(root, name).write_text(page(name, now, goliath, head=_git_head(root) if name == "onboard" else ""))
+        shown(root, name).write_text(page(name, now, goliath, head=head, most=most))
+        if old and head and f"\nHEAD: {head}\n" in (old / "onboard.md").read_text(errors="ignore"):  # nothing moved since: the index still holds
+            proof(root, name, 0).parent.mkdir()
+            shutil.copy(old / proof(root, name, 0).name, proof(root, name, 0))
         print(f"{shown(root, name)}")
         return main(["next"], cwd)
     if argv != ["next"]:
@@ -169,8 +209,16 @@ def main(argv, cwd="."):
     if not mine:
         return refuse("no method was started for the Goliath of this campus: start onboard|brief|bigbang|bmad|gsd|egm \"GOLIATH\"")
     name = max(mine, key=lambda m: shown(root, m).stat().st_mtime)
+    over = False
+    if name == "onboard":
+        import pool
+        took, most = spent(root), budget(root)
+        over = took[0] > most[0] or took[1] > most[1]
+        print(f"Budget: {took[0]} of {most[0]} of his messages, ${took[1]:.2f} of ${most[1]:.2f}." + (" Over: ask him nothing more, skip the hunt, and go to the grade with one shadow in one line above the button." if over else ""))
+        if said := [f'{ask} "{his}"' for _, ask, his in pool.answered(root) if len(his) <= 200][:6]:
+            print("He already settled, never ask it again: " + "; ".join(said))
     for n, (step, who, do, skill) in enumerate(METHODS[name][1]):
-        if not closed(root, name, n, now.goliath):
+        if not closed(root, name, n, now.goliath) and not (over and step == "hunt"):
             print(f"{name} step {n + 1}, {step} ({who}): {do}\nEvidence: {proof(root, name, n).relative_to(root)}")
             if step in DRAWS:
                 import run  # it loads the camera
