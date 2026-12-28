@@ -157,14 +157,20 @@ severity,means
 
 The loop needs six abilities. An app without one of them stops at that step and says so.
 
-| Ability | Claude Code, the only one tried |
-| --- | --- |
-| start an empty session with one ticket | `Agent`, isolation worktree, a named model |
-| start a lead on another campus | `start_session`, only in a chat where he wrote last |
-| order a running elephant | `SendMessage` |
-| look at what it did | `list_events`, then the diff |
-| run the check again | `Bash` |
-| refuse a move | the hook in `adk/door.py` |
+| Ability | Claude Code | Antigravity |
+| --- | --- | --- |
+| start an empty session with one ticket | `Agent`, isolation worktree, a named model | `invoke_subagent` |
+| start a lead on another campus | `start_session`, only in a chat where he wrote last | none tried |
+| order a running elephant | `SendMessage` | `send_message` |
+| look at what it did | `list_events`, then the diff | the diff |
+| run the check again | `Bash` | `run_command` |
+| refuse a move | the hook in `adk/door.py` | the same hook |
+| take his yes or his grade | his words and presses | none: an agent can send a message filed as his |
+| the 10 % look | `get_usage` | none |
+| advice with an order | the hook | dropped: it only allows or refuses |
+| count an onboarding's cost | dollars and messages | none |
+
+Codex, Cursor and Gemini CLI only take tickets through `run.py`: no hook speaks in them.
 
 ## 8. What holds it today
 

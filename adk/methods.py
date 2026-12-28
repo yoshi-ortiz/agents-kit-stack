@@ -220,6 +220,8 @@ def main(argv, cwd="."):
     for n, (step, who, do, skill) in enumerate(METHODS[name][1]):
         if not closed(root, name, n, now.goliath) and not (over and step == "hunt"):
             print(f"{name} step {n + 1}, {step} ({who}): {do}\nEvidence: {proof(root, name, n).relative_to(root)}")
+            if who == "him":
+                print(flow.READ.strip())
             if step in DRAWS:
                 import run  # it loads the camera
                 print(f"Its bar, the same one its judge holds: {run.bar(DRAWS[step])}")

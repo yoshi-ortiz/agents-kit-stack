@@ -8,7 +8,7 @@ He sells YSTACK with five promises. Each one gets a behavior, a command and a pr
 whose proof fails is not advertised. Without his chats two lines of `waste` and one of `methods` say NOT CHECKED, and that is not a pass. A judge decides; the builder never marks its own promise as kept.
 
 **User.** One person who chats an idea and wants a working product without looking after the agents.
-**Claim allowed when all five hold:** "an ADK for Claude Code". It does not deploy agents, and no other app has an adapter.
+**Claim allowed when all five hold:** "an ADK for Claude Code". It does not deploy agents. Antigravity has part of it: `spec/BABYSITTING.md`, section 7.
 
 ## Where each stands
 

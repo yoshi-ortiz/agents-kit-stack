@@ -3371,6 +3371,12 @@ def onboarded():
             p2.write_text("Final projection memo.\nCheck: test -f shipped\n")
             p3.write_text("Recorded President lean quality feedback and warmed shadow hunt.\n")
 
+            # 3c94743d, 2026-12-27: the only onboarding was opened from Antigravity, and nothing said that his yes cannot be read there
+            expect("the grade says where his yes counts", "in Claude Code" in out4 and "in Claude Code" not in out3, True)
+            with contextlib.redirect_stdout(io.StringIO()) as unread:
+                flow.main(["name", "blue cut", "test -f shipped", "words he sent elsewhere"], str(root))
+            expect("so does a promotion it cannot find", "Antigravity" in unread.getvalue(), True)
+
             # Negative + positive case: President approval requires real transcript words
             p4.write_text('His words: "I approve the projection"\n')
             expect("grade blocked without real typed approval", evidence_path(run_methods("next")[1]), p4)
@@ -3420,6 +3426,7 @@ def onboarded():
                 (flow.CHATS / "a/his.jsonl").write_text(json.dumps({"type": "user", "timestamp": "2099-01-01T00:00:00Z", "message": {"content": "win"}}) + "\n")
                 expect("an onboarding he has not graded stays", run_methods("start", "onboard", "shift-2")[0], 2)
                 (flow.CHATS / "a/his.jsonl").write_text(json.dumps({"type": "user", "timestamp": "2099-01-01T00:00:00Z", "message": {"content": "I approve the projection"}}) + "\n")
+                os.utime(flow.CHATS / "a/his.jsonl", (22e8, 22e8))  # as new as what it says: a chat older than the start is not read, and one run in four crossed that second
                 key = pool_mod.add(root, "ask", "Which colour has the cut?")
                 pool_mod.close(root, key, "answered", his="blue, I said it many times")
                 for do in (["init", "-q"], ["-c", "user.name=a", "-c", "user.email=a@b.c", "commit", "-q", "--allow-empty", "-m", "a"]):
