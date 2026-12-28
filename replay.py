@@ -1878,7 +1878,7 @@ def reviewed():
     barred[-1]["message"]["content"][0]["is_error"] = True
     for rows, want in ((barred, False), (crew, True)):
         expect("a start that the app holds for his word may be asked", speaks("pick", rows, "¿Arranco el elefante de Nikkei?"), want)
-    for words, want in (("The map is supposed to show rivers", False), ("esto está mal, no funciona", True), ("wrong again, you ignored me", True), ("the cto is supposed to manage", True), ("it's supposed to inform me each 10%", True)):
+    for words, want in (("The map is supposed to show rivers", False), ("esto está mal, no funciona", True), ("wrong again, you ignored me", True), ("the cto is supposed to manage", True), ("it's supposed to inform me each 10%", True), ("faceplams (implicit and explicit).", True), ("president is ranking this as a claude draft, commit", True), ("save it as a draft", False), ("open the PR as a draft and rank the ideas", False), ("write a claude draft of the letter", False)):  # the last is his, misspelled (65bde27b L1101)
         expect(words, bool(CORRECTS.search(words)), want)
     for close in ('</pasted_content>', '</pasted_content id="588f">'):  # the app repeats the id on the closing tag: what he pasted was heard as his complaint
         expect(close, bool(CORRECTS.search(typed('build this\n<pasted_content id="588f">\nwrong again, you ignored me\n' + close))), False)

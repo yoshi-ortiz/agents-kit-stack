@@ -9,12 +9,12 @@ from pathlib import Path
 NOTE = re.compile(r"(?:Another Claude session sent a message:)?\s*(?:<(cross-session-message|agent-message|side-sessions-event|task-notification|system-reminder|local-command|command-name|ci-monitor)|\[Cross-session (\w+) notice\]|(Background \(from the session that started this one\))|(?:The following is a <SYSTEM_MESSAGE>[^\n]*\n\s*)?(?:<SYSTEM_MESSAGE>\s*\n\s*)?(\[Message\]\s+timestamp=\S+\s+sender=))")
 WORKER = r"\b(?:you|agents?|adk|kit|claude|ceo|cto|execs?|managers?|babysitter|leads?|labs?|elephants?|goldfish|campus|command|my edits|they)\b"
 CORRECTS = re.compile(  # "supposed to" is his complaint only about who does the work, or about what was not done: "the map is supposed to show rivers" is an order
-    rf"face\s?palm\b|already told you|you're not \w+ing|you're blocking|wrong again|\byou (?:just )?(?:ignored|broke)\b|{WORKER}(?:\W+\w+){{0,3}}?\W+(?:supposed|meant) to\b|\b(?:was|were) (?:\w+ )?(?:supposed|meant) to\b"
+    rf"face\s?p(?:al|la)ms?\b|already told you|you're not \w+ing|you're blocking|wrong again|\byou (?:just )?(?:ignored|broke)\b|{WORKER}(?:\W+\w+){{0,3}}?\W+(?:supposed|meant) to\b|\b(?:was|were) (?:\w+ )?(?:supposed|meant) to\b"
     r"|\b(?:supposed|meant) to (?:\w+ )?(?:me\b|spawn|brief|babysit|delegate|order a|launch (?:a )?goldfish)"
     r"|\best[aá]n? mal\b|^\W*no (?:funciona|sirve)\b(?! hoy)|\b(?:esto|eso|sigue|as[ií]) (?:\w+ )?no (?:funciona|sirve)\b|\bya te (?:lo )?(?:dije|hab[ií]a dicho)\b"
     # complaints of d5282935 that he had to name again by hand, as kinds of sentence: why is it so, it is still not so, he swears
     r"|\bwhy (?:is|are)(?: \w+){1,2} (?:\w+ing|blocked|broken|stuck|missing)\b|\bwhy (?:aren|isn|doesn|didn|don|can)'?t\b|\b(?:is|are|was|were|still)(?: still)? not (?:being )?(?:\w+ing|legible|found)\b"
-    r"|\b(?:is|are) hidden\b|\bmal estado\b|\bno (?:substantial|real) win|\bwtf\b|^\W*figure it out\W*$|\bfucked\b|\bcareless\b|\bslop\W*(?:$|\.)|\b(?:this|that|it) (?:is|was) (?:still )?(?:too |so |very )?(?:poor|careless|sloppy)\b|\bbullshit\b|\bstop asking\b|\bthat'?s (?:an? |just an? )(?:sketch|wireframe|draft|mockup|slop)\b|\b(?:too many|any more) facepalms|\byou'?re (?:also )?(?:duplicat|repeat|ignor|patroniz|block)ing\b", re.I | re.M)
+    r"|\b(?:is|are) hidden\b|\bmal estado\b|\bno (?:substantial|real) win|\bwtf\b|^\W*figure it out\W*$|\bfucked\b|\bcareless\b|\bslop\W*(?:$|\.)|\b(?:this|that|it) (?:is|was) (?:still )?(?:too |so |very )?(?:poor|careless|sloppy)\b|\bbullshit\b|\bstop asking\b|\ban? claude draft\b(?! (?:of|for)\b)|\b(?:rank|rat|grad|scor|judg)(?:e|es|ed|ing|s)? (?:\w+ ){1,3}as an? (?:\w+ )?draft\b|\bthat'?s (?:an? |just an? )(?:sketch|wireframe|draft|mockup|slop)\b|\b(?:too many|any more) facepalms|\byou'?re (?:also )?(?:duplicat|repeat|ignor|patroniz|block)ing\b", re.I | re.M)
 SESSION = re.compile(r"local_[0-9a-f-]{8,}")
 ORDER = ("SendMessage", "send_message")
 START = ("start_session", "hand_off_to_session")
