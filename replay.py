@@ -658,6 +658,34 @@ def ticketed():
     return faults
 
 
+def unread_tank():
+    """cd0b61b7, 2026-12-27: 480 calls and one reading of the tank, at 94 %. The next piece waits for a reading, once in that time."""
+    import door
+    faults = []
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp).resolve()
+        was, flow.campus = flow.campus, lambda home: str(home) == str(root)
+        read = json.dumps({"windows": [{"label": "5-hour limit", "percentUsed": 40}]}, indent=2)
+
+        def use(tool, at, result, n):
+            return [{"type": "assistant", "entrypoint": app, "timestamp": f"2026-12-27T21:{at:02}:00Z", "message": {"content": [{"type": "tool_use", "id": f"t{n}", "name": tool, "input": {}}]}},
+                    {"type": "user", "entrypoint": app, "timestamp": f"2026-12-27T21:{at:02}:01Z", "message": {"content": [{"type": "tool_result", "tool_use_id": f"t{n}", "content": result}]}}]
+        try:
+            for name, app, tool, rows, at, held in (
+                    ("nobody read it", "claude-desktop", "Bash", [("Bash", 1, "ok")], 25, True),
+                    ("ten minutes of work", "claude-desktop", "Bash", [("Bash", 1, "ok")], 11, False),
+                    ("it was read", "claude-desktop", "Bash", [("Bash", 1, "ok"), ("mcp__x__get_usage", 20, read)], 30, False),
+                    ("held already", "claude-desktop", "Bash", [("Bash", 1, "ok"), ("Bash", 22, f"[tank] {door.UNREAD} 21 minutes of work.")], 30, False),
+                    ("the reading itself", "claude-desktop", "mcp__x__get_usage", [("Bash", 1, "ok")], 25, False),
+                    ("the CLI has no such tool", "cli", "Bash", [("Bash", 1, "ok")], 25, False)):
+                past = [r for n, (t, m, said) in enumerate(rows) for r in use(t, m, said, n)]
+                if bool(door.unread(Turn({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {}, "cwd": str(root), "at": f"2026-12-27T21:{at}:00Z"}, past))) != held:
+                    faults.append(f"unread tank: {name}: held is not {held}")
+        finally:
+            flow.campus = was
+    return faults
+
+
 def looked():
     """The 10 % look, his grade and his correction, through the hook itself: a copy of the kit, a throwaway home and campus."""
     faults = []
@@ -727,6 +755,8 @@ def looked():
         expect("the shadow is onboarded, not built", all(w in second for w in ("Nothing here is confirmed by him", "build nothing", "BABYSITTING.md", "onboarding")))
         marks = [json.loads(r) for r in (temp / ".claude/adk/marks.jsonl").read_text().splitlines()][-2:]
         expect("each mark is logged", [(m["pct"], m["tokens"], m["confirmed"]) for m in marks], [(10, 701234, False), (20, 1234, False)])
+        half = look(50, transcript_path=str(paid))[1]  # "CONCLUSIVE PRE-SHIFT BEFORE 50% TANK DRAIN" (65bde27b, 2026-12-28)
+        expect("with no Goliath the onboarding ends at half the tank", ("ends at this mark" in half, "ends at this mark" in second), (True, False))
         shutil.rmtree(root / "rail")
 
         flow.log(root, "cut", "test -f done", "red")
@@ -3434,7 +3464,8 @@ def onboarded():
                 code_n, out_n = run_methods("start", "onboard", "shift-2")
                 kept_old = list((root / "docs/plan").glob("onboard-*/onboard.md"))
                 expect("the next one starts, with the last one kept", (code_n, len(kept_old)), (0, 1))
-                expect("it may take what the last one took and no more", "2 of 2 of his messages, $1.20 of $1.20" in out_n and "Over" not in out_n, True)
+                expect("it may take half of what the last one took", "2 of 1 of his messages, $1.20 of $0.60" in out_n, True)
+                spends.append((1, .5))
                 expect("what he settled is read before he is asked", "blue, I said it many times" in out_n, True)
                 expect("with no commit to compare, the index is made again", evidence_path(out_n), p1)
                 p1.parent.mkdir(exist_ok=True)
@@ -3448,13 +3479,13 @@ def onboarded():
                 p4.write_text('His words: "I approve the projection"\n')
                 os.utime(p4, (2e9, 2e9))  # not in the second of the one before it
                 out_3 = run_methods("start", "onboard", "shift-3")[1]
-                expect("a dear one never raises the next", "of 2 of his messages, $9.00 of $1.20" in out_3, True)
+                expect("a dear one never raises the next", "of 1 of his messages, $9.00 of $0.50" in out_3, True)
                 expect("no commit since: the index is not made again", (p1.is_file(), evidence_path(out_3)), (True, p2))
                 p2.write_text("Parallel projection memo.\nCheck: test -f shipped\n")
                 p4.write_text('His words: "I approve the projection"\n')
                 os.utime(p4, (21e8, 21e8))
                 spends.append((0, 0))
-                expect("a cost nobody counted lowers nothing", "0 of 2 of his messages, $0.00 of $1.20" in run_methods("start", "onboard", "shift-4")[1], True)
+                expect("a cost nobody counted lowers nothing", "0 of 1 of his messages, $0.00 of $0.50" in run_methods("start", "onboard", "shift-4")[1], True)
                 shutil.rmtree(root / ".git")
                 shutil.rmtree(root / "docs/plan/onboard", ignore_errors=True)
                 (root / "docs/plan/onboard.md").unlink()
@@ -3631,7 +3662,7 @@ def shift_scored():
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + finished() + remembered() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + finished() + remembered() + graded() + weighed() + strayed() + ticketed() + unread_tank() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:

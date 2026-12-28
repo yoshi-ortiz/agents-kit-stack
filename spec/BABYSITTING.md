@@ -189,11 +189,13 @@ A text line becomes a rule only with a real turn of his (Q24).
 | The check is repeated, not believed | `goal`, for the Goliath's |
 | A cold review of the projection | `card`: no page reaches him before `run.py look` clears it |
 | What he said of one page reaches the next | `run.py bar`: who draws it and who judges it read the same words |
-| An onboarding costs no more than the last | `methods.py start onboard`: its budget; over it, the hunt is skipped |
+| An onboarding costs half of the last | `methods.py start onboard`: its budget; over it, the hunt is skipped |
 | A refused page is finished without his push | `card`: nothing goes back to him with it left at one round |
 | Two failures, then a smaller ticket | `ticket` |
 | The papers have every field | `ticket`, for tickets |
 | The 10 % look, its spend, his yes and the ranked facepalms | `door.py`, on `get_usage` |
+| The tank is read every 20 minutes of work | `door.py`: the next piece waits for `get_usage` |
+| With no Goliath, the onboarding ends at half the tank | `door.py`, at that mark |
 | A cold start onboards, it does not ask or build | `pick`, for the asking; text for the rest; `ticket` refuses a build in the shadow |
 
 ## 9. Where each part comes from

@@ -123,18 +123,18 @@ def budget(root):
 
 
 def again(root, goliath):
-    """Put the last onboarding away, when he graded it: (its folder, the budget of the next one), or None while it is open. What it cost is the most the next may take:
-    "pre-shift onboarding keeps getting shorther and unexpensive" (cd0b61b7, 2026-12-28)."""
+    """Put the last onboarding away, when he graded it: (its folder, the budget of the next one), or None while it is open. The next may take half of what it cost:
+    "REDUCE PRE-SHIFT ONBOARDING; BOTH EXPONENTIALLY" (65bde27b, 2026-12-28)."""
     if not all(closed(root, "onboard", n, goliath) for n in (0, 1, 3)):
         return None
     grade = proof(root, "onboard", 3)
     ended = time.gmtime(grade.stat().st_mtime)
     took = spent(root, time.strftime("%Y-%m-%dT%H:%M:%SZ", ended))
     old = shown(root, "onboard").with_name(f"onboard-{time.strftime('%Y%m%d-%H%M%S', ended)}")
-    most = tuple(max(low, min(now or was, was)) for low, now, was in zip(LEAST, took, budget(root)))
+    most = tuple(max(low, round(min(now, was) / 2, n * 2) if now else was) for n, (low, now, was) in enumerate(zip(LEAST, took, budget(root))))
     grade.parent.rename(old)  # a cost of nothing was not measured (an Antigravity chat has no such count): the budget stays
     shown(root, "onboard").rename(old / "onboard.md")
-    return old, most
+    return old, (int(most[0]), most[1])
 
 
 def page(name, now, label="", attempt=1, head="", most=FIRST):

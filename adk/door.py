@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import timezone
+from datetime import timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -58,7 +58,7 @@ try:
     import mail
     import pool
     from rules import EXCEPTION, MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, here, hint, items, language, poll, shelf, stale, stray, there, took
-    from turn import CORRECTS, NOTE, START, Turn, agy_call, asked, bare, day, five_hours, typed, week
+    from turn import CORRECTS, NOTE, START, Turn, agy_call, asked, bare, day, five_hours, minutes, typed, week
 except Exception as broken:  # one file of the kit does not load
     if __name__ != "__main__" or sys.argv[1:]:
         raise
@@ -273,11 +273,27 @@ def audit(turn, now, tank, since):
     said = f" Due diligence of this mark: this chat spent {tokens:,} tokens{'' if usd is None else f' (${usd:.2f})'} since {since or 'its start'}; for the other seats: python3 {Path(__file__).resolve().parent / 'score.py'} shift {since}. Show him that shift card, in his language: each seat, its share, and what he can open for it. "
     if words:
         said += f'His words ask for this Goliath: "{" ".join(words.split())[:160]}". Name what he can open now for that spend; with nothing, the next order is smaller.'
+    elif tank >= 50 and now.state == "shadow":
+        said += "Half the tank is gone and he promoted no Goliath: the onboarding ends at this mark. Hunt and draw nothing more. Give him one card now: the shadow you would promote, what he can open of it and its price, or stop here."
     else:
         said += f"Nothing here is confirmed by him: build nothing. Go on with the shift onboarding in {GUIDE}, section 3, until he promotes a giant shadow to Goliath."
     if ranks:
         said += " Facepalm Pareto: " + "; ".join(f"{i}. {name}, {times} times, {burnt:,} tokens" for i, (name, times, burnt) in enumerate(ranks, 1)) + "."
     return said
+
+
+EVERY, UNREAD = 20, "The tank was not read in"  # minutes: 91 % went in 178 minutes, 10 % in 20 (2026-12-28)
+
+
+def unread(turn):
+    """The 10 % look hangs on get_usage, and one chat made 480 calls and read it once, at 94 % (cd0b61b7, 2026-12-27): the next piece of work waits for a reading. Only the desktop app has that tool, and a chat without it is held once in that time."""
+    if turn.goldfish or turn.tool not in ("Bash", "Agent", "Edit", "Write") or not flow.campus(turn.home.split(WORKTREE)[0]) or next((r["entrypoint"] for r in reversed(turn.rows) if r.get("entrypoint")), "") != "claude-desktop":
+        return ""
+    window = (day(turn.at) - timedelta(hours=5)).strftime("%Y-%m-%dT%H:%M:%S")
+    recent = [s for s in turn.past if s.at > window]
+    since = next((s.at for s in reversed(recent) if s.tool == "get_usage" or UNREAD in s.result), recent[0].at if recent else turn.at)
+    gone = minutes(since, turn.at)
+    return f"{UNREAD} {gone:.0f} minutes of work. Call get_usage (ToolSearch loads it), do what its mark says, then repeat this call." if gone >= EVERY else ""
 
 
 def look(event):
@@ -566,7 +582,7 @@ def main(event):
                     mark_fired(event, "summon")
                     print(json.dumps(block_payload(event, f"[summon] {why}"), ensure_ascii=False))
                     return 0
-        found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else first(turn, faults)
+        found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("tank", held) if when == "PreToolUse" and (held := unread(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else first(turn, faults)
         if ending and turn.torn:
             faults.append(f"{turn.torn} line{'s' * (turn.torn > 1)} of this chat cannot be read, and {'were' if turn.torn > 1 else 'was'} skipped")
         if not found:
