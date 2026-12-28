@@ -1032,6 +1032,44 @@ def tasted():
     return [f"a {kind} is cleared with nobody judging its taste" for kind in ("brief", "projection", "design") if run.TASTE not in run.KINDS[kind][2]]
 
 
+def hushed():
+    """edbbdeb1, 2026-12-27, rows 731 to 780: three notices of one idle chat brought him three messages, and two of them said that nothing had changed."""
+    import door
+    idle = lambda name, said, at="17:11": f'[Cross-session idle notice] "{name}", which you asked to be notified about, is idle now \u2014 it finished a turn at {at}. Its harness reports: \u00ab{said}\u00bb. This is an automated notice from that session\'s harness'
+    row = lambda kind, content: {"type": kind, "timestamp": "2026-01-01T09:00:00Z", "message": {"content": content}}
+    say = lambda text: row("assistant", [{"type": "text", "text": text}])
+    call = lambda name, **given: row("assistant", [{"type": "tool_use", "id": name, "name": name, "input": given}])
+    one, seen = idle("lead", "page red"), [row("user", idle("lead", "page red")), say("red"), call("SendMessage", to="lead", notify_when_idle=True), say("ok")]
+
+    def held(words, *rows, tool=""):
+        event = {"hook_event_name": "PreToolUse" if tool else "Stop", "tool_name": tool, "tool_input": {"recap": words}, "cwd": "/w/x", "goal": flow.goal(None), "at": "2026-01-01T09:00:30Z", **({} if tool else {"last_assistant_message": words})}
+        return "brings nothing new" in dict(refusals(Turn(event, [row("user", "go"), say("going"), *rows]))).get("watch", "")
+    cases = [("a repeated notice", held("Still being fixed.", *seen, row("user", idle("lead", "page red", "17:40"))), True),
+             ("its box", held("Still being fixed.", *seen, row("user", one), tool="wrap_up"), True),
+             ("a new report", held("The lead took it.", *seen, row("user", idle("lead", "page green"))), False),
+             ("the same words after a new order", held("Red again.", *seen, call("SendMessage", to="lead", message="fix it"), say("sent"), row("user", one)), False),
+             ("a failure it found itself", held("\U0001f534 The page is gone.", *seen, row("user", one)), False),
+             ("a repeat while it still owes him an answer", held("Here is your answer.", *seen, row("user", "and the price?"), call("Bash", command="ls"), row("user", one)), False),
+             ("his own question", held("No changes since then.", *seen, row("user", "anything new?")), False),
+             ("the same command ended twice", held("It ended.", *[r for _ in "ab" for r in (row("user", "<task-notification><task-id>b1</task-id><status>completed</status></task-notification>"), say("ended"))][:-1]), True)]
+    with tempfile.TemporaryDirectory() as folder:
+        chat_ = Path(folder, "c.jsonl")
+        chat_.write_text("".join(json.dumps(r) + "\n" for r in seen))
+        told = lambda text: subprocess.run([sys.executable, door.__file__], input=json.dumps({"hook_event_name": "UserPromptSubmit", "prompt": text, "cwd": folder, "transcript_path": str(chat_), "session_id": "c"}), capture_output=True, text=True, env={**os.environ, "HOME": folder}).stdout
+        cases += [("a repeat is told as it arrives", "brings nothing new" in told(one), True), ("news is not", "brings nothing new" in told(idle("lead", "page green")), False)]
+    if kept("edbbdeb1"):
+        real = [bool("brings nothing new" in dict(refusals(turn)).get("watch", "")) for at, turn in moments(chat("edbbdeb1"), "2026-12-27T23:11:46.9", "2026-12-27T23:12:30") if turn.event["hook_event_name"] == "Stop"]
+        cases.append(("his real chat", real[:2], [True, False]))
+        rows = [r for r in chat("edbbdeb1") if r["timestamp"] < "2026-12-27T23:12:07.99"]
+        cases.append(("its last reply", held_real(rows), True))
+    return [f"hushed: {what}" for what, got, want in cases if got != want]
+
+
+def held_real(rows):
+    last = [s for s in steps(rows) if s.who == "say"][-1].text
+    return "repetido" in last and "brings nothing new" in dict(refusals(Turn({"hook_event_name": "Stop", "cwd": str(ROOT), "goal": flow.goal(None), "at": rows[-1]["timestamp"], "last_assistant_message": last}, rows))).get("watch", "")
+
+
 def shift_card():
     """404070eb, 2026-12-28: "shift card is missing, i don't know what you drained the tank on? (line of command and department productivity)"; then "is mixing suscriptions, claude desktop is logged in suscription R, claude cli in suscription Y"."""
     import score
@@ -3258,7 +3296,7 @@ def shift_scored():
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + shift_card() + tasted() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + shift_card() + tasted() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:

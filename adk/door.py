@@ -48,7 +48,7 @@ try:
     import flow
     import mail
     import pool
-    from rules import MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, here, hint, language, shelf, stray, there, took
+    from rules import EXCEPTION, MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, here, hint, items, language, shelf, stale, stray, there, took
     from turn import CORRECTS, NOTE, START, Turn, asked, bare, day, five_hours, typed, week
 except Exception as broken:  # one file of the kit does not load
     if __name__ != "__main__" or sys.argv[1:]:
@@ -519,6 +519,14 @@ def main(event):
             if NOTE.match(words) and (his := mail.heard(words, event.get("session_id", ""))):
                 print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": his}}]} if agy else {"hookSpecificOutput": {"hookEventName": when, "additionalContext": his}}, ensure_ascii=False))
                 return 0
+        with contextlib.suppress(Exception):
+            if not agy and items(event.get("prompt") or "") and NOTE.match(words):
+                before = Turn(event).past
+                if before and before[-1].text == event["prompt"]:
+                    before = before[:-1]
+                if stale(event["prompt"], before):
+                    print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "additionalContext": f"{EXCEPTION}. Unless you find something broken, finished or his to decide, write him nothing: no text, no recap, no TLDR. Keep what will wake you, and end."}}))
+                    return 0
         if not NOTE.match(words):
             said = [corrected_now(event, typed(words))] if (corrected := CORRECTS.search(typed(words))) else []
             with contextlib.suppress(Exception):

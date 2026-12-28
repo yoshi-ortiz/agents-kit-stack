@@ -505,9 +505,44 @@ def pick(turn):
         return f"This is yours to decide, not his: {turn.ask!r}. Decide it, order it, and bring him the result." + (" What he wants of the ADK is written in spec/: read it there." if kit else "")
 
 
+NOTICE = re.compile(r'\[Cross-session idle notice\] "(?P<who>[^"]*)".*?reports: \u00ab(?P<said>.*?)\u00bb'
+                    r'|The session "(?P<title>[^"]*)"[^\n]{0,200}?finished a turn.*?It reported[^:]*: "(?P<report>.*?)"\s*Read it'
+                    r"|<task-id>(?P<task>[^<]*)</task-id>.*?<status>(?P<status>[^<]*)</status>", re.S)
+SAME = r"\b(?:sin (?:cambios|novedad(?:es)?)|no hay (?:novedad(?:es)?|cambios)|nada (?:nuevo|cambi[oó])|no cambia nada|no changes?|nothing (?:new|has changed|changed))\b"
+NEWS = "[\U0001f534❓✅]"  # broken, his to decide, or done: a line he wants even when a notice brought it
+EXCEPTION = "This notice brings nothing new"
+
+
+def items(text):
+    """What the automatic notices in this text report: {(who, what)}."""
+    return {tuple(" ".join(part.split()) for part in found.groups() if part is not None) for found in NOTICE.finditer(text)}
+
+
+def stale(text, before):
+    """This text is only notices, and each was seen since the last order or edit of this chat, or says itself that nothing changed."""
+    moved = max((i for i, s in enumerate(before) if s.tool in ORDER and str(s.given.get("message") or "").strip() or s.tool in (*START, "Agent", "Edit", "Write")), default=-1)
+    known = set().union(*(items(s.text) for s in before[moved + 1:] if s.who == "note"))
+    return bool(found := items(text)) and all(item in known or re.search(SAME, item[-1], re.I) and not re.search(NEWS, item[-1]) for item in found)
+
+
+def quiet(turn):
+    """A turn only a notice opened, about to tell him that nothing changed: he manages by exception (edbbdeb1, 23:11 to 23:12)."""
+    if turn.tool not in ("", "wrap_up") or turn.goldfish or not turn.past or turn.past[turn.opened].who != "note" or re.search(NEWS, turn.words):
+        return ""
+    him = max((i for i, s in enumerate(turn.before) if s.who == "him"), default=-1)
+    owed = him >= 0 and not any(s.who == "say" for s in turn.before[him:])
+    worked = any(s.tool in ("Edit", "Write", *START, "Agent") or s.tool in ORDER and str(s.given.get("message") or "").strip() for s in turn.now)
+    note = turn.past[turn.opened].text
+    if owed or worked or not items(note) or not (stale(note, turn.before) or re.search(SAME, turn.words, re.I)):
+        return ""
+    return f"{EXCEPTION}: write him nothing, no recap and no TLDR. Keep what will wake you, and end. He hears when something breaks, is finished, or needs him."
+
+
 @rule(REPLY, ends=True)
 def watch(turn):
     """Read ordered sessions before writing him."""
+    if why := quiet(turn):
+        return why
     for session, i in ordered(turn.before, wrote=turn.lab).items():  # a lead's messages go up, to report
         # shortcut: one look after the order is enough; ask again by age when a session he waits for finishes after that look
         if minutes(turn.past[i].at, turn.at) >= (2 if session in ordered(turn.before, wrote=False) else 10) and not seen(session, turn.past[i + 1:]):
