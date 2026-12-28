@@ -195,9 +195,8 @@ A text line becomes a rule only with a real turn of his (Q24).
 | The papers have every field | `ticket`, for tickets |
 | The 10 % look, its spend, his yes and the ranked facepalms | `door.py`, on `get_usage` |
 | The tank is read every 20 minutes of work | `door.py`: the next piece waits for `get_usage` |
-| The kit takes at most half of a tank | `door.py`: `kit_share` tells it, `capped` holds a new helper |
+| At half the tank the kit, and a start with no Goliath, stop until his card, on every host | `door.py`: `halved`; `tank.py` measures |
 | What he reads has no word of the kit | `flow.INSIDE`, in `summon.py` and in the rule `tongue` |
-| With no Goliath, the onboarding ends at half the tank | `door.py`, at that mark |
 | A cold start onboards, it does not ask or build | `pick`, for the asking; text for the rest; `ticket` refuses a build in the shadow |
 
 ## 9. Where each part comes from

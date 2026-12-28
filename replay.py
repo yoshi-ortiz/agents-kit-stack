@@ -20,6 +20,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from datetime import datetime, timedelta
 from functools import cache
 from pathlib import Path
 
@@ -27,12 +28,13 @@ ROOT = Path(__file__).resolve().parent
 SCRATCH = tempfile.TemporaryDirectory()  # what the kit keeps for him is never written by the exam
 sys.path.insert(0, str(ROOT / "adk"))
 import flow  # noqa: E402
+import tank  # noqa: E402
 from door import CORRECTS, OPEN, refusals  # noqa: E402
 from rules import RULES, hint, stray, verbatim, written  # noqa: E402
 from score import session  # noqa: E402
 from turn import WAKE, Turn, steps, typed  # noqa: E402
 
-flow.CHECKS, flow.ROOTS = Path(SCRATCH.name) / "checks", Path(SCRATCH.name) / "roots.json"
+flow.CHECKS, flow.ROOTS, tank.HOME = Path(SCRATCH.name) / "checks", Path(SCRATCH.name) / "roots.json", Path(SCRATCH.name) / "tank"
 NAMED = {"ticket": "No goliath is named",  # any old brief lacks fields: the reason must name what he complained about
          "2026-12-23T04:06": WAKE, "2026-12-23T09:02": "forbids what that skill does", "2026-12-24T21:40": "It names no skill", "2026-12-23T05:23": "still open in front of him", "2026-12-21T00:10": "You stop for the tank", "2026-12-20T22:37": "Work does not wait for a reset", "2026-12-16T03:17": "You stop to ask for a go",
          "2026-12-24T19:33": "This proof waits for days", "2026-12-25T08:20": "want less so that a check passes",
@@ -686,22 +688,49 @@ def unread_tank():
     return faults
 
 
-def kit_cap():
-    """"50% is ok for the ADK" (65bde27b, 2026-12-28): the kit took 58 % of a tank. Past half it starts no new helper until the tank is new."""
+def half_tank():
+    """65bde27b, 2026-12-28: "CONCLUSIVE PRE-SHIFT BEFORE 50% TANK DRAIN". Only a chat with get_usage was ever stopped; now each host is, once, until his card."""
     import door
-    kept, faults = (door.FULL, door.KIT, flow.campus), []
+    was, faults = (tank.HOME, door.KIT, flow.campus, flow.goal, subprocess.Popen), []
+    asks = [{"type": "tool_use", "id": "a", "name": "AskUserQuestion", "input": {}}]
+    began = {"type": "user", "timestamp": "2026-12-28T04:00:00Z", "message": {"content": "go"}}
+    card = lambda bad: [{"type": "assistant", "timestamp": "2026-12-28T05:01:00Z", "message": {"content": asks}}, {"type": "user", "timestamp": "2026-12-28T05:01:09Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "a", "content": "x", "is_error": bad}]}}]
     with tempfile.TemporaryDirectory() as temp:
+        tank.HOME, door.KIT, flow.campus = Path(temp) / "tank", Path("/w/kit"), lambda home: Path(home) if home.startswith("/w/") else None
+        spawned = []
+        subprocess.Popen = lambda command, **_: spawned.append(command[-1])
         try:
-            door.FULL, door.KIT, flow.campus = Path(temp) / "full", Path(temp), lambda home: Path(home)
-            for name, home, tool, full, held in (("no limit reached", temp, "Agent", "", False), ("past half", temp, "Agent", "2026-12-28T06:30:00.12+00:00", True), ("its open work", temp, "Edit", "2026-12-28T06:30:00Z", False),
-                                                 ("a new tank", temp, "Agent", "2026-12-28T04:30:00Z", False), ("his projects", "/w/box", "Agent", "2026-12-28T06:30:00Z", False)):
-                door.FULL.unlink(missing_ok=True)
-                if full:
-                    door.FULL.write_text(full)
-                if bool(door.capped(Turn({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {}, "cwd": home, "at": "2026-12-28T05:00:00Z"}, []))) != held:
-                    faults.append(f"kit cap: {name}: held is not {held}")
+            def held(app="cli", percent=50, home="/w/box", state="shadow", tool="Bash", command="npm test", after=(), at="05:02", chat="c", login=""):
+                flow.goal = lambda root: flow.Goal(state, "", "", "", root)
+                tank.keep(login or {"claude-desktop": "desktop"}.get(app, app), {"percent": percent, "until": "2026-12-28T06:30:00"})
+                first = {"type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "go", "created_at": "2026-12-28T04:00:00Z"} if app == "antigravity" else {**began, "entrypoint": app}
+                return bool(door.halved(Turn({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {"command": command}, "cwd": home, "session_id": chat, "at": f"2026-12-28T{at}:00+00:00"}, [first, *after])))
+            for name, want, more in (
+                    ("the command line", True, {}), ("its other name", True, {"app": "sdk-cli", "login": "cli"}), ("Antigravity", True, {"app": "antigravity"}), ("the app", True, {"app": "claude-desktop"}),
+                    ("under half", False, {"percent": 49}), ("a promoted Goliath", False, {"state": "hunting"}), ("the kit has no such pass", True, {"state": "hunting", "home": "/w/kit"}), ("the last one is won", True, {"state": "won"}),
+                    ("no campus", False, {"home": "/x"}), ("a new tank", False, {"at": "06:31"}), ("the card can be made", False, {"command": 'cd /w/box && python3 /w/kit/adk/summon.py . {}'}), ("open work is committed", False, {"command": "git commit -m x"}),
+                    ("the kit's file is no pass", True, {"command": "sed -i s/a/b/ adk/turn.py"}), ("reading", False, {"tool": "Read"}), ("a helper", True, {"tool": "Agent"})):
+                (tank.HOME / "held.json").unlink(missing_ok=True)
+                if held(**more) != want:
+                    faults.append(f"half tank: {name}: held is not {want}")
+            (tank.HOME / "held.json").unlink(missing_ok=True)
+            got = [held(at="05:00"), held(), held(after=card(True)), held(after=card(False)), held(chat="d", after=card(False)), held(after=[{**began, "timestamp": "2026-12-28T05:01:00Z"}])]
+            if got != [True, True, True, False, True, False]:
+                faults.append(f"half tank: it holds until his card or his word: {got}")
+            (tank.HOME / "cli.json").unlink()
+            if (tank.read("cli", "2026-12-28T05:00:00"), tank.read("cli", "2026-12-28T05:00:00"), tank.read("desktop", "2027-01-01T00:00:00")) != (0, 0, 0) or spawned != ["cli"]:
+                faults.append(f"half tank: an old reading is measured once, in the background: {spawned}")
+            usage = {"command": {"data": {"groups": [{"buckets": [{"window": "weekly", "remaining_fraction": .08}, {"window": "5h", "remaining_fraction": .5223, "reset_time": "2026-12-28T07:07:32Z"}]}, {"buckets": [{"window": "5h", "disabled": True, "remaining_fraction": 0}]}]}}}
+            if tank.quota(json.dumps(usage)) != (47.8, "2026-12-28T07:07:32Z"):
+                faults.append("half tank: Antigravity's own numbers are misread")
         finally:
-            door.FULL, door.KIT, flow.campus = kept
+            tank.HOME, door.KIT, flow.campus, flow.goal, subprocess.Popen = was
+    # the two chats that drained it, priced as the command line would: past half before the true tank was (91 and 94 % at their only readings)
+    for session, at, state in (("cd0b61b7", "2026-12-27T22:05:00", "shadow"), ("65bde27b", "2026-12-28T03:13:30", "shadow")):
+        if kept(session):
+            since = (datetime.fromisoformat(at) - timedelta(hours=5)).isoformat()
+            if (percent := tank.estimate(since, at, "desktop")) < 50:
+                faults.append(f"half tank: {session} was not stopped at {at}: {percent:.0f} %")
     return faults
 
 
@@ -774,8 +803,6 @@ def looked():
         expect("the shadow is onboarded, not built", all(w in second for w in ("Nothing here is confirmed by him", "build nothing", "BABYSITTING.md", "onboarding")))
         marks = [json.loads(r) for r in (temp / ".claude/adk/marks.jsonl").read_text().splitlines()][-2:]
         expect("each mark is logged", [(m["pct"], m["tokens"], m["confirmed"]) for m in marks], [(10, 701234, False), (20, 1234, False)])
-        half = look(50, transcript_path=str(paid))[1]  # "CONCLUSIVE PRE-SHIFT BEFORE 50% TANK DRAIN" (65bde27b, 2026-12-28)
-        expect("with no Goliath the onboarding ends at half the tank", ("ends at this mark" in half, "ends at this mark" in second), (True, False))
         shutil.rmtree(root / "rail")
 
         flow.log(root, "cut", "test -f done", "red")
@@ -3688,7 +3715,7 @@ def shift_scored():
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + finished() + remembered() + graded() + weighed() + strayed() + ticketed() + unread_tank() + kit_cap() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + finished() + remembered() + graded() + weighed() + strayed() + ticketed() + unread_tank() + half_tank() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:

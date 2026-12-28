@@ -113,7 +113,7 @@ def seat(home, title):
     return "babysitter" if "babysitter" in title.lower() else "adk cooker" if Path(home).name in KITCHENS else "campus lead"
 
 
-def shift(since, chats=None):
+def shift(since, chats=None, until="9"):
     """[(usd, tokens, login, campus, seat, what)], dearest first: each chat and each helper it called, by the work it was called for."""
     start, found = datetime.fromisoformat(since[:19] + "+00:00").timestamp(), []
     claude_chats = [p for p in chats if p.name != "transcript.jsonl"] if chats is not None else [p for p in Path.home().glob(".claude/projects/*/*.jsonl") if p.stat().st_mtime >= start]
@@ -130,7 +130,7 @@ def shift(since, chats=None):
                         home, title = home or r.get("cwd") or "", r.get("customTitle") or r.get("aiTitle") or title
                     if file == path and r.get("entrypoint") == "claude-desktop":
                         login = "desktop"
-                    if str(r.get("timestamp") or "") >= since[:19]:
+                    if since[:19] <= str(r.get("timestamp") or "") < until:
                         rows.append(r)
             ids = {(r.get("message") or {}).get("id") for r in rows if r.get("type") == "assistant"} - {None}
             tokens, usd = spent([r for r in rows if r.get("type") != "assistant" or (r.get("message") or {}).get("id") not in seen])

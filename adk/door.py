@@ -57,6 +57,7 @@ try:
     import flow
     import mail
     import pool
+    import tank as fuel
     from rules import EXCEPTION, MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, here, hint, items, language, poll, shelf, stale, stray, there, took
     from turn import CORRECTS, NOTE, START, Turn, agy_call, asked, bare, day, five_hours, minutes, typed, week
 except Exception as broken:  # one file of the kit does not load
@@ -273,8 +274,6 @@ def audit(turn, now, tank, since):
     said = f" Due diligence of this mark: this chat spent {tokens:,} tokens{'' if usd is None else f' (${usd:.2f})'} since {since or 'its start'}; for the other seats: python3 {Path(__file__).resolve().parent / 'score.py'} shift {since}. Show him that shift card, in his language: each seat, its share, and what he can open for it. "
     if words:
         said += f'His words ask for this Goliath: "{" ".join(words.split())[:160]}". Name what he can open now for that spend; with nothing, the next order is smaller.'
-    elif tank >= 50 and now.state == "shadow":
-        said += "Half the tank is gone and he promoted no Goliath: the onboarding ends at this mark. Hunt and draw nothing more. Give him one card now: the shadow you would promote, what he can open of it and its price, or stop here."
     else:
         said += f"Nothing here is confirmed by him: build nothing. Go on with the shift onboarding in {GUIDE}, section 3, until he promotes a giant shadow to Goliath."
     if ranks:
@@ -282,21 +281,24 @@ def audit(turn, now, tank, since):
     return said
 
 
-KIT, FULL, CAP = Path(flow.__file__).resolve().parent.parent, Path.home() / ".claude/adk/kit-full", 50  # "50% is ok for the ADK" (65bde27b, 2026-12-28)
+KIT, CAP = Path(flow.__file__).resolve().parent.parent, 50  # "50% is ok for the ADK" (65bde27b, 2026-12-28)
+PASSES = re.compile(r"\s*(?:cd \S+ *(?:&&|;)\s*)?(?:git (?:add|commit|status|diff|log)\b|python3 \S*(?:adk/(?:summon|pool|flow|methods|score|grades|facepalm)|check|replay)\.py\b)")  # what the card and the commit of the open work need
 
 
-def kit_share(tank, reset):
-    """The percent of this tank that went to the kit's own chats, by their dollars in the desktop login."""
-    import score
-    rows = [(usd or 0, where) for usd, _, login, where, *_ in score.shift((day(reset) - timedelta(hours=5)).strftime("%Y-%m-%dT%H:%M:%SZ")) if login == "desktop"]
-    return tank * sum(usd for usd, where in rows if where == KIT.name) / (sum(usd for usd, _ in rows) or 1)
-
-
-def capped(turn):
-    """Past his limit the kit starts no new helper in this tank; what is open can still be finished and committed."""
-    if turn.goldfish or turn.tool != "Agent" or flow.campus(turn.home.split(WORKTREE)[0]) != KIT or not FULL.is_file():
+def halved(turn):
+    """Half the tank: a start with no Goliath and the kit's own work stop on every host, until he is given one card or writes again. "CONCLUSIVE PRE-SHIFT BEFORE 50% TANK DRAIN" (65bde27b, 2026-12-28)"""
+    root = flow.campus(turn.home.split(WORKTREE)[0])
+    if turn.goldfish or turn.tool not in ("Bash", "Agent", "Edit", "Write") or not root or turn.tool == "Bash" and PASSES.match(str(turn.given.get("command"))):
         return ""
-    return f"The kit took its {CAP} % of this tank: write what is left in the pool, and leave the rest to his projects." if minutes(turn.at, FULL.read_text()) > 0 else ""
+    if root != KIT and here(turn).state not in ("shadow", "won") or (percent := fuel.read(fuel.host(turn), turn.at)) < CAP:
+        return ""
+    chat, holds = turn.event.get("session_id") or "x", {k: at for k, at in fuel.kept("held").items() if minutes(at, turn.at) < 300}
+    if chat in holds and any(s.at[:19] > holds[chat][:19] and (s.who == "him" or s.tool in ("AskUserQuestion", "wrap_up") and s.result and not s.error) for s in turn.past):
+        return ""
+    if chat not in holds:
+        fuel.keep("held", {**holds, chat: turn.at})
+    return (f"{percent:.0f} % of the tank is gone and " + ("this is the kit's own work" if root == KIT else "he promoted no Goliath") + ": start nothing more. Commit what is open, then give him one card "
+            f"(python3 {shlex.quote(str(KIT / 'adk/summon.py'))}): the one you would promote, what he can open of it and its price, or stop here. His answer opens the work again.")
 
 
 EVERY, UNREAD = 20, "The tank was not read in"  # minutes: 91 % went in 178 minutes, 10 % in 20 (2026-12-28)
@@ -320,6 +322,7 @@ def look(event):
     if not read:
         return
     tank, now = read[0], here(turn)
+    fuel.save("desktop", *read)  # for his other chats, and for `halved`
     full = max(tank, week(json.dumps(event.get("tool_response")))) >= 95
     handoff = f" The tank is at 95 % or more: write the handoff in NEXT.md and move the open ticket now: {MOVE_TICKET}."
     if not now.root and not flow.campus(turn.home.split(WORKTREE)[0]):  # no campus; with one, its record cannot be read
@@ -363,10 +366,6 @@ def look(event):
             elif mine and flow.half(now):
                 context += " Half of its time is gone and its check is red: order the smallest piece he can open now."
             bare = now.state in flow.OPEN and not flow.rooted(now)
-            if now.root == KIT and tank >= CAP and read[1] and (share := kit_share(tank, read[1])) >= CAP:
-                FULL.write_text(read[1])
-                line += f" · kit {share:.0f} %"
-                context += f" The kit itself took {share:.0f} % of this tank, and his limit is {CAP} %: finish and commit what is open, start no other repair, and give the rest to his projects."
             if open_:
                 line += f" · {open_} {his['waiting']}"
                 context += " " + pool.brief(now.root)
@@ -603,7 +602,7 @@ def main(event):
                     mark_fired(event, "summon")
                     print(json.dumps(block_payload(event, f"[summon] {why}"), ensure_ascii=False))
                     return 0
-        found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("tank", held) if when == "PreToolUse" and (held := capped(turn) or unread(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else first(turn, faults)
+        found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("tank", held) if when == "PreToolUse" and (held := halved(turn) or unread(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else first(turn, faults)
         if ending and turn.torn:
             faults.append(f"{turn.torn} line{'s' * (turn.torn > 1)} of this chat cannot be read, and {'were' if turn.torn > 1 else 'was'} skipped")
         if not found:
