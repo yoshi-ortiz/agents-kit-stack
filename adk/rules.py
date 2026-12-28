@@ -448,7 +448,9 @@ def unseen(turn):
     else:  # a link in what he reads, or his chat calling finished a design it has just opened
         shown = [f for link in re.findall(r"\]\(([^)\n]+)\)", turn.words) if draft(f := unquote(link).removeprefix("file://")) or re.search(OPENS_ALONE, f, re.I) and "://" not in f]
         shown += [f for s in turn.now if s.tool == "Read" and draft(f := str(s.given.get("file_path")))] if re.search(FINISHED, turn.words, re.I) else []
-    from summon import own
+    if not shown:
+        return ""
+    from summon import own  # it loads the whole kit: only when there is a page to look at
     clear = {r["page"] for r in verdicts() if r["clear"]}
     for one in shown:
         path = Path(turn.home, one).expanduser() if isinstance(one, str) else None
