@@ -1121,6 +1121,8 @@ def summoned():
             bad += [f"summoned: the graphs do not show his numbers: {bars}"] * (bars != [("", "", "100.0"), ("", "", "100.0"), ("far", "40.0", ""), ("green", "25.0", ""), ("blocked", "50.0", ""), ("red", "25.0", "")])
             empty = summon.page({**whole, "tank": {**whole["tank"], "percent": None, "logins": []}, "line": [], "departments": [{"campus": "box", "green": 0, "red": 0, "blocked": 0}]}, summon.words())
             bad += ["summoned: a bar drawn from nothing"] * ("<i" in empty.split("<main>")[1])
+            unpriced = summon.page(summon.build("/w/box", [lever], [(None, 2500000, "antigravity", "box", "campus lead", "x")]), summon.words())
+            bad += ["summoned: Antigravity's tokens are shown as free"] * ("$0.00" in unpriced or "2.5 M tokens" not in unpriced)
             (home / "summon.json").write_text(json.dumps(whole))
             (home / "summon.html").write_text(drawn_)
             bad += ["summoned: its own card is not known"] * (not summon.own(home / "summon.html"))

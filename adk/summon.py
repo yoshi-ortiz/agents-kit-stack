@@ -21,10 +21,10 @@ SCHEMA = Path(__file__).with_name("summon.schema.json")
 SEATS = ("babysitter", "adk cooker", "campus lead", "goldfish", "helper")
 WORDS = {
     "spanish": {"title": "Tarjeta de turno", "from": "Desde la marca de las {}", "part": "Cada barra es su parte del total.", "tank": "Tanque y gasto", "at": "del tanque usado en esa marca", "stop": "Tope {} %", "spent": "gastado desde entonces", "line": "Gasto por línea de mando", "departments": "Tickets por campus", "levers": "Tu decisión en {}", "green": "Verdes", "red": "Rojos", "blocked": "Parados",
-                "yes": "Sí", "no": "No", "best": "Recomendado", "press": "Contesta con los botones del chat.", "seat": "Quién y en qué", "where": "Campus", "none": "Nada desde la última marca", "desktop": "App de escritorio", "cli": "Línea de comandos", "antigravity": "Antigravity", "chats": "Chats", "note": "Dólares a precio de lista. Cada cuenta tiene su propio tanque.",
+                "yes": "Sí", "no": "No", "best": "Recomendado", "press": "Contesta con los botones del chat.", "seat": "Quién y en qué", "where": "Campus", "none": "Nada desde la última marca", "desktop": "App de escritorio", "cli": "Línea de comandos", "antigravity": "Antigravity", "unpriced": "sin precio", "chats": "Chats", "note": "Dólares a precio de lista. Cada cuenta tiene su propio tanque.",
                 "babysitter": "Babysitter", "adk cooker": "Cocinero del kit", "campus lead": "Líder de campus", "goldfish": "Goldfish", "helper": "Ayudante"},
     "": {"title": "Shift card", "from": "Since the {} mark", "part": "Each bar is its part of the total.", "tank": "Tank and spend", "at": "of the tank used at that mark", "stop": "Stop at {} %", "spent": "spent since then", "line": "Spend by line of command", "departments": "Tickets by campus", "levers": "Your decision in {}", "green": "Green", "red": "Red", "blocked": "Blocked",
-         "yes": "Yes", "no": "No", "best": "Recommended", "press": "Answer with the buttons in the chat.", "seat": "Who, and on what", "where": "Campus", "none": "Nothing since the last mark", "desktop": "Desktop app", "cli": "Command line", "antigravity": "Antigravity", "chats": "Chats", "note": "US dollars at list price. Each login has its own tank.",
+         "yes": "Yes", "no": "No", "best": "Recommended", "press": "Answer with the buttons in the chat.", "seat": "Who, and on what", "where": "Campus", "none": "Nothing since the last mark", "desktop": "Desktop app", "cli": "Command line", "antigravity": "Antigravity", "unpriced": "no price", "chats": "Chats", "note": "US dollars at list price. Each login has its own tank.",
          "babysitter": "Babysitter", "adk cooker": "Kit cooker", "campus lead": "Campus lead", "goldfish": "Goldfish", "helper": "Helper"}}
 STOP = 95  # percent of the tank: he wants work until here
 KINDS = {"object": dict, "array": list, "string": str, "integer": int, "number": (int, float), "null": type(None)}
@@ -127,10 +127,11 @@ def page(card, w):
     choice = lambda v, k: f"<div{' class=best' if v['recommend'] == k else ''}><dt>{w[k]}{' <em>' + w['best'] + '</em>' if v['recommend'] == k else ''}</dt><dd>{e(v[k])}</dd></div>"
     levers = "".join(f"<div class=lever><strong>{e(v['question'])}</strong><p>{e(v['item'])}</p><dl>{choice(v, 'yes')}{choice(v, 'no')}</dl></div>" for v in card["levers"])
     none = f"<p class=note>{w['none']}</p>"
+    money = lambda usd, login: w["unpriced"] if login == "antigravity" else f"${usd:,.2f}"  # its transcript holds tokens and no price: $0.00 would be false
     wide = lambda n, most: f"width:{100 * n / most:.1f}%"
-    spend = "".join(f"<div class=kpi><b>${x['usd']:,.2f}</b> {w['spent']}<small>{w[x['login']]}</small></div>" for x in card["tank"]["logins"])
+    spend = "".join(f"<div class=kpi><b>{f'{x['tokens'] / 1e6:,.1f} M tokens' if x['login'] == 'antigravity' else money(x['usd'], x['login'])}</b> {w['spent']}<small>{w[x['login']]}</small></div>" for x in card["tank"]["logins"])
     spent = {x["login"]: x["usd"] or 1 for x in card["tank"]["logins"]}  # a bar is the part of its own total: two logins are never added
-    line = "".join(f"<tbody><tr><td><b>{w[s['seat']]}</b>, {e(s['campus'])}{', ' + w[s['login']].lower() if len(card['tank']['logins']) > 1 else ''}<small>{e(plain(s['work']))}</small></td><td class=n>{s['chats']}</td><td class=n>${s['usd']:,.2f}</td></tr>"
+    line = "".join(f"<tbody><tr><td><b>{w[s['seat']]}</b>, {e(s['campus'])}{', ' + w[s['login']].lower() if len(card['tank']['logins']) > 1 else ''}<small>{e(plain(s['work']))}</small></td><td class=n>{s['chats']}</td><td class=n>{money(s['usd'], s['login'])}</td></tr>"
                    f"<tr><td colspan=3><div class=bars aria-hidden=true>{f'<i style={wide(s['usd'], spent[s['login']])}></i>' if s['usd'] else ''}</div></td></tr></tbody>" for s in sorted(card["line"], key=lambda s: -s["usd"]))
     states = "green", "blocked", "red"  # green and red never touch: some eyes do not tell them apart
     count = {k: sum(d[k] for d in card["departments"]) for k in states}
@@ -142,7 +143,7 @@ def page(card, w):
     gauge = f"<div class=kpi><b>{round(full)} %</b> {w['at']}</div><div class=gauge><i class={'over' if full >= STOP else 'near' if full >= STOP - 10 else 'far'} style={wide(min(full, 100), 100)}></i><span style=left:{STOP}%></span></div><p class=stop>{w['stop'].format(STOP)}</p>" if full is not None else ""
     return (f"<!doctype html><html lang={'es' if w is WORDS['spanish'] else 'en'}><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>{w['title']}</title><style>{STYLE}</style><main>"
             f"<header><h1>{w['title']}</h1><p>{w['from'].format(at)}</p></header><div class=col><section><h2>{w['levers'].format(e(card['campus']))}</h2>{levers}<p class=note>{w['press']}</p></section>"
-            f"<section><h2>{w['line']}</h2>" + (f"<table><thead><tr><th>{w['seat']}</th><th class=n><b>{sum(s['chats'] for s in card['line'])}</b>{w['chats']}</th><th class=n>{f'<b>${next(iter(card['tank']['logins']))['usd']:,.2f}</b>' if len(card['tank']['logins']) == 1 else ''}USD</th></tr></thead>{line}</table><p class=note>{w['part']}</p>" if line else none) + "</section></div>"
+            f"<section><h2>{w['line']}</h2>" + (f"<table><thead><tr><th>{w['seat']}</th><th class=n><b>{sum(s['chats'] for s in card['line'])}</b>{w['chats']}</th><th class=n>{f'<b>{money(card['tank']['logins'][0]['usd'], card['tank']['logins'][0]['login'])}</b>' if len(card['tank']['logins']) == 1 else ''}USD</th></tr></thead>{line}</table><p class=note>{w['part']}</p>" if line else none) + "</section></div>"
             f"<div class=col><section><h2>{w['tank']}</h2>{gauge}<div class=spend>{spend}</div>{'' if spend else none}<p class=note>{w['note']}</p></section>"
             f"<section><h2>{w['departments']}</h2>" + (f"<table><thead><tr><th>{w['where']}</th>{total}</tr></thead>{done}</table><p class=note>{w['part']}</p>" if done else none) + "</section></div></main></html>\n")
 
