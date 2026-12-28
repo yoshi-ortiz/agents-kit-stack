@@ -1132,6 +1132,28 @@ def summoned():
     return bad
 
 
+def plugged():
+    """The plugin carries the same hooks as the installer, holds only his campuses, never runs twice, and its voice says what he asked of it (his order of 2026-12-28)."""
+    import door
+    book = json.loads((ROOT / "adk/.claude-plugin/plugin.json").read_text())
+    shape = lambda hooks: {when: [(g.get("matcher"), [{k: v for k, v in h.items() if k != "command"} for h in g["hooks"]]) for g in groups] for when, groups in hooks.items()}
+    bad = ["plugged: its hooks are not the installer's"] * (shape(book["hooks"]) != shape(json.loads(door.settings())["hooks"])) + ["plugged: no wizard"] * ("server.py" not in str(book["mcpServers"].get("ystack-wizard")))
+    voice = (ROOT / "adk" / book["outputStyles"] / "executive-assistant.md").read_text()
+    bad += [f"plugged: the voice lacks {word}" for word in ("name: executive-assistant", "keep-coding-instructions: true", "OWNER_LANGUAGE", "result first", "`TLDR:`", "AskUserQuestion") if word not in voice]
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder).resolve()
+        campus, other = home / "campus", home / "other"
+        for one in (campus / ".claude", other, home / ".claude"):
+            one.mkdir(parents=True)
+        (home / ".claude/campuses.json").write_text(json.dumps([str(campus)]))
+        command = book["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+        said = lambda at, kit=ROOT / "adk": (ran := subprocess.run(["sh", "-c", command.replace("${CLAUDE_PLUGIN_ROOT}", str(kit))], input=json.dumps({"hook_event_name": "SessionStart", "cwd": str(at)}), cwd=at, env={**os.environ, "HOME": str(home), "CLAUDE_PROJECT_DIR": str(at)}, capture_output=True, text=True)).returncode or ran.stdout
+        bad += ["plugged: silent in a campus"] * ("His order first" not in str(said(campus))) + ["plugged: it speaks in a folder of no campus"] * (said(other) != "") + ["plugged: a missing kit blocks him"] * (said(campus, home / "gone") != "")
+        (campus / ".claude/settings.local.json").write_text(json.dumps({"hooks": "python3 /k/adk/door.py"}))
+        bad += ["plugged: it runs beside the installed hooks"] * (said(campus) != "")
+    return bad
+
+
 def held_real(rows):
     last = [s for s in steps(rows) if s.who == "say"][-1].text
     return "repetido" in last and "brings nothing new" in dict(refusals(Turn({"hook_event_name": "Stop", "cwd": str(ROOT), "goal": flow.goal(None), "at": rows[-1]["timestamp"], "last_assistant_message": last}, rows))).get("watch", "")
@@ -3399,7 +3421,7 @@ def shift_scored():
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + shift_card() + tasted() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:

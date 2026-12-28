@@ -1,0 +1,88 @@
+{
+  "name": "ystack",
+  "displayName": "YSTACK",
+  "version": "0.1.0",
+  "description": "One owner, a line of command, and answers he can read: the hooks, the shift card and the executive-assistant voice.",
+  "author": {
+    "name": "YSTACK"
+  },
+  "outputStyles": "./output-styles/",
+  "mcpServers": {
+    "ystack-wizard": {
+      "command": "python3",
+      "args": [
+        "${HOME}/.gemini/config/plugins/ystack-wizard/server.py"
+      ]
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -qs adk/door.py \"$CLAUDE_PROJECT_DIR/.claude/settings.local.json\" || [ ! -f \"${CLAUDE_PLUGIN_ROOT}/door.py\" ] || python3 \"${CLAUDE_PLUGIN_ROOT}/door.py\" plugin",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -qs adk/door.py \"$CLAUDE_PROJECT_DIR/.claude/settings.local.json\" || [ ! -f \"${CLAUDE_PLUGIN_ROOT}/door.py\" ] || python3 \"${CLAUDE_PLUGIN_ROOT}/door.py\" plugin",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -qs adk/door.py \"$CLAUDE_PROJECT_DIR/.claude/settings.local.json\" || [ ! -f \"${CLAUDE_PLUGIN_ROOT}/door.py\" ] || python3 \"${CLAUDE_PLUGIN_ROOT}/door.py\" plugin",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -qs adk/door.py \"$CLAUDE_PROJECT_DIR/.claude/settings.local.json\" || [ ! -f \"${CLAUDE_PLUGIN_ROOT}/door.py\" ] || python3 \"${CLAUDE_PLUGIN_ROOT}/door.py\" plugin",
+            "timeout": 20,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "^(?!Bash$)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -qs adk/door.py \"$CLAUDE_PROJECT_DIR/.claude/settings.local.json\" || [ ! -f \"${CLAUDE_PLUGIN_ROOT}/door.py\" ] || python3 \"${CLAUDE_PLUGIN_ROOT}/door.py\" plugin",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*get_usage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -qs adk/door.py \"$CLAUDE_PROJECT_DIR/.claude/settings.local.json\" || [ ! -f \"${CLAUDE_PLUGIN_ROOT}/door.py\" ] || python3 \"${CLAUDE_PLUGIN_ROOT}/door.py\" plugin",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -614,6 +614,10 @@ if __name__ == "__main__":
         print(settings())
     else:
         raw = sys.stdin.read()
+        if sys.argv[1:] == ["plugin"]:  # the plugin is on in every folder of his; the kit holds only the ones he registered
+            with contextlib.suppress(ValueError, AttributeError):
+                if not flow.campus(json.loads(raw).get("cwd") or "."):
+                    sys.exit(0)
         try:
             code = main(json.loads(raw))
         except Exception as broken:

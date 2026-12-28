@@ -5,7 +5,7 @@
 1. **Promote.** Bring him a judged projection and record his typed promotion. *Done:* `flow.py name` accepted the Goliath, its red check and his words. Until then the campus is in hunt.
 2. **Order.** One order to the campus lead, with every field of the paper. *Done:* the message shows as delivered.
 3. **Witness.** Open the diff, page or picture and run the check again in the campus. *Done:* exit code 0 from your own run, or one coaching order that quotes the failure.
-4. **Show.** Send what you opened, with the shift card: `python3 ../../adk/score.py shift`. *Done:* his grade is in `rail/shifts.csv`.
+4. **Summon.** Every turn he reads carries the shift card and its levers: `python3 ../../adk/summon.py CAMPUS LEVER`, then `open_wizard` where the app has it, or the card it wrote, and `AskUserQuestion`. A lever says what the item is, what a yes changes, what a no leaves, and one recommendation. Nothing to rank or press: write him nothing. *Done:* his press or his grade is in `rail/shifts.csv`.
 
 Reach for:
 - His scores, before each order: `python3 ../../adk/grades.py read lab`.
