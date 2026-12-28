@@ -1118,7 +1118,7 @@ def summoned():
             drawn_ = summon.page(whole, summon.words())
             bad += ["summoned: the page lets markup in"] * ("<staff>" in drawn_)
             bars = re.findall(r"<i class=(\w+) style=width:([\d.]+)%>|<i style=width:([\d.]+)%>", drawn_)
-            bad += [f"summoned: the graphs do not show his numbers: {bars}"] * (bars != [("far", "40.0", ""), ("", "", "100.0"), ("", "", "100.0"), ("green", "25.0", ""), ("blocked", "50.0", ""), ("red", "25.0", "")])
+            bad += [f"summoned: the graphs do not show his numbers: {bars}"] * (bars != [("", "", "100.0"), ("", "", "100.0"), ("far", "40.0", ""), ("green", "25.0", ""), ("blocked", "50.0", ""), ("red", "25.0", "")])
             empty = summon.page({**whole, "tank": {**whole["tank"], "percent": None, "logins": []}, "line": [], "departments": [{"campus": "box", "green": 0, "red": 0, "blocked": 0}]}, summon.words())
             bad += ["summoned: a bar drawn from nothing"] * ("<i" in empty.split("<main>")[1])
             (home / "summon.json").write_text(json.dumps(whole))
