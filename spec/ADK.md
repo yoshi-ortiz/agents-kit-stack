@@ -14,11 +14,27 @@ The 13-step shift lifecycle (**Shift Onboarding 1–9 → Working Shift Orchestr
 
 | Umbrella | Scope & Shift Steps | Canonical Owner | Context Tier |
 | --- | --- | --- | --- |
-| **1. Orchestration** | **Steps 4, 5, 10, 11:** Seat hierarchy (`President → golden LAB → campus lead → goldfish`, `ADK cooker`), **Flow Rail / Suite Runbooks** (`(kit \| fix)` + `check → sketch (projection) → build → ship`, `babysit`, `ora`, `suite/*`), **Method Starters** (`adk/methods.py`: `onboard`, `brief`, `bigbang`, `bmad`, `gsd`, `egm`), `golden solver` elite kanban (prototypes → frontier value), QA antitrust (`camera.py`, `receipt`), behavioral voice (`MODEL.md`, `BABYSITTING.md`). | `adk/door.py`, `adk/rules.py`, `adk/mail.py`, `adk/run.py`, `adk/flow.py`, `adk/methods.py`, `adk/turn.py`, `adk/camera.py` | **L1** (`SessionStart` ≤ 150w, `AGENTS.md`) + **L2** (seat specs & flow rail) |
+| **1. Orchestration** | **Steps 4, 5, 10, 11:** Seat hierarchy (`spec/seats/`: `golden-lab`, `campus-lead`, `goldfish`, `adk-cooker`), **Flow Rail / Suite Runbooks** (`(kit \| fix)` + `check → sketch (projection) → build → ship`, `babysit`, `ora`, `suite/*`), **Method Starters** (`adk/methods.py`: `onboard`, `brief`, `bigbang`, `bmad`, `gsd`, `egm`), `golden solver` elite kanban, **Required status check** + **Heuristic evaluation** (`camera.py`, `run.py look`), **Output style** (`executive-assistant.md` plugin). | `adk/door.py`, `adk/rules.py`, `adk/mail.py`, `adk/run.py`, `adk/flow.py`, `adk/methods.py`, `adk/turn.py`, `adk/camera.py`, `spec/seats/` | **L1** (`SessionStart` ≤ 150w, `AGENTS.md`) + **L2** (disclosed seat specs & flow rail) |
 | **2. Recital** | **Steps 1–3, 6, 8, 9:** Persistent cross-session context: goal indexing, QA/perf critique, `giant shadow` grading, first presidential projection memo, pre-shift shadow hunting, `giant grading` loop (repeat from Step 5 until promoted to `Goliath`), open asks/gaps/shadows, deadlines (`due`/`half`/`late`), shift logs, 95% handoff. | `adk/pool.py`, `~/.claude/adk/pool.jsonl`, `rail/shifts.csv`, `~/.claude/adk/roots.json` | **L2** (compact brief at `SessionStart` & 10% marks) |
 | **3. Healing** | **Step 13 due diligence:** 10% expense performance eval & facepalm Pareto rank logging (`marks.jsonl`), in-place repair (family + count + coverage, never raw log text), kit cooking & regression proofs. | `adk/facepalm.py`, `adk/score.py`, `adk/door.py` (`audit`), `corrections.jsonl` (private), `replay.py`, `check.py`, `adk/hooks/pre-commit` | **L4** (10% marks & pit stops only) |
-| **4. Shift Planning** | **Steps 7, 10, 12, 13:** President quality feedback, shift epic projection, zero tank drain on unconfirmed Goliaths, `campus residency contract` (no deadline derail; expenses approved only after positive feedback & promotion), single live modeless `aux_pane` inspector (`ystack-wizard`). | Host plugin `~/.gemini/config/plugins/ystack-wizard/` (`app.html`, `server.py`), `adk/door.py` (`briefing`, `look`) | **Peripheral UI** (0 chat tokens per refresh) |
+| **4. Shift Planning** | **Steps 7, 10, 12, 13:** **Actionable page** (interrupt only for quality ranking or owner levers), **Required properties** (`adk/summon.schema.json`: spend, line of command, tickets, SBAR recommendation), **Idempotent consumer** (`watch`/`quiet`/`stale` suppressing no-news notices), zero tank drain on unconfirmed Goliaths, `campus residency contract`, **Progressive enhancement** (`summon.html` + `AskUserQuestion` base → `ystack-wizard` **MCP App** via **Capability negotiation**). | `adk/summon.py`, `adk/summon.schema.json`, `adk/grades.py`, `~/.gemini/config/plugins/ystack-wizard/`, `adk/door.py` (`briefing`, `look`) | **Peripheral UI** (0 chat tokens per refresh) |
 | **5. Wizard** | Host-native navigation (`toggle-aux-pane`, `sidecar://` pills, `conversations`, `agy usage`), zero-context skill pantry, cold-user install, multi-app CLI wrappers. | `adk/install.py`, `adk/tools.py`, `adk/PACK.md`, `ystack-wizard` pane links · Reference-only: `knowledge/`, `vendors(draft)/` | **L3** (on-demand; 0 words added to Start text) |
+
+---
+
+## 1b. Executive Interface Semantics (Standard Engineering Terms)
+
+| Pattern | Meaning in YSTACK | Enforced / Verified By |
+| --- | --- | --- |
+| **Required properties** | Every owner summon carries spend, line of command, department tickets, and ≥ 1 lever (`item`, `question`, `yes`, `no`, `recommend` — SBAR order). | `adk/summon.schema.json`, `adk/summon.py`, `rules.py:summon` |
+| **Actionable page** | Interrupt the owner only when something broke, finished, needs quality ranking, or requires an owner-only lever. | `rules.py:quiet`, `spec/seats/golden-lab.md` |
+| **Idempotent consumer** | Repeated idle/wakeup notices without new state produce zero owner messages. | `rules.py:stale`, `door.py` (`UserPromptSubmit` / `PreInvocation`) |
+| **Required status check** | Visual deliverables (HTML briefs, 3D stills, `open_wizard` `briefUri`) cannot reach the owner until a cold judge clears their exact hash. | `rules.py:card`, `rules.py:unseen`, `adk/run.py look` |
+| **Heuristic evaluation** | Cold visual review evaluates fixed criteria (hierarchy, spacing, contrast, taste, clarity) with builder ≠ judge. | `adk/run.py look`, `adk/camera.py`, `adk/grades.py` |
+| **Capability negotiation** | Choose the UI surface from host capability (`MCP Apps` vs. local HTML + buttons), never assumptions. | `adk/summon.py:host()` |
+| **Progressive enhancement** | Local `summon.html` + `AskUserQuestion` works everywhere; `ystack-wizard` (**MCP App**, SEP-1865) layers on top where supported. | `adk/summon.py`, `ystack-wizard/` |
+| **Output style** | Persona/voice lives in a dedicated style file (`executive-assistant.md` in the plugin), decoupled from enforcement hooks. | Claude Code plugin (`plugin.json`, `executive-assistant.md`) |
+| **Contract test** | Tests verify real hook envelopes, schema validity, and live wizard RPC against host contracts. | `replay.py`, `ystack-wizard/server.py --check`, `adk/install.py doctor` |
 
 ---
 
@@ -46,9 +62,11 @@ The 13-step shift lifecycle (**Shift Onboarding 1–9 → Working Shift Orchestr
 python3 check.py && python3 replay.py     # Full repo + constraints + regression verdict
 python3 replay.py promises                # 5 promises in clean temp home
 python3 replay.py complete                # All ADK primitives
-python3 adk/install.py doctor             # Campus hook & setup check
+python3 adk/install.py doctor [CAMPUS]    # Campus hook & setup contract test
 python3 adk/facepalm.py                   # Pareto cost of recurring corrections
-python3 adk/score.py [PROJECT] [DAYS]     # Messages & USD per accepted win
+python3 adk/score.py shift                # Shift spend by login, campus, and seat
+python3 adk/grades.py read [lab|adk]      # Owner's latest scores, vetoes, and orders
+python3 ~/.gemini/config/plugins/ystack-wizard/server.py --check  # Wizard contract test
 ```
 
 ---
