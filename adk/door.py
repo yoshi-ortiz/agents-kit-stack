@@ -48,8 +48,8 @@ try:
     import flow
     import mail
     import pool
-    from rules import MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, WORKTREE, here, hint, language, shelf, stray, there, took
-    from turn import CORRECTS, NOTE, Turn, asked, bare, day, five_hours, typed, week
+    from rules import MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, here, hint, language, shelf, stray, there, took
+    from turn import CORRECTS, NOTE, START, Turn, asked, bare, day, five_hours, typed, week
 except Exception as broken:  # one file of the kit does not load
     if __name__ != "__main__" or sys.argv[1:]:
         raise
@@ -59,8 +59,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FIRST = "His order first: do it, show it; rules yield when he insists."
 OPEN = facepalm.LOG  # his words, kept out of git
 SHOWN = {  # what he reads, in his language; one with no line here gets English
-    "spanish": {"tank": "Tanque", "shadow": "sin Goliath", "unseen": "lo corregiste, falta arreglarlo", "found": "ya pasa", "none": "aún no pasa", "unreadable": "no se pudo revisar", "running": "revisando", "rootless": "sin palabras tuyas detrás", "late": "Atrasado", "waiting": "por responder"},
-    "english": {"tank": "Tank", "shadow": "no Goliath", "unseen": "you corrected it, not fixed yet", "found": "passes now", "none": "does not pass yet", "unreadable": "could not be checked", "running": "being checked", "rootless": "no words of yours behind it", "late": "Late", "waiting": "waiting for your answer"}}
+    "spanish": {"tank": "Tanque", "shadow": "sin Goliath", "hunt": "ideas sin elegir", "unseen": "lo corregiste, falta arreglarlo", "found": "ya pasa", "none": "aún no pasa", "unreadable": "no se pudo revisar", "running": "revisando", "rootless": "sin palabras tuyas detrás", "late": "Atrasado", "waiting": "por responder"},
+    "english": {"tank": "Tank", "shadow": "no Goliath", "hunt": "ideas not chosen yet", "unseen": "you corrected it, not fixed yet", "found": "passes now", "none": "does not pass yet", "unreadable": "could not be checked", "running": "being checked", "rootless": "no words of yours behind it", "late": "Late", "waiting": "waiting for your answer"}}
 MOVE = {"project": "name a Goliath with a check that fails today", "fix": "repair what he corrected and get a green check",
         "implement": "change code until the check passes", "ship": "send him a picture of it working that he can open",
         "check": "run the check after the last change", "": "nothing is left to do on it"}
@@ -120,12 +120,29 @@ def refusals(turn, faults=None):
             faults.append(f"{check.__name__}: {type(broken).__name__}: {str(broken)[:120]}")
 
 
+def first(turn, faults):
+    """What refuses this call: the first rule that does, or for a start every one at once. Told one at a time, a start took three turns (404070eb, 2026-12-27)."""
+    found = list(refusals(turn, faults)) if turn.tool in START else [*filter(None, [next(refusals(turn, faults), None)])]
+    if len(found) < 2:
+        return found[0] if found else None
+    last = "ticket" if "ticket" in dict(found) else ""  # it says what a ticket holds: nobody else repeats it
+    return "] [".join(name for name, _ in found), "\n".join(f"[{name}] {why if name == last else why.split(TEMPLATE)[0] if last else why}" for name, why in found)
+
+
 def did(turn):
     """What happened in this session, for `flow.step`; an unreadable chat is an empty one."""
     try:
         return [what for _, what in flow.happened(turn.rows)]
     except Exception:
         return []
+
+
+def seat(event):
+    """The file that says what this chat's seat does and when each step is done."""
+    cwd = event.get("cwd") or ""
+    root = flow.campus(cwd) if cwd else None
+    name = "goldfish" if WORKTREE in cwd else "adk-cooker" if root == ROOT else "campus-lead" if root else ""
+    return f"Seat, read first: {ROOT}/spec/seats/{name}.md" + ("" if name == "goldfish" else " (Babysitter: golden-lab.md)") if name else ""
 
 
 def briefing(event):
@@ -186,7 +203,8 @@ def small(words):
     brief_me = any(not re.search(REFUSES, line, re.I) and re.search(r"\bbrief me\b", line, re.I) for line in re.split(r"(?<=[.!?;\n])", words))
     lang = (language() or "his language").capitalize()
     return (f"He asks for a brief/projection, not a build: keep (a) Project Brief (quality domain architecture -> spacious, legible HTML artifact + briefUri -> brief.json) separate from (b) Shift Planning (antitrust productivity -> Shift Proposal Card with failing check & cold judge -> shift.json). Read at most 4 top-level spec files, THEN call ystack-wizard open_wizard(campus, briefUri, proposal) and reply in 3 plain lines in {lang} + TLDR (python3 {kit} start brief \"GOLIATH\"). "
-            "Unless he named other contents: how it works, the components to buy, the total cost.") if (orders(PAGE) or brief_me) else ""
+            "Unless he named other contents: how it works, the components to buy, the total cost. If he names the stack, it is judged as a projection. "
+            "From the kit's own chat a campus page is ordered, not made: its babysitter orders the elephant, whose specialists prove it.") if (orders(PAGE) or brief_me) else ""
 
 
 def skilled(words):
@@ -243,7 +261,7 @@ def audit(turn, now, tank, since):
     with MARKS.open("a") as out:
         fcntl.flock(out, fcntl.LOCK_EX)
         out.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "campus": str(now.root), "goliath": now.goliath, "state": now.state, "pct": tank, "since": since, "tokens": tokens, "usd": usd, "confirmed": bool(words), "late_hours": round(flow.late(now), 2), "pareto": ranks}) + "\n")
-    said = f" Due diligence of this mark: this chat spent {tokens:,} tokens{'' if usd is None else f' (${usd:.2f})'} since {since or 'its start'}; goldfish in other chats are not counted. "
+    said = f" Due diligence of this mark: this chat spent {tokens:,} tokens{'' if usd is None else f' (${usd:.2f})'} since {since or 'its start'}; for the other seats: python3 {Path(__file__).resolve().parent / 'score.py'} shift {since}. Show him that shift card, in his language: each seat, its share, and what he can open for it. "
     if words:
         said += f'His words ask for this Goliath: "{" ".join(words.split())[:160]}". Name what he can open now for that spend; with nothing, the next order is smaller.'
     else:
@@ -276,7 +294,8 @@ def look(event):
             since = next((r["ts"] for r in reversed(flow.records(now.root)) if r["pct"]), "")
             fresh, late, mine = tank < last or last < 0, 0, took(turn, now)
             if now.state == "shadow":
-                line = his["shadow"]
+                ideas = len(pool.waiting(now.root, "shadow"))
+                line = his["shadow"] + (f" · {ideas} {his['hunt']}" if ideas else "")
                 flow.log(now.root, "", "", "shadow", pct=f"{tank:g}")
             else:
                 found = flow.probe(now.check, now.root)
@@ -343,21 +362,24 @@ def last_planner_reply(event):
     if not (tp := str(event.get("transcript_path") or event.get("transcriptPath") or event.get("rollout_path") or "")):
         return ""
     try:
-        lines = Path(tp).read_text(errors="ignore").splitlines()
+        with open(tp, "rb") as chat:
+            size, take = chat.seek(0, 2), 1 << 16
+            while True:  # from the end, four times more each time: it stands in the last rows, and a chat may hold 159 MB
+                chat.seek(max(0, size - take))
+                for line in reversed(chat.read().split(b"\n")[take < size:]):
+                    try:
+                        row = json.loads(line.decode(errors="ignore"))
+                    except ValueError:
+                        continue
+                    if row.get("type") == "PLANNER_RESPONSE":
+                        return str(row.get("content") or "")
+                    if row.get("type") in ("USER_INPUT", "GENERIC", "SYSTEM_MESSAGE", "user", "assistant"):  # the last two: a Claude chat holds no such reply
+                        return ""
+                if take >= size:
+                    return ""
+                take *= 4
     except OSError:
         return ""
-    for line in reversed(lines):
-        if not line.strip():
-            continue
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
-        if row.get("type") == "PLANNER_RESPONSE":
-            return str(row.get("content") or "")
-        if row.get("type") in ("USER_INPUT", "GENERIC", "SYSTEM_MESSAGE"):
-            return ""
-    return ""
 
 
 def normalize(event):
@@ -379,6 +401,8 @@ def normalize(event):
             event["tool_name"], event["tool_input"] = "Write", {**args, "file_path": args.get("Path") or args.get("TargetFile") or args.get("file_path") or ""}
         elif raw_name in ("edit_file", "replace_file_content", "multi_replace_file_content"):
             event["tool_name"], event["tool_input"] = "Edit", {**args, "file_path": args.get("Path") or args.get("TargetFile") or args.get("file_path") or ""}
+        elif raw_name == "ask_question":
+            event["tool_name"], event["tool_input"] = "AskUserQuestion", args
         elif raw_name == "invoke_subagent":
             event["tool_name"], event["tool_input"] = "Agent", {**args, "prompt": args.get("Prompt") or args.get("prompt") or "", "model": args.get("Model") or args.get("model") or ""}
         else:
@@ -483,8 +507,7 @@ def main(event):
         return 0  # Antigravity hooks stay strictly scoped to /kit-registered campuses
     if when == "SessionStart":
         lines = [*(f"- {line}" for line in (FIRST, *(check.__doc__ for *_, check in RULES)))]
-        if line := briefing(event):
-            lines.append(line)
+        lines += filter(None, (seat(event), briefing(event)))
         text = "\n".join(lines)
         print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}, ensure_ascii=False) if agy else text)
     elif when in ("UserPromptSubmit", "PreInvocation"):
@@ -526,7 +549,7 @@ def main(event):
                 news = mail.take(turn)
                 words = "" if news or turn.goldfish else mail.heard("\n".join(s.text for s in turn.now if s.who == "note"), event.get("session_id", ""))
         ending = when in ("Stop", "PostInvocation")
-        found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else next(refusals(turn, faults), None)
+        found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else first(turn, faults)
         if ending and turn.torn:
             faults.append(f"{turn.torn} line{'s' * (turn.torn > 1)} of this chat cannot be read, and {'were' if turn.torn > 1 else 'was'} skipped")
         if not found:
@@ -546,9 +569,9 @@ def main(event):
         if agy:
             print(json.dumps({"decision": "deny", "reason": f"[{found[0]}] {found[1]}"}, ensure_ascii=False))
             return 0
-        if found[0] == "ticket":  # when two kits refuse one start only the first is shown; the context of both arrives, so once is enough
-            print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "permissionDecision": "deny", "permissionDecisionReason": "[ticket] Refused; the whole of it is in this hook's context.",
-                                                     "additionalContext": f"[ticket] {found[1]}"}}))
+        if "ticket" in found[0] or "] [" in found[0]:  # when two kits refuse one start only the first is shown; the context of both arrives, so once is enough
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "permissionDecision": "deny", "permissionDecisionReason": f"[{found[0]}] Refused; the whole of it is in this hook's context.",
+                                                     "additionalContext": found[1] if "] [" in found[0] else f"[{found[0]}] {found[1]}"}}))
             return 0
         print(f"[{found[0]}] {found[1]}", file=sys.stderr)
         return 2

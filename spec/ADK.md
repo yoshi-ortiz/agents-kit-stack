@@ -28,7 +28,7 @@ The 13-step shift lifecycle (**Shift Onboarding 1–9 → Working Shift Orchestr
 - **Budgets:** `SessionStart` ≤ **150 words** (bare & `Shadow`, enforced by `check.py`); `DOCS` root prose ≤ **3,200 words**; `ROOT` allowlist enforced; `gitleaks` 0 secrets.
 - **Independence firewall:** No `.py` file in `adk/` names or reads `knowledge/` or `vendors(draft)/`.
 - **Honest verification:** `check.py` and `replay.py` report exact checked vs. pruned transcript counts—never silent skips, never `--no-verify`.
-- **Quota control (R6):** `autoCompactWindow: 150000` in `~/.claude/settings.json` (eliminates >150k token calls that drove 77% of spend); win by 93% tank, write handoff at 95%.
+- **Quota control (R6):** `autoCompactWindow: 300000` for Opus 5.6 and Sonnet 5.6 in `~/.claude/settings.json`, his yes of 2026-12-27: compacting at 117k is estimated at twice the cost of 270k, since each one writes the cache again; 150000 for the rest, as Haiku costs five times more above 100k; win by 93% tank, write handoff at 95%.
 - **Real cases only:** Every change to `adk/` pairs with a real turn/regression test; a rule without a case is refused.
 
 ---

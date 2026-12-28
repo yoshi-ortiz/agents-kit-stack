@@ -202,8 +202,8 @@ def ranked():
     kept_reg, flow.registered = flow.registered, lambda: {"/w/campus", "/w/homelab-infra"}
     call = lambda n, name, given: {"type": "assistant", "timestamp": "2026-01-01T09:00:01Z", "message": {"content": [{"type": "tool_use", "id": n, "name": name, "input": given}]}}
 
-    def spoke(tool, given, his="the card is not legible", to="🦮 BABYSITTER", cwd="/x/ystack"):
-        rows = [{"type": "user", "timestamp": "2026-01-01T09:00:00Z", "message": {"content": his}}, call("a", "SendMessage", {"to": to, "message": "go on"})]
+    def spoke(tool, given, his="the card is not legible", to="🦮 BABYSITTER", cwd="/x/ystack", name=""):
+        rows = [{"type": "custom-title", "customTitle": name}, {"type": "user", "timestamp": "2026-01-01T09:00:00Z", "message": {"content": his}}, call("a", "SendMessage", {"to": to, "message": "go on"})]
         return refuses(tool, given, cwd, rows)
 
     def refuses(tool, given, cwd, rows, **more):
@@ -216,16 +216,16 @@ def ranked():
     lead, order = {"cwd": "/w/campus", "title": "🐘 UI"}, {"to": "🐘 UI elephant", "message": "do C"}
     engine, page = "cd /w/campus && python3 /x/ystack/adk/run.py", {"file_path": "/w/campus/.claude/worktrees/box/page.html"}
     ticket = lambda files, more="": {"prompt": f"kind: build\nread first: /w/campus/OVERVIEW.md\nfiles: {files}\n{more}"}
-    began = lambda title, given: refuses("start_session", given, "/x/ystack", [{"type": "user", "timestamp": "2026-01-01T09:00:00Z", "message": {"content": "you were meant to spawn a babysitter, to orchestrate campus elephants."}}, call("a", "start_session", {"title": title})])
+    began = lambda title, given, name="": refuses("start_session", given, "/x/ystack", [{"type": "custom-title", "customTitle": name}, {"type": "user", "timestamp": "2026-01-01T09:00:00Z", "message": {"content": "you were meant to spawn a babysitter, to orchestrate campus elephants."}}, call("a", "start_session", {"title": title})])
     try:
         return [f"ranked: {what}" for what, got, want in (
             ("a lead started over its head", spoke("start_session", lead), True), ("an elephant ordered over its head", spoke("SendMessage", order), True),
             ("he complains of elephants", spoke("start_session", lead, his="we're derailing the line of command again, and elephants are not nesting their goldfish on left sidebar"), True),
             ("a verb that orders none", spoke("SendMessage", order, his="the cut order is wrong"), True),
             ("he sends it there himself", spoke("start_session", lead, his="spawn a ui elephant"), False), ("in other words", spoke("SendMessage", order, his="have the ui elephant redo it"), False), ("only asked for a notice", spoke("SendMessage", {"to": "🐘 UI elephant", "notify_when_idle": True}), False),
-            ("the babysitter's own chat", spoke("SendMessage", order, to="🪂 ADK"), False), ("another LAB", spoke("SendMessage", {"to": "EVAL", "message": "judge it"}), False),
+            ("the babysitter's own chat", spoke("SendMessage", order, to="🪂 ADK", name="🐕 BABYSITTER: box"), False), ("the kit's own chat, with no Babysitter yet", spoke("SendMessage", order, to="🪂 ADK"), True), ("another LAB", spoke("SendMessage", {"to": "EVAL", "message": "judge it"}), False),
             ("a lead of the campus", spoke("SendMessage", order, cwd="/w/campus"), False),
-            ("a babysitter it started counts, and his words gave the elephants to it", began("🐕 BABYSITTER: golden LAB", lead), True), ("the babysitter starts its lead", began("🐘 other lead", lead), False),
+            ("a babysitter it started counts, and his words gave the elephants to it", began("🐕 BABYSITTER: golden LAB", lead), True), ("the babysitter starts its lead", began("🐘 other lead", lead, "🐕 BABYSITTER: box"), False), ("a chat with no such name starts one", began("🐘 other lead", lead), True),
             ("the engine", builds("Bash", engine + " --hide internal --apps claude"), True), ("a ticket of the engine", builds("Bash", "cd ../../w/campus; for t in T1 T2; do python3 $K/run.py ticket < $t; done"), True),
             ("a press sends nobody", builds("Bash", engine, "Build campus here"), True), ("an older press", builds("Bash", engine, "Build campus here", "go on"), True),
             ("his typed words do", builds("Bash", engine, "build the campus box here"), False), ("and a press after them", builds("Bash", engine, "build the campus box here", "Build campus here"), False),
@@ -704,6 +704,11 @@ def looked():
         shutil.rmtree(root / "rail")
         line, context = look(50)
         expect("the shadow", (line, rows()), ("Tanque 50 % \u00b7 sin Goliath", [("50", "shadow")]))
+        subprocess.run([sys.executable, str(temp / "kit/adk/pool.py"), "shadow", "tests", "they fail with no chats"], cwd=root, env={**os.environ, "HOME": str(temp)}, capture_output=True)
+        expect("the hunt reaches his line", look(60)[0], "Tanque 60 % \u00b7 sin Goliath \u00b7 1 ideas sin elegir")  # "pre-shift shadow hunting is not present or unlegible if ran" (2026-12-28)
+        (temp / ".claude/adk/pool.jsonl").unlink()
+        shutil.rmtree(root / "rail")
+        look(50)
         expect("the shift is planned from his words", "Plan this shift from its root" in context and "HIS WORDS" in context)
         shutil.rmtree(root / "rail")
         plain = start(None)
@@ -725,12 +730,13 @@ def looked():
         shutil.rmtree(root / "rail")
 
         flow.log(root, "cut", "test -f done", "red")
-        expect("a chat that never took it is told nothing", start(), plain)
+        seat = lambda out: "".join(l for l in out.splitlines(True) if not l.startswith("Seat, "))  # the pointer to its seat has a test of its own
+        expect("a chat that never took it is told nothing", seat(start()), plain)
         own = temp / "own.jsonl"
         own.write_text(json.dumps({"type": "user", "timestamp": "2026-01-01T09:00:00Z", "message": {"content": "goliath: cut"}}))
-        line = start(transcript_path=str(own)).removeprefix(plain)
+        line = seat(start(transcript_path=str(own))).removeprefix(plain)
         expect("a start with a Goliath", all(word in line for word in ("implement", "cut", "test -f done", "do not ask him what the goal is".capitalize())) and line.count("\n") == 1)
-        expect("a start from a worktree", start(fish, transcript_path=str(own)).removeprefix(plain), line)
+        expect("a start from a worktree", seat(start(fish, transcript_path=str(own))).removeprefix(plain), line)
         expect("a start without a folder", start(None), plain)
 
         expect("no words of his behind it", ("sin palabras tuyas" in (said_so := look(29))[0], "ask him once" in said_so[1]), (True, True))
@@ -880,6 +886,181 @@ def logged():
         ("05e28427, 2026-12-26 09:52: a goldfish wrote its line and could still not hand its report back", spoke(*act(3), tool="SubagentHandback", agent_id="a1"), False)) if got != want]
 
 
+def offseat():
+    """404070eb and edbbdeb1, 2026-12-27: a chat of the kit read a campus page itself, started the Babysitter in its own folder, and was refused one start twice in a row for two reasons known at once."""
+    him = lambda text: {"type": "user", "timestamp": "2026-01-01T09:00:00Z", "message": {"content": text}}
+    call = lambda n, name, given: {"type": "assistant", "timestamp": "2026-01-01T09:00:01Z", "message": {"content": [{"type": "tool_use", "id": n, "name": name, "input": given}]}}
+    kept_campus, flow.campus = flow.campus, lambda cwd: next((Path(p) for p in ("/w/campus", "/x/ystack") if Path(cwd).is_relative_to(p)), None)
+
+    def nest(tool, given, *rows, cwd="/x/ystack"):
+        return dict(refusals(Turn({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": given, "cwd": cwd, "goal": flow.goal(None)}, list(rows)))).get("nest", "")
+    page, asks = {"slug": "p1"}, him("improve the campus architecture brief p1")
+    seat = him("goliath: a page\nkind: review\nYou are the babysitter of the campus.")
+    named = {"type": "custom-title", "customTitle": "🐕 BABYSITTER: box"}
+    began = call("a", "start_session", {"title": "🐕 BABYSITTER: box", "cwd": "/w/campus"})
+    dog = lambda **more: {"title": "🐕 BABYSITTER: box", "prompt": "The campus is in `/w/campus`.", **more}
+    try:
+        faults = [f"offseat: {what}" for what, got, want in (
+            ("a campus page read from the kit", nest("mcp__x__read_artifact", page, asks), True),
+            ("read by the app's own tool", nest("Artifact", {"action": "read", "url": "p1"}, asks), True),
+            ("after a Babysitter took it", nest("read_artifact", page, him("go on with the kit"), began), True),
+            ("a list of pages", nest("Artifact", {"action": "list"}, asks), False),
+            ("he orders the reading", nest("read_artifact", page, him("read the campus page p1")), False),
+            ("the Babysitter reads it", nest("read_artifact", page, seat), False),
+            ("the lead of the campus reads it", nest("read_artifact", page, asks, cwd="/w/campus"), False),
+            ("a page of the kit", nest("read_artifact", page, him("fix the replay report")), False),
+            ("a page this chat published", nest("read_artifact", page, asks, call("p", "publish_version", {"slug": "p1", "content": ""})), False),
+            ("a Babysitter born in the kit", "/w/campus" in nest("start_session", dog(), asks), True),
+            ("with the kit as its folder", "/w/campus" in nest("start_session", dog(cwd="/x/ystack"), asks), True),
+            ("a Babysitter in its campus", nest("start_session", dog(cwd="/w/campus"), asks), False),
+            ("a second one, in its campus", nest("start_session", dog(cwd="/w/campus"), asks, began), False),
+            ("a Babysitter in its campus starts a goldfish", nest("Agent", {"prompt": "goliath: x\nkind: build\nfiles: /w/campus/app.py"}, him("kind: x"), named, cwd="/w/campus"), True),
+            ("it starts the reviewer itself", nest("Agent", {"prompt": "goliath: x\nkind: review\nRead /w/campus/app.py"}, seat, cwd="/w/campus"), True),
+            ("it edits the app", nest("Edit", {"file_path": "/w/campus/app.py"}, him("fix it"), named, cwd="/w/campus"), True),
+            ("it orders its lead", nest("start_session", {"title": "🐘 lead", "cwd": "/w/campus", "prompt": "Work in /w/campus."}, him("go on"), named, cwd="/w/campus"), False),
+            ("the lead starts a goldfish", nest("Agent", {"prompt": "goliath: x\nkind: build\nfiles: /w/campus/app.py"}, him("fix it"), cwd="/w/campus"), False),
+            ("the kit's chat orders a lead with no Babysitter", nest("start_session", {"title": "🐘 lead", "cwd": "/w/campus", "prompt": "Work in /w/campus."}, him("improve the kit")), True),
+            ("a Babysitter of no campus", nest("start_session", dog(prompt="Watch the kit in /x/ystack."), asks), False)) if bool(got) != want]
+    finally:
+        flow.campus = kept_campus
+    with tempfile.TemporaryDirectory() as temp:  # the two reasons for one start come in one answer, and his next word lifts both
+        temp = Path(temp).resolve()
+        for folder in (temp / ".claude", temp / "campus/rail"):
+            folder.mkdir(parents=True)
+        (temp / ".claude/campuses.json").write_text(json.dumps([str(temp / "campus")]))
+        flow.log(temp / "campus", "his screen", "false", "red")
+        chat_ = temp / "chat.jsonl"
+        chat_.write_text(json.dumps(him("have the lead fix his screen")) + "\n")
+        event = {"hook_event_name": "PreToolUse", "cwd": str(temp / "campus"), "transcript_path": str(chat_), "tool_name": "mcp__x__start_session", "tool_input": {"initiation": "user_asked", "title": "🐘 lead", "prompt": "fix it"}}
+        ran = subprocess.run([sys.executable, str(ROOT / "adk/door.py")], input=json.dumps(event), env={**os.environ, "HOME": str(temp)}, capture_output=True, text=True)
+        said = (json.loads(ran.stdout) if ran.stdout.startswith("{") else {}).get("hookSpecificOutput", {})
+        text = said.get("additionalContext", "")
+        if said.get("permissionDecision") != "deny" or "[card]" not in text or "[ticket]" not in text or text.count("A ticket has a named") != 1:
+            faults.append(f"offseat: one start, two answers: {(ran.stdout + ran.stderr)[:300]!r}")
+        refusal = [call("s", "start_session", {}), {"type": "user", "timestamp": "2026-01-01T09:00:02Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "s", "is_error": True, "content": "PreToolUse hook error: " + said.get("permissionDecisionReason", "")}]}}]
+        if Turn({}, [him("start it"), *refusal, him("start it anyway")]).insisted != {("card", "start_session"), ("ticket", "start_session")}:
+            faults.append("offseat: his second word does not lift both reasons")
+    if kept("404070eb"):  # the real calls
+        real = [(t.tool, dict(refusals(t)).get("nest", "")) for _, t in moments(chat("404070eb"), "2026-12-27T20:50:40", "2026-12-27T20:54:10") if t.tool in ("read_artifact", "start_session")]
+        faults += [f"offseat: the real {tool} still passes" for tool, why in real if not why]
+    return faults
+
+
+def seats():
+    """Each chat is pointed at the file of its own seat, and that file is there: edbbdeb1, 2026-12-27, a Babysitter read three specs to learn its seat."""
+    import door
+    kept_campus, flow.campus = flow.campus, lambda cwd: None if "/worktrees/" in str(cwd) else next((Path(p) for p in ("/w/campus", str(ROOT)) if str(cwd).startswith(p)), None)
+    try:
+        got = {cwd: door.seat({"cwd": cwd}) for cwd in ("/w/campus", str(ROOT), "/w/campus/.claude/worktrees/t1", "/w/none")}
+    finally:
+        flow.campus = kept_campus
+    faults = [f"seats: {cwd} is told {got[cwd]!r}" for cwd, want in zip(got, ("campus-lead.md", "adk-cooker.md", "goldfish.md", "")) if (want not in got[cwd] if want else got[cwd])]
+    named = {Path(f) for text in got.values() for f in re.findall(r"/\S+\.md", text)} | {ROOT / "spec/seats/golden-lab.md"}
+    for file in named:
+        faults += [f"seats: {file} is not there"] if not file.is_file() else [f"seats: {file.name} points at {link}, which is not there" for link in re.findall(r"\.\./[\w./-]+", file.read_text()) if not (file.parent / link).exists()]
+    return faults
+
+
+def once_read():
+    """404070eb, 2026-12-27: the hook took 0.24 s, over its 0.16 s, and grew with the chat. It read the whole chat twice, once for a row only Antigravity writes, and parsed the copies the app files of its own requests, which no rule reads."""
+    import door
+    with tempfile.TemporaryDirectory() as temp:
+        chat, agy = Path(temp) / "c.jsonl", Path(temp) / "a.jsonl"
+        said = {"type": "assistant", "timestamp": "2026-12-27T00:00:00Z", "message": {"content": "ñ listo"}}
+        chat.write_text("\n".join(json.dumps(r) for r in [{"type": "PLANNER_RESPONSE", "content": "not of this host"}, *[{"type": "api-request-blob", "x": 1}] * 50, said, {"type": "system"}]).replace('"type": "api', '"type":"api') + '\n{"type":"user", "cut')
+        agy.write_text("\n".join(json.dumps(r) for r in [{"type": "PLANNER_RESPONSE", "content": "old"}, {"type": "USER_INPUT"}, {"type": "PLANNER_RESPONSE", "content": "é" * 90_000}]))
+        real, seen = json.loads, []
+        json.loads = lambda text, *a, **k: seen.append(1) or real(text, *a, **k)
+        try:
+            reply, tail = door.last_planner_reply({"transcript_path": str(chat)}), len(seen)
+            kept, parsed = [s.text for s in Turn({"transcript_path": str(chat)}).past], len(seen) - tail
+        finally:
+            json.loads = real
+        whole = door.last_planner_reply({"transcriptPath": str(agy)})
+    return ([f"the hook parses {tail} rows of a Claude chat before it starts"] if tail > 3 or reply else []) + (
+        [f"the hook parses {parsed} rows, and no rule reads the copies of requests: {kept}"] if parsed != 3 or kept != ["ñ listo"] else []) + (["a long Antigravity reply is cut"] if whole != "é" * 90_000 else [])
+
+
+def graded():
+    """404070eb, 2026-12-28: "FOCUS ON SAVING THE UI INTERACTIONS ON A CSV FROM A LIGHT ORM": what he touches on the page is a row the directors read, zero stars is a score, and no other site writes one."""
+    import http.client
+    import threading
+    from http.server import ThreadingHTTPServer
+
+    import grades
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder)
+        (home / "items.json").write_text('[{"id": "box", "director": "lab", "title": "Caja"}]')
+        server = ThreadingHTTPServer(("127.0.0.1", 0), type("Mine", (grades.Page,), {"home": home}))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        def send(origin="", **said):
+            line = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            line.request("POST", "/grades", json.dumps({"item": "box", "vote": "", "stars": "", "vetoed": "", "comment": "", **said}), {"Content-Type": "application/json", **({"Origin": origin} if origin else {})})
+            return line.getresponse().status
+        words = 'Le falta aire,\n"mucho" más; ¿sí?'
+        codes = [send(vote="like"), send(stars="0", vetoed="yes", comment=words), send("http://evil.example", vote="like"), send(item="other"), send(stars="6"), send(comment="x" * 4001)]
+        rows = grades.Table(home / "grades.csv", grades.Grade)
+        kept, last = len(rows.all()), rows.last("item")["box"]
+        server.shutdown()
+        server.server_close()
+    ok = codes == [200, 200, 403, 400, 400, 400] and kept == 2 and (last.vote, last.stars, last.vetoed, last.comment, last.director) == ("", "0", "yes", words, "lab")
+    return [] if ok else [f"his score did not reach the file whole, or a stranger's did: {codes}, {kept} rows, {last}"]
+
+
+
+def weighed():
+    """404070eb, 2026-12-28, what his marks mean: "dislike with high score: you made a beautiful thing, was never required", "comment: weight in perception", "veto: tokens were drained"; and "todas": the order, the cost and one score."""
+    import grades
+    g = lambda item, vote="", stars="", vetoed="", comment="": grades.Grade("", item, "lab", item, vote, stars, vetoed, comment)
+    said = [g("kept", "like", "5"), g("pretty", "dislike", "5"), g("weak", "like", "2"), g("told", "like", "2", comment="too small"), g("unclear", "like"), g("wrong", "dislike", "2"),
+            g("bad", "like", "0"), g("veto", "like", "5", "yes"), g("half", stars="2"), g("empty")]
+    faults = [f"weighed: {i.item}: {grades.means(i)[1]}" for i, word in zip(said, ("KEEP", "STOP: beautiful", "IMPROVE", "IMPROVE", "SHOW", "REFRAME", "REDO", "STOP: vetoed", "IMPROVE")) if not grades.means(i)[1].startswith(word)]
+    if (order := [i.item for i in grades.ranked(said, {})]) != ["veto", "bad", "told", "wrong", "unclear", "half", "weak", "pretty", "kept"]:
+        faults.append(f"weighed: the order is {order}")
+    if (points := [grades.score(i) for i in said[:9]]) != [100, 50, 70, 70, 50, 20, 50, 0, 45]:
+        faults.append(f"weighed: the scores are {points}")
+    known = [{"id": "a", "since": "2026-12-26", "work": ["draw", "redraw"]}, {"id": "b"}]
+    if (cost := grades.costs(known, lambda since: [(2.0, "draw"), (1.5, "redraw"), (9.0, "other")])) != {"a": 3.5}:
+        faults.append(f"weighed: the cost is {cost}")
+    return faults
+
+
+def tasted():
+    """404070eb, 2026-12-28: "architectural design and aesthetics taste is still missing": the judge of a brief or a projection was never told to look at its art direction, only the judge of a design was."""
+    import run
+    return [f"a {kind} is cleared with nobody judging its taste" for kind in ("brief", "projection", "design") if run.TASTE not in run.KINDS[kind][2]]
+
+
+def shift_card():
+    """404070eb, 2026-12-28: "shift card is missing, i don't know what you drained the tank on? (line of command and department productivity)"; then "is mixing suscriptions, claude desktop is logged in suscription R, claude cli in suscription Y"."""
+    import score
+    row = lambda id, cwd: json.dumps({"type": "assistant", "entrypoint": "sdk-cli" if "worktrees" in cwd else "claude-desktop", "timestamp": "2026-12-28T00:00:00Z", "cwd": cwd, "message": {"id": id, "model": "claude-opus-5-6", "usage": {"input_tokens": 1000, "output_tokens": 0}, "content": []}}) + "\n"
+    with tempfile.TemporaryDirectory() as folder:
+        chats = []
+        for name, cwd, title in (("a", "/w/shop", "FOUND lead"), ("b", "/w/shop", "🐕 BABYSITTER: shop"), ("c", "/w/ystack", "kit"), ("d", "/w/shop/.claude/worktrees/x", "one ticket")):
+            chats.append(Path(folder, name + ".jsonl"))
+            chats[-1].write_text(json.dumps({"type": "custom-title", "customTitle": title}) + "\n" + row(name, cwd) + row("old", cwd).replace("12-28", "12-20"))
+        sub = Path(folder, "a/subagents")
+        sub.mkdir(parents=True)
+        (sub / "h.jsonl").write_text(row("h", "/w/shop"))
+        (sub / "h.meta.json").write_text('{"description": "price research"}')
+        got = {(login, campus, who, what, tokens) for _, tokens, login, campus, who, what in score.shift("2026-12-27T00:00:00Z", chats)}
+    want = {("desktop", "shop", "campus lead", "FOUND lead", 1000), ("desktop", "shop", "babysitter", "🐕 BABYSITTER: shop", 1000), ("desktop", "ystack", "adk cooker", "kit", 1000), ("cli", "shop", "goldfish", "one ticket", 1000), ("desktop", "shop", "helper", "price research", 1000)}
+    return [] if got == want else [f"the shift card does not say what each seat spent: {sorted(got ^ want)}"]
+
+
+def briefed_again():
+    """404070eb, 2026-12-28: an open question was put to him three times as the bare name of a Goliath, because the kit said "ask again"; "you're not briefing me if this is an upgrade, i don't know what you mean"."""
+    import pool
+    kept, pool.waiting = pool.waiting, lambda root, kind=None: [{"id": "q", "text": "¿Abandono the box?", "chat": "c", "labels": ["Sí"], "at": "2026-12-28T00:00:00Z"}]
+    try:
+        said = pool.heard(Path("/w"), "i don't know what you mean", "c")
+    finally:
+        pool.waiting = kept
+    return [f"an open question is asked again with no brief: lacks {word!r}" for word in ("what it is", "what a yes changes", "what a no leaves", "another chat") if word not in said]
+
+
 def mailed():
     """A message the app only queued reaches the busy session at its next tool call, once; the app held one 15 minutes (2127390c, 05:21)."""
     import mail
@@ -900,6 +1081,7 @@ def mailed():
             send("delivered", "m0")
             faults += ["a delivered one is not kept"] * bool(read())
             send("queued", "m1")
+            faults += ["the task list is refused for it"] * bool(read(tool_name="mcp__ccd_turn__update_plan"))
             faults += ["another session reads it"] * bool(read("other")) + ["a helper takes it"] * bool(read(agent_id="a1"))
             faults += ["it does not arrive"] * ("stop filming" not in read()) + ["it arrives twice"] * bool(read())
             send("queued", "m1")
@@ -1280,7 +1462,8 @@ def briefed():
     real = [s.text for name, at in (("e36bc449", "2026-12-25T09:02"), ("02e31def", "2026-12-25T19:11"), ("03f681ed", "2026-12-25T19:25")) if kept(name) for r in chat(name) if r["timestamp"].startswith(at) and (s := said(r)) and s.who == "him"]
     return [f"briefed: {words[:60]}" for words, want in (*((w, "orchestration is failing" not in w) for w in real),  # his complaint about briefs orders none
             *((w, False) for w in ("the infographic is slop", "la infografía quedó fea", "why is the brief so long?", "keep the brief, now build the app", "in a brief moment the screen flickers", "apruebo el brief", "do not make a brief", "do not brief me", "brief: /private/tmp/x/brief.md")), ("brief: how the lending box works", True), ("brief me on the big picture for this project: compute development, testing and stable (homelab) production.", True), ("make a simple brief of the box", True), ("a brief of the box, please", True), ("a brief pause, please", False), ("send the brief to the babysitter", False), ("send the brief to me", True), ("quiero una ficha técnica de la caja", True), ("elephants are not briefing goldfish", False), ("fix the briefing", False), ("build the lending box", False), ("where is the bigbang runbook", False), ("start the bigbang runbook for a plant sensor", True))
-            if bool(small(typed(words))) != want]
+            if bool(small(typed(words))) != want] + (
+        [] if "its babysitter orders the elephant" in small("make a brief of the box") else ["a brief asked in the kit's chat is not sent to the campus babysitter"])
 
 
 def researched():
@@ -1500,7 +1683,7 @@ def reviewed():
         (temp / "chat.jsonl").write_text(json.dumps(row(letter("go"))))
         door = lambda event: subprocess.run([sys.executable, str(ROOT / "adk/door.py")], input=json.dumps(event), env={**os.environ, "HOME": str(temp)}, capture_output=True, text=True)
         said_no = door({"hook_event_name": "PreToolUse", "cwd": "/w/x", "session_id": "fish", "transcript_path": str(temp / "chat.jsonl"), "tool_name": "start_session", "tool_input": {"title": "🐟 x", "prompt": "x"}})
-        expect("a refusal carries his words", (said_no.returncode, "make it blue now" in said_no.stderr), (2, True))
+        expect("a refusal carries his words", (said_no.returncode == 2 or '"deny"' in said_no.stdout, "make it blue now" in said_no.stdout + said_no.stderr), (True, True))
         # a bare ok grades only what he was shown
         (temp / ".claude/campuses.json").write_text(json.dumps([str(temp)]))
 
@@ -3023,8 +3206,39 @@ def onboarded():
     return faults
 
 
-def rl_scored():
-    """4-bucket RL accounting and empirical reward on real homelab-infra chat f010c865 + real corrections.jsonl."""
+def antigravity_cards():
+    """An Antigravity ask_question answer counts as his press: main opens, a later message shuts it, and the filed question closes."""
+    import flow
+    import pool
+    import rules
+    from turn import Turn
+    faults = []
+    expect = lambda what, got, want: faults.append(f"ask_question: {what}: {got!r}, not {want!r}") if got != want else None
+    push = {"tool_name": "Bash", "tool_input": {"command": "git push origin main"}, "cwd": "."}
+    head = "Created At: x\nCompleted At: x\nDuration: 2s\n"
+    card = {"type": "PLANNER_RESPONSE", "source": "MODEL", "tool_calls": [{"name": "ask_question", "args": {"questions": [{"question": "Do I push it to main?", "options": ["(Recommended) Yes, push it", "No"]}]}}]}
+    result = lambda text: {"type": "GENERIC", "source": "MODEL", "content": head + text}
+    yes = [card, result("A1: (Recommended) Yes, push it")]
+    later = {"type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "<USER_REQUEST>\nwait, fix the map first\n</USER_REQUEST>"}
+    allowed = lambda rows: not rules.shelf(Turn(push, rows))
+    expect("his yes", allowed(yes), True)
+    expect("no answer", allowed([card]), False)
+    expect("his no", allowed([card, result("A1: No")]), False)
+    expect("a file that says A1", allowed([card, result("File Path: x\nA1: (Recommended) Yes, push it")]), False)
+    expect("a later message", allowed([*yes, later]), False)
+    was = pool.POOL
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        pool.POOL = root / "pool.jsonl"
+        pool.add(root, "ask", "Do I push it to main?")
+        pool.harvest(Turn({}, yes), root)
+        expect("the filed question closes", pool.waiting(root, "ask"), [])
+        pool.POOL = was
+    return faults
+
+
+def shift_scored():
+    """4-bucket token accounting and shift metrics on real homelab-infra chat f010c865 + real corrections.jsonl."""
     if not kept("f010c865"):
         return []
     import facepalm
@@ -3036,15 +3250,15 @@ def rl_scored():
     expect("real homelab-infra chat splits code and prose > 0", b["code"] > 0 and b["prose"] > 0, True)
     lam = score_mod.median_lambda(corr)
     expect("real corrections produce positive family medians", bool(lam) and all(v > 0 for v in lam.values()), True)
-    r_ok = score_mod.reward(b, tank_onb_pct=15.0, verified_delta=1, confirmed=True, facepalms=1, lam=next(iter(lam.values())))
-    r_un = score_mod.reward(b, tank_onb_pct=15.0, verified_delta=1, confirmed=False, facepalms=1, lam=next(iter(lam.values())))
+    r_ok = score_mod.shift_metrics(b, tank_onb_pct=15.0, verified_delta=1, confirmed=True, facepalms=1, lam=next(iter(lam.values())))
+    r_un = score_mod.shift_metrics(b, tank_onb_pct=15.0, verified_delta=1, confirmed=False, facepalms=1, lam=next(iter(lam.values())))
     expect("real chat R_code in (0, 1) and confirmed ROI_10 > 0", 0 < r_ok["R_code"] < 1 and r_ok["T_work"] == 80.0 and r_ok["ROI_10"] > 0 and r_un["ROI_10"] == 0.0, True)
     return faults
 
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + rl_scored() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + shift_card() + tasted() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:

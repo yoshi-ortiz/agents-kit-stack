@@ -30,7 +30,7 @@ BIGBANG = [*BRIEF,  # the runbook the older kit had and this one lost when its f
 ONBOARD = [  # 13-step Shift Onboarding (Steps 1-9) collapsed to 4 disk-evidenced checkpoints for max working-shift headroom
     ("index", "elephant", "Steps 1-4: index project goal, run cold QA/perf critique (kind: review, files: none), tag core modules as giant shadows (`pool.py shadow`), and map line of command & campus.", ""),
     ("project", "elephant", "Steps 5-6: order parallel productivity projection (campus lead + golden LAB), include a verified failing `check_cmd`, and clear the memo with `run.py look FILE --as projection`.", ""),
-    ("hunt", "elephant", "Steps 7-8: record President quality feedback (lean Nippon / entry-plan bar) and warm pre-shift shadow hunting brief with campus commanders.", ""),
+    ("hunt", "elephant", "Steps 7-8: record President quality feedback (lean Nippon / entry-plan bar) and warm pre-shift shadow hunting brief with campus commanders. He sees the hunt before he is asked to grade: at most three shadows, one line each in his language, with what he could open, what leaving it costs and your pick; no topic, id or file name. Evidence is that text, as he got it.", ""),
     ("grade", "him", "Step 9: President giant grading. Ask with a button: `Approve the projection?` or `¿Apruebas la proyección?`. Unpromoted modules loop to step 2 (max 3 attempts, tank < 95 %, delta required). Evidence quotes his yes: `His words: \"...\"`.", "")]
 
 METHODS = {  # name: (where it comes from, [(step, who, what to do, the publisher's skill)])

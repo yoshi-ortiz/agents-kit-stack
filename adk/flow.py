@@ -351,6 +351,9 @@ def answers(steps):
     for s in steps:
         if s.tool == "wrap_up":  # a press on the steps of a plan sends their lines
             ask, labels, lines = asked(s.given), flat(s.given, "actions", "label"), flat(s.given, "steps", "text")
+        elif s.picks:  # a card he answered
+            yield from ((re.sub(r"^\(recommended\) ", "", said), question, s.at) for said, question in s.picks)
+            ask, labels, lines = "", (), ()
         elif s.who == "him":
             said = " ".join(typed(s.text).lower().split())
             yield said, ask if said in labels or any(line in said for line in lines) else "", s.at

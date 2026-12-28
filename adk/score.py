@@ -1,20 +1,23 @@
 """score: what one accepted result costs him, counted in his real chats: the messages he writes and the dollars at API prices for each result he calls a win, and the words of the usual answer he reads.
 
+  python3 adk/score.py shift [UTC START]    the shift card: what each seat of each campus spent since then, the last 5 hours with no start
   python3 adk/score.py [project] [days]     by week and project, the whole weeks of the last 28 days; project is part of a folder's name
 
 Accepted is his own grade, alone on the first line of a message: win, epic win, eureka. "cool", "ok" and "aight" let the work go on: he called counting them "AN OVERSTATEMENT" (03f681ed, 2026-12-26)."""
+import contextlib
 import json
 import re
 import statistics
 import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from facepalm import local, spent  # noqa: E402
 from flow import WON  # noqa: E402
+from rules import KITCHENS  # noqa: E402
 from turn import steps, typed  # noqa: E402
 
 
@@ -54,7 +57,7 @@ def counted(since, until="9", project=""):
 
 
 def buckets(rows, shifts=(), corrections=()):
-    """Partition assistant turn tokens into 4 RL buckets: onb, code, prose, rework."""
+    """Partition assistant turn tokens into 4 shift buckets: onb, code, prose, rework."""
     by_id = {}
     for i, r in enumerate(rows):
         if r.get("type") == "assistant" and (r.get("message") or {}).get("usage"):
@@ -93,8 +96,8 @@ def median_lambda(corrections):
     return {fam: float(statistics.median(vals)) for fam, vals in by_fam.items()}
 
 
-def reward(b, tank_onb_pct=0.0, verified_delta=0, confirmed=False, facepalms=0, lam=0.0):
-    """Empirical shift reward: T_work, R_code, and ROI_10."""
+def shift_metrics(b, tank_onb_pct=0.0, verified_delta=0, confirmed=False, facepalms=0, lam=0.0):
+    """Shift metrics: T_work, R_code, and ROI_10."""
     t_work = max(0.0, 95.0 - float(tank_onb_pct))
     code_denom = b["code"] + b["prose"] + b["rework"]
     r_code = b["code"] / code_denom if code_denom > 0 else 0.0
@@ -103,7 +106,61 @@ def reward(b, tank_onb_pct=0.0, verified_delta=0, confirmed=False, facepalms=0, 
     return {"T_work": t_work, "R_code": r_code, "ROI_10": roi_10}
 
 
-def main(project="", days="28"):
+def seat(home, title):
+    """The seat of the line of command that a chat holds, by its name and its folder."""
+    if "/.claude/worktrees/" in home:
+        return "goldfish"
+    return "babysitter" if "babysitter" in title.lower() else "adk cooker" if Path(home).name in KITCHENS else "campus lead"
+
+
+def shift(since, chats=None):
+    """[(usd, tokens, login, campus, seat, what)], dearest first: each chat and each helper it called, by the work it was called for."""
+    start, found = datetime.fromisoformat(since[:19] + "+00:00").timestamp(), []
+    for path in chats or [p for p in Path.home().glob(".claude/projects/*/*.jsonl") if p.stat().st_mtime >= start]:
+        home = title = ""
+        login = "cli"  # the app and the command line are signed in to two subscriptions of his
+        for file in [path, *sorted(path.with_suffix("").glob("subagents/**/*.jsonl"))]:
+            rows = []
+            for line in file.read_text(errors="ignore").split("\n"):
+                with contextlib.suppress(ValueError):
+                    r = json.loads(line)
+                    if file == path:
+                        home, title = home or r.get("cwd") or "", r.get("customTitle") or r.get("aiTitle") or title
+                    if file == path and r.get("entrypoint") == "claude-desktop":
+                        login = "desktop"
+                    if str(r.get("timestamp") or "") >= since[:19]:
+                        rows.append(r)
+            tokens, usd = spent(rows)
+            if not tokens or home.startswith(("/private/", "/tmp", "/var/")):
+                continue
+            what, meta = title or path.stem[:8], file.with_suffix(".meta.json")
+            if file != path:
+                what = json.loads(meta.read_text()).get("description", "") if meta.exists() else ""
+            found.append((usd, tokens, login, Path(home.split("/.claude/worktrees/")[0]).name, seat(home, title) if file == path else "helper", what))
+    return sorted(found, key=lambda r: -(r[0] or 0))
+
+
+def card(since=""):
+    since = since or f"{datetime.now(timezone.utc) - timedelta(hours=5):%Y-%m-%dT%H:%M:%S}"
+    print(f"shift since {since} UTC, at API prices; each login is its own subscription and its own tank")
+    rows = shift(since)
+    for login in dict.fromkeys(r[2] for r in rows):
+        mine = [r for r in rows if r[2] == login]
+        whole, seats = sum(r[0] or 0 for r in mine), Counter()
+        for usd, _, _, campus, who, _ in mine:
+            seats[campus, who] += usd or 0
+        print(f"Claude {login}: ${whole:.2f}")
+        for (campus, who), usd in seats.most_common():
+            print(f"  {usd / (whole or 1):>4.0%} {usd:>6.2f} usd  {campus[:24]:25}{who}")
+        print("  dearest pieces of work")
+        for usd, tokens, _, campus, who, what in mine[:8]:
+            print(f"  {'no price' if usd is None else f'{usd:.2f} usd':>9} {tokens:>11,}  {campus[:18]:19}{who:12}{what[:60]}")
+
+
+def main(project="", days=""):
+    if project == "shift":
+        return card(days)
+    days = days or "28"
     first = datetime.now() - timedelta(days=float(days))
     table = counted(f"{first - timedelta(days=first.weekday()):%Y-%m-%d}", project=project)
     for week in sorted({week for week, _ in table}, reverse=True):

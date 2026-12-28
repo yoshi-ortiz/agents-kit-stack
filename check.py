@@ -59,6 +59,10 @@ def limits():
     listed.check_returncode()
     files = [f for f in listed.stdout.split("\0") if f and (HERE / f).exists()]
     yield from (f"{name}: not part of the ADK; it does not belong at the root" for name in sorted({f.split("/")[0] for f in files} - ROOT))
+    jargon = re.compile(r"\b(rl_scored|rewards?|rlhf|rsi)\b", re.I)  # plain engineering words only
+    for f in files:
+        if f != "check.py" and f.split("/")[0] not in NOTES and (hit := jargon.search((HERE / f).read_text(errors="ignore"))):
+            yield f"{f}: {hit[0]!r} is not a plain engineering term"
     code = [HERE / f for f in files if f.endswith(".py") and f.split("/")[0] not in NOTES]
     for path in code:
         for node in ast.walk(ast.parse(path.read_text())):
@@ -73,10 +77,10 @@ def limits():
         campus.mkdir()
         (root / ".claude/adk").mkdir(parents=True)
         (root / ".claude/campuses.json").write_text(json.dumps([str(campus)]))
-        (root / ".claude/adk/pool.jsonl").write_text("\n".join(json.dumps({"id": i, "at": "2026-01-01T00:00:00Z", "campus": str(campus), "kind": k, "text": t, "topic": "cut"}) for i, k, t in (("1", "ask", "Which?"), ("2", "gap", "Fix"), ("3", "shadow", "pending"))) + "\n")
+        (root / ".claude/adk/pool.jsonl").write_text("\n".join(json.dumps({"id": i, "at": "2026-01-01T00:00:00Z", "campus": str(campus), "kind": k, "text": t, "topic": "cut"}) for i, k, t in (("1", "ask", "Which of these many open parts " * 6 + "first?"), ("2", "gap", "Fix"), ("3", "shadow", "pending"))) + "\n")
         shadow = subprocess.run([sys.executable, "adk/door.py"], cwd=HERE, input=json.dumps({"hook_event_name": "SessionStart", "cwd": str(campus)}), capture_output=True, text=True, check=True, env={**os.environ, "HOME": str(root)}).stdout
-    if "(kit|fix) + check -> sketch" not in shadow or "onboard" not in shadow or "Pool:" not in shadow:
-        yield "Start text (shadow): did not route Shadow via (kit|fix) + check -> sketch with Pool summary"
+    if "(kit|fix) + check -> sketch" not in shadow or "onboard" not in shadow or "Pool:" not in shadow or "seats/campus-lead.md" not in shadow:
+        yield "Start text (shadow): did not route Shadow via (kit|fix) + check -> sketch with Pool summary and seat file"
     for label, row, words in (("Start text", "Start text", len(start.split())), ("Start text (shadow)", "Start text", len(shadow.split())), ("Root prose", "Root prose", sum(len((HERE / d).read_text().split()) for d in DOCS))):
         if words > top(row):
             yield f"{label}: {words} words, the limit is {top(row)}"

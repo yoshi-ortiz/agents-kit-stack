@@ -245,20 +245,20 @@ def builds(turn):
         kind = " ".join(fields(brief).get("kind", []))
         if re.match(r"\W*build\b", kind, re.I):
             files = re.findall(paths, "\n".join(line for line in brief.splitlines() if not re.search(REFUSES + "|read.(?:only|first)", line, re.I)))
-        elif re.match(r"\W*review\b", kind, re.I) and turn.home not in brief:  # 09a5da12, 2026-12-26: a Babysitter started the reviewer of the cutter's screen itself, "it broke line of command by spawning a goldfish"
+        elif re.match(r"\W*review\b", kind, re.I) and not (turn.lab and turn.home in brief):  # 09a5da12, 2026-12-26: a Babysitter started the reviewer of the cutter's screen itself, "it broke line of command by spawning a goldfish"
             files = re.findall(paths, brief)
     elif turn.tool in ("Edit", "Write", "write_file", "NotebookEdit"):
         files = [str(given.get("file_path") or given.get("notebook_path") or given.get("Path") or "")]
     place = lambda path: flow.campus(str(Path(turn.home, Path(path).expanduser() if path.startswith("~/") else path).resolve()).split(WORKTREE)[0])
-    hit = next((root for root in map(place, files) if root and root.name not in ("ystack", "cyber-skills")), None)
+    hit = next((root for root in map(place, files) if root and root.name not in KITCHENS), None)
     if not hit and turn.tool in ("Write", "write_file"):
         for f in files:
             name = Path(f).name.lower()
             if name.endswith(".html"):
-                hit = next((Path(c) for c in (flow.registered() or ()) if Path(c).name not in ("ystack", "cyber-skills") and Path(c).name.lower() in name), None)
+                hit = next((Path(c) for c in (flow.registered() or ()) if Path(c).name not in KITCHENS and Path(c).name.lower() in name), None)
                 if hit:
                     break
-    return hit  # the two kitchens hold the kit, no app
+    return hit
 
 
 def sends(turn, name):
@@ -268,20 +268,58 @@ def sends(turn, name):
     return any(re.search(name, line, re.I) and re.search(ORDERED, line.strip(), re.I) and not re.search(REFUSES + r"|babysitter|ni[ñn]era", line, re.I) for line in re.split(r"(?<=[.!?;\n])", said))
 
 
+KITCHENS = ("ystack", "cyber-skills")  # the two folders of the kit, no app
+PAGES = r"read_artifact|Artifact"
+SEATED = r"\byou are (?:the|a) (?:campus )?babysitter\b|\bseat \(golden LAB\)"  # in the ticket that opened the chat
+
+
+def sitter(turn):
+    """This chat is a Babysitter, by its name or by the ticket that opened it. It lives in its campus, where every guard that looked at the folder let it build: "PLEASE ASSURE THIS, IT IS A FOUNDATIONAL LEAK" (404070eb, 2026-12-28)."""
+    name = next((n for r in reversed(turn.rows) if (n := r.get("customTitle") or r.get("aiTitle"))), "")
+    opener = next((s.text for s in turn.past if s.who in ("him", "note")), "")
+    return bool(re.match(r"\W*babysitter\b", name, re.I) or fields(opener).get("goliath") and re.search(SEATED, opener, re.I))
+
+
+def dogs(steps):
+    """A Babysitter was started or written to in these steps."""
+    return any(s.tool in ORDER and "babysitter" in called(addressee(s.given), steps).lower()
+               or s.tool in START and not s.error and not fish(s.given) and "babysitter" in str(s.given.get("title")).lower() for s in steps)
+
+
+def offseat(turn):
+    """404070eb, 2026-12-27: a chat of the kit opened a campus page to redo it, "you must delegate to campus babysitter"; and the Babysitter it then started was born in the kit's folder."""
+    if turn.tool in START and not fish(turn.given) and "babysitter" in str(turn.given.get("title")).lower():
+        brief, cwd = f"{turn.given.get('prompt', '')}\n{turn.given.get('background', '')}", str(turn.given.get("cwd") or turn.home)
+        roots = {root for path in re.findall(r"~?/[^\s`\"',;:)]+", brief) if (root := flow.campus(str(Path(path.rstrip(".")).expanduser()))) and root.name not in KITCHENS}
+        return f"A Babysitter lives in the campus it looks after. Start it with `cwd`: {' or '.join(sorted(map(str, roots)))}." if roots and flow.campus(cwd.split(WORKTREE)[0]) not in roots else ""
+    if not re.fullmatch(PAGES, turn.tool) or turn.tool == "Artifact" and turn.given.get("action") != "read":
+        return ""
+    opener = next((s.text for s in turn.past if s.who in ("him", "note")), "")
+    said = next((typed(s.text) for s in reversed(turn.past) if s.who == "him"), "")
+    page = str(turn.given.get("slug") or turn.given.get("url") or "").rstrip("/").split("/")[-1]
+    mine = page and any(s.tool in ("publish_version", "publish_files", "Artifact") and s.given.get("action") != "read" and page in f"{s.given} {s.result}" for s in turn.past)
+    if mine or fields(opener).get("goliath") and re.search(SEATED, opener, re.I) or re.search(r"\b(?:read|open|lee|abre)\b[^.\n]*\b(?:page|artifact|p[aá]gina|brief)\b", said, re.I):
+        return ""
+    names_ = "|".join(["campus", *(re.escape(Path(c).name) for c in flow.registered() or () if Path(c).name not in KITCHENS)])
+    return ("This page belongs to a campus, and a chat of the kit does not work on it. Its Babysitter reads it and orders the elephant: send it there, or start one with that campus as `cwd`."
+            if dogs(turn.past) or re.search(rf"\b(?:{names_})\b", said, re.I) else "")
+
+
 def skips(turn):
     """A chat of the kit does the work of the rungs below it: BABYSITTING.md, "Nobody skips a rung"."""
-    if not turn.lab:
+    if not turn.lab and not sitter(turn):
         return ""
+    if why := turn.lab and offseat(turn):
+        return why
     if root := builds(turn):
         return "" if sends(turn, rf"\b{re.escape(root.name)}\b") else (
             f"This is work on {root.name}, and a chat of the kit starts no goldfish on an app of his and builds none. The Babysitter orders that campus's elephant, whose goldfish build and review. Send it to the Babysitter, or start one; if you are the Babysitter, order that elephant, or start it with that folder as `cwd`: a card opens here.")
-    if turn.goldfish or not any(s.tool in ORDER and "babysitter" in called(addressee(s.given), turn.past).lower()
-                                or s.tool in START and not s.error and not fish(s.given) and "babysitter" in str(s.given.get("title")).lower() for s in turn.past):
+    if turn.goldfish or sitter(turn) or turn.tool in START and "babysitter" in str(turn.given.get("title")).lower():
         return ""
     to = addressee(turn.given)
     down = (turn.tool in START and bool(turn.given.get("cwd")) and flow.campus(turn.given["cwd"])
             or turn.tool in ORDER and turn.given.get("message") and led(to, turn.past) and not above(to, turn.past))
-    return ("The Babysitter leads that campus, and you order one rung down only. Send this to the Babysitter; it orders its elephants, and it alone writes to him about that app."
+    return ("The Babysitter leads that campus, and you order one rung down only. Send this to the Babysitter, or start one with that campus as `cwd`; it orders its elephants, and it alone writes to him about that app."
             if down and not sends(turn, ELEPHANT) else "")
 
 
@@ -302,13 +340,13 @@ def holds(turn):
     return f"{to} holds: he stopped that chat, and it is not clear that his last word here is about this work. Start nothing: ask him here, with one button that names the work."
 
 
-@rule(REPLY + "|detach_session|Agent|Bash|Edit|Write|write_file|NotebookEdit|" + "|".join((*START, *ORDER)), ends=True)
+@rule(REPLY + f"|{PAGES}|detach_session|Agent|Bash|Edit|Write|write_file|NotebookEdit|" + "|".join((*START, *ORDER)), ends=True)
 def nest(turn):
     """Detach a lead started in another folder."""
     away = lambda given: bool(given.get("cwd")) and not Path(given["cwd"]).is_relative_to(turn.home)
     if why := skips(turn) or holds(turn):
         return why
-    if turn.tool in (*ORDER, "Agent", "Bash", "Edit", "Write", "write_file", "NotebookEdit"):
+    if turn.tool in (*ORDER, *PAGES.split("|"), "Agent", "Bash", "Edit", "Write", "write_file", "NotebookEdit"):
         return ""
     if turn.tool in START:
         return (f"A goldfish stays under an elephant of its own folder. Order the lead of {turn.given['cwd']} to start it; if there is none, start that lead."
@@ -650,9 +688,12 @@ def there(turn):
     return flow.goal(None)
 
 
+TEMPLATE = "A ticket has a named `model`"
+
+
 def template(now):
     """What a ticket holds: said here only, so one refusal from any rule is enough."""
-    text = ("A ticket has a named `model` (the Agent parameter) and these fields, each starting its line, with a value: "
+    text = (f"{TEMPLATE} (the Agent parameter) and these fields, each starting its line, with a value: "
             + " ".join(f"`{f}:`" for f in FIELDS) + ". `kind:` is build or review, one of them. A review has `files: none`; "
             "read-only research is such a review, or an Explore agent. A build says `Skill: PUBLISHER:SKILL`, looked for before it is ordered.")
     if now.root and now.state == "shadow":

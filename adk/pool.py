@@ -8,6 +8,7 @@
   python3 adk/pool.py catalog ID "GOLIATH" "HIS WORDS"     promote a shadow under a confirmed Goliath (requires words he typed since it was logged)
   python3 adk/pool.py answer ID "HIS WORDS"                as he typed them, in any chat, after the question
   python3 adk/pool.py look                                 file the question that each old chat of this campus ended with and he never answered
+  python3 adk/pool.py obsolete ID "WHY"                     a question events overtook: closed with the reason, which is never his yes
   python3 adk/pool.py close ID "HOW"                       a gap repaired; one with a check closes when it passes
 The hook files by itself the question a turn ends with, in its box or in its last lines, and what its recap says was not checked; it runs the checks in the background. His silence is never a yes.
 Exit 0 done, 1 its check does not pass, 2 refused."""
@@ -131,6 +132,11 @@ def look(root):
 
 def harvest(turn, root):
     """At the end of a turn: the question it leaves with him, and what its recap says was not checked."""
+    for s in turn.since_him:  # a card he answered in full also closes the question filed earlier in the same words
+        asks = [" ".join(q.get("question", "").lower().split()) for q in s.given.get("questions") or []] if s.picks and len(s.picks) == len(s.given.get("questions") or []) else []
+        for r in waiting(root, "ask") if asks else []:
+            if r["text"].lower() in asks:
+                close(root, r["id"], "answered", his=s.picks[asks.index(r["text"].lower())][0])
     last = next((s for s in reversed(turn.since_him) if s.tool in ("wrap_up", "AskUserQuestion")), None)
     from turn import asked
     if not last or last.tool == "wrap_up" and last.error:
@@ -157,7 +163,8 @@ def heard(root, words, chat):
     if not mine:
         return ""
     return ("He has not answered yet: " + " · ".join(told(r) for r in mine[-5:]) + f". If this message answers one, file it: python3 {Path(__file__).resolve()} answer ID \"HIS WORDS\". "
-            "If not, do what he says now, go on with what holds whatever he answers, prove your pick without doing what is his, and ask again at the end of this turn.")
+            "If not, do what he says now, go on with what holds whatever he answers, and prove your pick without doing what is his. Ask again at the end of this turn only what he did not take to another chat, "
+            "and never the bare question: brief it in his language, one plain line each: what it is, what a yes changes, what a no leaves, and your pick.")
 
 
 def sweep(root):
@@ -171,7 +178,7 @@ def sweep(root):
 def brief(root):
     """Compact SessionStart / 10% mark summary of open pool items, or ''."""
     asks, gaps, shadows = waiting(root, "ask"), waiting(root, "gap"), waiting(root, "shadow")
-    parts = ([f"{len(asks)} ask ({told(asks[-1])})"] if asks else []) + ([f"{len(gaps)} gap{'s' * (len(gaps) > 1)}"] if gaps else []) + ([f"shadows: {topics(root)[:30]}"] if shadows else [])
+    parts = ([f"{len(asks)} ask ({' '.join(told(asks[-1]).split()[:8])})"] if asks else []) + ([f"{len(gaps)} gap{'s' * (len(gaps) > 1)}"] if gaps else []) + ([f"shadows: {topics(root)[:30]}"] if shadows else [])
     return f"Pool: {'; '.join(parts)} (pool.py; silence != yes)." if parts else ""
 
 
@@ -215,6 +222,12 @@ def main(argv, cwd="."):
             return refuse("he has not typed those words since the shadow was logged: confirm with him first")
         close(root, row["id"], "cataloged", goliath=args[1], his=args[2])
         print(f"cataloged {row['id']} under {args[1]}")
+        return 0
+    if verb == "obsolete" and len(args) == 2 and all(args):
+        if args[0] not in {r["id"] for r in waiting(root, "ask")}:
+            return refuse(f"no open question is called {args[0]}")
+        close(root, args[0], "obsolete: " + args[1])
+        print(f"closed {args[0]}")
         return 0
     row = {r["id"]: r for r in waiting(root)}.get(args[0]) if verb in ("answer", "close") and len(args) == 2 and args[1] else None
     if not row:

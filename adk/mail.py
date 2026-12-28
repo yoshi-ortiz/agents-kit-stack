@@ -74,7 +74,7 @@ def heard(text, me=""):
 
 def take(turn):
     """What was sent to this session and has not reached it, or ''. Each message is handed over once."""
-    if turn.goldfish or not BOX.is_dir():
+    if turn.goldfish or turn.tool == "update_plan" or not BOX.is_dir():  # the task list is no work: the next call carries it
         return ""
     found = []
     for box in BOX.iterdir():

@@ -78,6 +78,16 @@ unjudged   15/15 17/17    11/11 10/10 11/12
            second judge: 6 faults  repaired 36/37
 ```
 
+### Economy
+
+2026-12-27, his order: "make the token economic productivity decisions".
+
+- **Return:** corrections per 100 of his messages; 31 this week. Accepted results, 2 in 5 weeks, are too few to compare.
+- **Judge:** at most $0.06 a delivery: 160 corrections in 1800 messages, $0.69 each.
+- **Stops:** a refusal costs $0.05, a correction $0.69: keep a rule right over 7% of the time. None is loosened.
+- **End:** above 15 on 2027-01-10, nothing new is built.
+- **Hook, 27 MB:** 0.32 s to 0.18. Later import of `tempfile`: within noise, reverted.
+
 ## What these numbers do not prove
 
 - No rule spoke in pairs 3 and 4: the cost gap may be chance.

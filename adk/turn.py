@@ -32,6 +32,7 @@ class Step:
     result: str = ""
     error: bool = False  # the call was refused or failed
     at: str = ""
+    picks: list = field(default_factory=list)  # an answered card: [(his answer, the question whose button it is, or '')]
 
 
 def typed(text):
@@ -50,12 +51,34 @@ def asked(given):
     return given.get("ask") or " ".join(q.get("question", "") for q in given.get("questions") or [])
 
 
+def antigravity(row, out):
+    """A row of an Antigravity transcript. Only cards, and what he types after one, become steps: a later message outranks his press."""
+    kind, content, at = row["type"], str(row.get("content") or ""), row.get("created_at", "")
+    card = next((s for s in reversed(out) if s.tool == "AskUserQuestion"), None)
+    if kind == "PLANNER_RESPONSE":
+        out.extend(Step("call", tool="AskUserQuestion", given=c.get("args") or {}, at=at) for c in row.get("tool_calls") or [] if c.get("name") == "ask_question")
+    elif kind == "USER_INPUT" and card and row.get("source") == "USER_EXPLICIT":
+        found = re.search(r"<USER_REQUEST>(.*?)</USER_REQUEST>", content, re.S)
+        card.result = card.result or "not answered"
+        out.append(Step("him", (found[1] if found else content).strip(), at=at))
+    elif kind == "GENERIC" and card and not card.result and row.get("source") == "MODEL" and re.match(r"(?:(?:Created At|Completed At|Duration): .*\n)*A1: ", content):  # no other tool's output starts so
+        card.result, asks = content, card.given.get("questions") or []
+        for n, said in re.findall(r"^A(\d+): (.*)", content, re.M):
+            if 0 < int(n) <= len(asks):
+                said, q = " ".join(said.lower().split()), asks[int(n) - 1]
+                chosen = said in (" ".join(str(o).lower().split()) for o in q.get("options") or [])
+                card.picks.append((said, q.get("question", "") if chosen else ""))
+
+
 def steps(rows):
     """Transcript rows as steps, oldest first."""
     out, calls = [], {}
     for row in rows:
         kind, note = row.get("type"), row.get("attachment") or {}
         if row.get("isSidechain") or row.get("isCompactSummary"):  # a summary the app writes is not his voice
+            continue
+        if kind in ("USER_INPUT", "PLANNER_RESPONSE", "GENERIC"):
+            antigravity(row, out)
             continue
         if kind not in ("user", "assistant", "system", "attachment"):  # the app also files copies of what it sent (`api-request-blob`): a refused start came back as a new one
             continue
@@ -68,6 +91,9 @@ def steps(rows):
             if block["type"] == "tool_result" and block.get("tool_use_id") in calls:
                 calls[block["tool_use_id"]].result = json.dumps(block.get("content"))
                 calls[block["tool_use_id"]].error = bool(block.get("is_error"))
+                if calls[block["tool_use_id"]].tool == "AskUserQuestion":
+                    from flow import cards
+                    calls[block["tool_use_id"]].picks = cards(row)
             elif block["type"] == "tool_use":
                 calls[block["id"]] = Step("call", tool=block["name"].split("__")[-1], given=block["input"], id=block["id"], at=row.get("timestamp", ""))
                 out.append(calls[block["id"]])
@@ -101,10 +127,10 @@ class Turn:
         if self._rows is None:
             path = Path(self.event.get("transcript_path") or "/dev/null")
             self._rows = []
-            for line in path.read_text(errors="ignore").split("\n") if path.is_file() else []:
-                if line.endswith("}"):  # the last one may still be being written
+            for line in path.read_bytes().split(b"\n") if path.is_file() else []:
+                if line.endswith(b"}") and not line.startswith(b'{"type":"api-request'):  # the last one may still be being written; those are the app's copies of what it sent
                     try:
-                        self._rows.append(json.loads(line))
+                        self._rows.append(json.loads(line.decode(errors="ignore")))
                     except ValueError:
                         self.torn += 1
         return self._rows
@@ -168,7 +194,7 @@ class Turn:
         if not his or self.began != his[-1] or CORRECTS.search(typed(self.past[his[-1]].text)):
             return set()
         stretch = self.past[his[-2] if len(his) > 1 else 0:his[-1]]
-        return {(found[1], s.tool) for s in stretch if s.error and (found := re.search(r"(?:hook error: .{0,40}?|^\W*)\[(\w+)\] ", s.result))}
+        return {(name, s.tool) for s in stretch if s.error and (found := re.search(r"(?:hook error: .{0,40}?|^\W*)((?:\[\w+\] )+)", s.result)) for name in re.findall(r"\w+", found[1])}
 
     @property
     def ask(self):

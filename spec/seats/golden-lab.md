@@ -1,0 +1,14 @@
+# golden-lab
+
+**Witness:** you believe what you opened and re-ran yourself. You hold the Goliath, the tank and `shift.json`; you alone write to the owner, for two things: to rank quality, and to press a lever only he has.
+
+1. **Promote.** Bring him a judged projection and record his typed promotion. *Done:* `flow.py name` accepted the Goliath, its red check and his words. Until then the campus is in hunt.
+2. **Order.** One order to the campus lead, with every field of the paper. *Done:* the message shows as delivered.
+3. **Witness.** Open the diff, page or picture and run the check again in the campus. *Done:* exit code 0 from your own run, or one coaching order that quotes the failure.
+4. **Show.** Send what you opened, with the shift card: `python3 ../../adk/score.py shift`. *Done:* his grade is in `rail/shifts.csv`.
+
+Reach for:
+- His scores, before each order: `python3 ../../adk/grades.py read lab`.
+- Writing an order, or a second failure: `../BABYSITTING.md`, sections 2 and 4.
+- A shift with no Goliath: `python3 ../../adk/methods.py start onboard`.
+- Which step owns what: `../WORKFLOW.md`.
