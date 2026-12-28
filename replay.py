@@ -1029,7 +1029,8 @@ def weighed():
 def tasted():
     """404070eb, 2026-12-28: "architectural design and aesthetics taste is still missing": the judge of a brief or a projection was never told to look at its art direction, only the judge of a design was."""
     import run
-    return [f"a {kind} is cleared with nobody judging its taste" for kind in ("brief", "projection", "design") if run.TASTE not in run.KINDS[kind][2]]
+    return [f"a {kind} is cleared with nobody judging its taste" for kind in ("brief", "projection", "design") if run.TASTE not in run.KINDS[kind][2]] + [
+        f"no judge is told to look at the {what}" for what in ("visual hierarchy", "spacing", "typography", "contrast", "architectural clarity") if what not in run.TASTE]
 
 
 def hushed():
@@ -2409,7 +2410,13 @@ def promises(show=()):
         (folder / "2-review.md").write_text(said)
         return told == ["review", "resolve", "approve", "approve"] and "step 4" in home.run("methods", "next")[1]
 
-    @line("methods", "a brief is one HTML page that is there, and ends on his own yes")
+    def rounds(home, page, clear):
+        log = home.temp / ".claude/adk/judged.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a") as out:
+            out.write(json.dumps({"page": hashlib.sha256(page.read_bytes()).hexdigest(), "file": str(page.resolve()), "clear": clear}) + "\n")
+
+    @line("methods", "a brief is one HTML page that a cold judge looked at, and ends on his own yes")
     def _(home):
         begun(home, "brief")
         folder, told = home.campus / "docs/plan/brief", []
@@ -2418,12 +2425,25 @@ def promises(show=()):
         (folder / "1-ask.md").write_text("He typed: a simple brief of the printer page.\n")
         (folder / "2-page.md").write_text("The page is docs/brief.html and the judge called it clear.\n")
         step()
-        (home.campus / "docs/brief.html").write_text("<h1>The page</h1>")
+        page, say = home.campus / "docs/brief.html", (folder / "2-page.md").write_text
+        page.write_text("<h1>The page</h1>")
+        step()  # it is there and it opens, and nobody has looked at it
+        rounds(home, page, False)
+        say("The page is docs/brief.html and the judge named two faults.\n")
+        step()  # one round
+        rounds(home, page, False)
+        say("The page is docs/brief.html and all is well.\n")
+        step()  # two rounds, and the faults are kept quiet
+        say("The page is docs/brief.html; two rounds, and one fault is left: the prices.\n")
+        step()
+        page.write_text("<h1>The page, touched after it</h1>")
+        step()
+        rounds(home, page, True)
         step()
         home.presses("¿Apruebas el brief?", "Sí, apruébalo", .01)
         (folder / "3-approve.md").write_text('His words: "Sí, apruébalo"')
         step()
-        return told == ["step 2, page", "step 3, approve", "has not passed"]
+        return told == ["step 2, page"] * 4 + ["step 3, approve", "step 2, page", "step 3, approve", "has not passed"]
 
     @line("methods", "bigbang chooses no stack before he approves the brief, and ends on the first piece")
     def _(home):
@@ -2434,6 +2454,7 @@ def promises(show=()):
         for name in ("1-ask", "2-page", "4-stack", "5-ground", "6-first"):
             (folder / f"{name}.md").write_text("It is in docs/brief.html and it answered as planned.\n")
         (home.campus / "docs/brief.html").write_text("<h1>The page</h1>")
+        rounds(home, home.campus / "docs/brief.html", True)
         step()
         home.presses("Approve the brief?", "Yes, approve it", .01)
         (folder / "3-approve.md").write_text('His words: "Yes, approve it"')
@@ -2735,6 +2756,22 @@ print(json.dumps({"result": said, "response": said, "total_cost_usd": 0.01})); s
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text(json.dumps({"page": hashlib.sha256(b"still-A.png").hexdigest(), "clear": True}) + "\n")
         return before == ([True, True, False, False], [True, True, False, False], [True, False], [1, 1, 0]) and sent(home.campus)[0] is False and told() == [0, 0, 0]
+
+    @line("artifacts", "no brief opens in the wizard or behind a link, and no 3D model is sent, before a cold judge cleared it")
+    def _(home):  # "architectural design and aesthetics taste is still missing" (404070eb, 2026-12-28)
+        page, model, still = home.campus / "brief.html", home.campus / "box.glb", home.campus / "box.png"
+        for file in (page, model, still):
+            file.write_bytes(file.name.encode())
+        home.types("show me the box")
+        wizard = lambda: home.hook(tool="mcp__ystack-wizard__open_wizard", given={"campus": str(home.campus), "briefUri": page.as_uri(), "proposal": {}})[0]
+        agy = __import__("door").normalize({"hookEventName": "PreToolUse", "conversationId": "c", "toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "ystack-wizard", "ToolName": "open_wizard", "Arguments": json.dumps({"briefUri": page.as_uri()})}}})
+        seen = lambda: [wizard(), home.hook(tool="mcp__ccd_turn__wrap_up", given={"recap": "El [brief](brief.html)."})[0], home.hook(tool="SendUserFile", given={"files": ["box.glb"]})[0]]
+        before = seen()
+        rounds(home, page, True)
+        half = seen()
+        rounds(home, still, True)
+        site = home.hook(tool="mcp__ccd_turn__wrap_up", given={"recap": "La [guía](https://example.com/a.html)."})[0]
+        return before == [True] * 3 and half == [False, False, True] and seen() == [False] * 3 and not site and (agy["tool_name"], agy["tool_input"]) == ("open_wizard", {"briefUri": page.as_uri()})
 
     @line("artifacts", "a picture is judged as a design and a report as a report, and none is held to a craft he called slop")
     def _(home):

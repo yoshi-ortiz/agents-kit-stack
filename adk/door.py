@@ -401,6 +401,11 @@ def normalize(event):
             event["tool_name"], event["tool_input"] = "Write", {**args, "file_path": args.get("Path") or args.get("TargetFile") or args.get("file_path") or ""}
         elif raw_name in ("edit_file", "replace_file_content", "multi_replace_file_content"):
             event["tool_name"], event["tool_input"] = "Edit", {**args, "file_path": args.get("Path") or args.get("TargetFile") or args.get("file_path") or ""}
+        elif raw_name == "call_mcp_tool":  # its input comes as text
+            given = args.get("Arguments")
+            with contextlib.suppress(ValueError):
+                given = json.loads(given) if isinstance(given, str) else given
+            event["tool_name"], event["tool_input"] = str(args.get("ToolName") or raw_name), given if isinstance(given, dict) else {}
         elif raw_name == "ask_question":
             event["tool_name"], event["tool_input"] = "AskUserQuestion", args
         elif raw_name == "invoke_subagent":

@@ -405,11 +405,29 @@ DRAFT = r"mock-?ups?|maquetas?|propuestas?|proposals?|protot[iy]p\w*|infogra\w+"
 DRAFTS = (rf"(?<![a-z])(?:stills?|wireframes?|renders?|concepts?|{DRAFT})(?![a-z])",  # in its name; then in its caption, where "your mockup" is beside it and is not it
           rf"(?<!\byour )(?<!\btu )\b(?:{DRAFT})\b|\b(?:ilustraci[oó]n|illustration|para aprobar|(?:not|no es) (?:the|la) (?:real )?app|not built|sin construir|new design|dise[nñ]o nuevo|nuevo dise[nñ]o|(?:as[ií]|c[oó]mo) se ver[aáií]+|how it (?:will|would) look)\b")
 FINISHED = r"(?<!\bno )(?<!\bnot )(?<!n't )\b(?:se ven?|parecen?|lucen?|looks?|reads?)\b[^.;\n]{0,20}\b(?:terminad|acabad|finished|app real|real app)"
+SOLID = r"\.(?:glb|gltf|stl|step|stp|3mf|obj|scad|blend)$"
+OPENS_ALONE = rf"\.html?$|{SOLID}"
 JUDGED = Path.home() / ".claude/adk/judged.jsonl"  # each page a judge looked at, by what it holds
 
 
 def mark(text):
     return hashlib.sha256(text).hexdigest()
+
+
+def verdicts():
+    """What the judges said, oldest first: [{page: what it holds, file, clear}]."""
+    try:
+        return [r for r in map(json.loads, JUDGED.read_text().splitlines()) if {"page", "clear"} <= r.keys()]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def reviewed(path, said=""):
+    """A cold judge looked at this page as it is now: it is clear, or it had its two rounds and `said` names the faults."""
+    rows, now = verdicts(), mark(path.read_bytes())
+    mine = [r for r in rows if r["page"] == now]
+    rounds = [r for r in rows if r.get("file") == str(path.resolve())]
+    return any(r["clear"] for r in mine) or bool(mine) and len(rounds) > 1 and bool(re.search(r"\bfaults?\b|\bfallas?\b|\bdefectos?\b", said, re.I))
 
 
 def unseen(turn):
@@ -422,18 +440,22 @@ def unseen(turn):
         shown = [("the page", str(given.get("content", "")).encode())]
     elif turn.tool == "show_widget":
         shown = [("the drawing", str(given.get("widget_code", "")).encode())] if re.search(DRAFTS[0] + r"|screen|pantalla", str(given.get("title")), re.I) else []
+    elif turn.tool == "open_wizard":  # it opens the brief itself
+        shown = [unquote(str(given["briefUri"])).removeprefix("file://")] if given.get("briefUri") else []
     elif turn.tool not in ("", *REPLY.split("|")):
         files = [str(f.get("path", "")) if isinstance(f, dict) else str(f) for f in given.get("files") or []]
-        shown = [f for f in files if re.search(r"\.html?$", f, re.I) or draft(f, str(given.get("caption")))]
+        shown = [f for f in files if re.search(OPENS_ALONE, f, re.I) or draft(f, str(given.get("caption")))]
     else:  # a link in what he reads, or his chat calling finished a design it has just opened
-        shown = [f for link in re.findall(r"\]\(([^)\n]+)\)", turn.words) if draft(f := unquote(link))]
+        shown = [f for link in re.findall(r"\]\(([^)\n]+)\)", turn.words) if draft(f := unquote(link).removeprefix("file://")) or re.search(OPENS_ALONE, f, re.I) and "://" not in f]
         shown += [f for s in turn.now if s.tool == "Read" and draft(f := str(s.given.get("file_path")))] if re.search(FINISHED, turn.words, re.I) else []
-    try:
-        clear = {r["page"] for r in map(json.loads, JUDGED.read_text().splitlines()) if r["clear"]}
-    except (OSError, ValueError, KeyError):
-        clear = set()
+    clear = {r["page"] for r in verdicts() if r["clear"]}
     for one in shown:
         path = Path(turn.home, one).expanduser() if isinstance(one, str) else None
+        if path and re.search(SOLID, path.name, re.I):  # a judge reads pictures: the model is cleared by its own still, beside it
+            stills = [s for s in path.parent.glob("*") if s.stem == path.stem and re.search(r"\.(?:png|jpe?g|webp)$", s.name, re.I)]
+            if not any(mark(s.read_bytes()) in clear for s in stills):
+                return f"a picture of {path.name}, saved beside it as {path.stem}.png"
+            continue
         if mark((path.read_bytes() if path.is_file() else b"") if path else one[1]) not in clear:
             return path.name if path else one[0]
     return ""
@@ -444,7 +466,7 @@ def drawn(step):
     return not step.error and (step.tool in ("publish_files", "publish_version", "show_widget") or step.tool == "SendUserFile" and any(re.search(DRAWN, str(f), re.I) for f in step.given.get("files") or []))
 
 
-@rule(REPLY + "|" + "|".join(START) + "|publish_files|publish_version|edit_version|show_widget|SendUserFile", ends=True)
+@rule(REPLY + "|" + "|".join(START) + "|publish_files|publish_version|edit_version|show_widget|SendUserFile|open_wizard", ends=True)
 def card(turn):
     """One click approves a projection."""
     if turn.tool not in START:
@@ -540,7 +562,7 @@ def quiet(turn):
 
 @rule(REPLY, ends=True)
 def watch(turn):
-    """Read ordered sessions before writing him."""
+    """Read ordered sessions first."""
     if why := quiet(turn):
         return why
     for session, i in ordered(turn.before, wrote=turn.lab).items():  # a lead's messages go up, to report

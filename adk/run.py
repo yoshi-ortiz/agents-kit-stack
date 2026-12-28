@@ -550,7 +550,8 @@ leaves: nothing
 page: {page}
 show: {show}
 """
-TASTE = ("beside the best product of its kind it does not look poorer: nobody would call it a sketch, a wireframe painted over or a template; one thing leads each view, and type, spacing, colour, icons and depth follow one system")
+TASTE = ("beside the best product of its kind it does not look poorer: nobody would call it a sketch, a wireframe painted over or a template; it is judged by these five, each by name: visual hierarchy, one thing leads each view; spacing, even and on one scale; typography, few sizes that follow one system, as do colour, icons and depth; contrast, every word is read in the dark and in the light; "
+         "and architectural clarity, one sees which parts there are and how they connect or fit")
 KINDS = {  # what he is shown: (what it does for him, the craft, the bar). He called anthropic:frontend-design "generic slop" (2026-12-23) and asks for stageshow
     "brief": ("the owner opens one HTML page on his phone and knows in two minutes how the thing works, what to buy and what it costs in all", "none, a technical brief for the person who pays for it",
               "one HTML file that opens by itself, with nothing loaded from the network; in this order and with nothing else: what he gets in one line, the technical overview with one drawing of the parts and how they connect, the components to buy as a table with quantity, price and a link to each, the total cost as one figure or range near the top; each price says where it was seen or that it is an estimate, and none is made up; the drawing looks finished and not like a sketch or a blueprint; it reads on a phone without zoom, in the dark and in the light. It is short on purpose: a missing plan, rival, test or security chapter is no fault, and one that is there is; " + TASTE),

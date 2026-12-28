@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import flow
+import rules
 import tools
 
 BRIEF = [  # "simple brief orchestration is failing" (03f681ed, 2026-12-25): one page went through eleven hours, four goldfish and three forms, and it was not what he asked for
@@ -82,7 +83,7 @@ def closed(root, name, n, goliath):
     """This step has its evidence. His approval is his only when he typed it after the method started, and it says yes."""
     path = proof(root, name, n)
     text = path.read_text(errors="ignore").strip() if path.is_file() else ""
-    if METHODS[name][1][n][0] == "page" and not any((root / p).is_file() for p in re.findall(r"[^\s`\"'()\[\]]+\.html\b", text)):  # a brief is a page that is there
+    if METHODS[name][1][n][0] == "page" and not any((root / p).is_file() and rules.reviewed(root / p, text) for p in re.findall(r"[^\s`\"'()\[\]]+\.html\b", text)):  # a brief is a page that is there, and that a cold judge looked at: a page that opens is not a page he may see
         return False
     if name == "onboard" and METHODS[name][1][n][0] == "project" and not re.search(r"(?mi)^\W*check\s*:\s*\S+", text):  # Step 6 must name the failing check before President review
         return False
