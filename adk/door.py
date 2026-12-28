@@ -58,8 +58,8 @@ try:
     import mail
     import pool
     import tank as fuel
-    from rules import EXCEPTION, MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, here, hint, items, language, poll, shelf, stale, stray, there, took
-    from turn import CORRECTS, NOTE, START, Turn, agy_call, asked, bare, day, five_hours, minutes, typed, week
+    from rules import EXCEPTION, MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, goal, here, hint, items, language, poll, shelf, stale, stray, there, took, written
+    from turn import CORRECTS, NOTE, ORDER, START, Turn, agy_call, asked, bare, day, five_hours, minutes, typed, week
 except Exception as broken:  # one file of the kit does not load
     if __name__ != "__main__" or sys.argv[1:]:
         raise
@@ -299,6 +299,39 @@ def halved(turn):
         fuel.keep("held", {**holds, chat: turn.at})
     return (f"{percent:.0f} % of the tank is gone and " + ("this is the kit's own work" if root == KIT else "he promoted no Goliath") + ": start nothing more. Commit what is open, then give him one card "
             f"(python3 {shlex.quote(str(KIT / 'adk/summon.py'))}): the one you would promote, what he can open of it and its price, or stop here. His answer opens the work again.")
+
+
+STAY = r"\b(?:stop|pause|wait|hold on|pausa|espera|detente|det[eé]n(?:lo|te)?|hasta aqu[ií])\b"  # he says when it rests
+PROMOTES = r"\b(?:appro\w+|promot\w+|aprueb\w+|aprob\w+|promuev\w+|promov\w+)"
+
+
+def onward(turn):
+    """His yes keeps the work going, and his no starts the pre-shift again: "reinicia el pre-shift si no fue promovido (presidential button promotion). trabaja mejorando calidad sin que lo empuje" (3336be3a, 2026-12-28).
+    Of 129 real endings this holds 3, and the next message after each was his ("FACEPALM, it's all frozen", 1743b251); one that waits for another session, or for who ordered it, rests."""
+    now, stretch = here(turn), turn.past[turn.began:]
+    if not now.root or turn.goldfish or WORKTREE in turn.home or not stretch or turn.ordered_here or turn.running or any(map(turn.wakes, stretch)):
+        return ""
+    if fuel.read(fuel.host(turn), turn.at) >= (95 if now.state in flow.OPEN and now.root != KIT else CAP):  # `halved` lets nothing start there
+        return ""
+    his = typed(next((s.text for s in reversed(turn.past) if s.who == "him"), ""))
+    if re.search(STAY, his, re.I) and not CORRECTS.search(his):
+        return ""
+    held = max((r["timestamp"] for r in turn.rows if r.get("isMeta") and str((r.get("message") or {}).get("content")).startswith("Stop hook feedback:\n[goal]")), default="")
+    if held and not any(s.at > held and (s.who == "him" or not s.error and (s.tool in ("Edit", "Write", "NotebookEdit", "Agent", *START, *ORDER) or s.tool == "Bash" and written(str(s.given.get("command"))))) for s in turn.past):
+        return ""  # nothing was made since: he would read the same reply twice (7aca9eb4, 2026-12-23)
+    if now.state in flow.OPEN:
+        why = goal(turn)
+        return why and f"{why} He approved this and does not push it: go on, and write him nothing until it passes. What only he can decide goes in AskUserQuestion."
+    import methods
+    page = methods.shown(now.root, "onboard")
+    asked_him = [s for s in stretch if s.tool == "AskUserQuestion" and not s.error and re.search(r"have been answered|The user answered", s.result[:80]) and re.search(PROMOTES, asked(s.given), re.I)]
+    if now.state not in ("shadow", "won") or not asked_him or not page.is_file() or re.search(r"^Attempt: *3/3", page.read_text(errors="ignore"), re.M):
+        return ""
+    if any(re.search(r"\bmethods\.py\W+(?:retry|start) onboard\b", str(s.given.get("command"))) and not s.error for s in stretch[stretch.index(asked_him[-1]):]):
+        return ""
+    kit = shlex.quote(str(KIT / "adk"))
+    return (f"He answered your card and nothing is promoted. If he pressed the button that promotes, name it now: python3 {kit}/flow.py name \"GOLIATH\" \"CHECK\" \"HIS WORDS\". "
+            f"If he did not, the pre-shift starts again without his push: python3 {kit}/methods.py retry onboard \"WHAT HIS ANSWER CHANGES\", in {now.root}, and end it with one card.")
 
 
 EVERY, UNREAD = 20, "The tank was not read in"  # minutes: 91 % went in 178 minutes, 10 % in 20 (2026-12-28)
@@ -596,11 +629,17 @@ def main(event):
                 news = mail.take(turn)
                 words = "" if news or turn.goldfish else mail.heard("\n".join(s.text for s in turn.now if s.who == "note"), event.get("session_id", ""))
         ending = when in ("Stop", "PostInvocation")
-        if when == "Stop" and not already_fired(event, "summon"):  # the one rule that holds an ending: without buttons he has nothing to press (404070eb, 2026-12-28)
+        if when == "Stop" and not already_fired(event, "summon"):  # it holds an ending: without buttons he has nothing to press (404070eb, 2026-12-28)
             with contextlib.suppress(Exception):
                 if poll(turn) and (why := next((why for name, why in refusals(turn, []) if name == "summon"), "")):
                     mark_fired(event, "summon")
                     print(json.dumps(block_payload(event, f"[summon] {why}"), ensure_ascii=False))
+                    return 0
+        if when == "Stop" and not (agy and already_fired(event, "goal")):
+            with contextlib.suppress(Exception):
+                if why := onward(turn):
+                    mark_fired(event, "goal")
+                    print(json.dumps(block_payload(event, f"[goal] {why}"), ensure_ascii=False))
                     return 0
         found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("tank", held) if when == "PreToolUse" and (held := halved(turn) or unread(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else first(turn, faults)
         if ending and turn.torn:

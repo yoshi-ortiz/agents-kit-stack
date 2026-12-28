@@ -545,7 +545,7 @@ def goaled():
             (root / ".claude/campuses.json").write_text(json.dumps([str(root)]))
             for event, code in (({"hook_event_name": "PreToolUse", "tool_name": "wrap_up", "tool_input": {"recap": "done"}}, 2), ({"hook_event_name": "Stop", "last_assistant_message": "done"}, 0)):
                 ran = subprocess.run([sys.executable, str(ROOT / "adk/door.py")], input=json.dumps({**event, "cwd": str(root), "transcript_path": str(root / "t.jsonl")}), capture_output=True, text=True, env={**os.environ, "HOME": str(root)})
-                if ran.returncode != code or ("[goal]" in ran.stderr) != bool(code):
+                if ran.returncode != code or ("[goal]" in ran.stderr) != bool(code) or ('"decision": "block"' in ran.stdout and "[goal]" in ran.stdout) == bool(code):  # an ending is held on stdout: the command line has no closing box
                     faults.append(f"goal: before he reads, or after: {event['hook_event_name']}: {ran.returncode} {ran.stderr[-200:]}")
             (root / "rail/shifts.csv").write_bytes(b"\xff\xfe broken")
             expect("a broken record", [fix], False, "live")
@@ -731,6 +731,47 @@ def half_tank():
             since = (datetime.fromisoformat(at) - timedelta(hours=5)).isoformat()
             if (percent := tank.estimate(since, at, "desktop")) < 50:
                 faults.append(f"half tank: {session} was not stopped at {at}: {percent:.0f} %")
+    return faults
+
+
+def unpushed():
+    """3336be3a, 2026-12-28: "reinicia el pre-shift si no fue promovido ... trabaja mejorando calidad sin que lo empuje". A plain ending let both go, and the command line has no other kind."""
+    import door
+    was, faults = (tank.HOME, door.KIT, flow.campus, flow.probe), []
+    row = lambda kind, minute, content, **more: {"type": kind, "timestamp": f"2026-01-01T09:{minute:02}:00Z", "entrypoint": "cli", "message": {"content": content}, **more}
+    def call(tool, minute, result="ok", bad=False, **given):
+        return [row("assistant", minute, [{"type": "tool_use", "id": f"{tool}{minute}", "name": tool, "input": given}]), row("user", minute, [{"type": "tool_result", "tool_use_id": f"{tool}{minute}", "content": result, "is_error": bad}])]
+    go, named = [row("user", 1, "cut it")], call("Bash", 0, command='python3 adk/flow.py name "cut" "false" "cut it"')
+    edit = lambda minute: call("Edit", minute, file_path="/w/campus/src/cut.py")
+    held = [row("user", 10, "Stop hook feedback:\n[goal] cut is not done", isMeta=True)]
+    card = lambda question="¿Apruebas la proyección?", result="Your questions have been answered: No", **more: call("AskUserQuestion", 20, result, questions=[{"question": question}], **more)
+    again = lambda bad=False: call("Bash", 21, bad=bad, command='python3 /k/adk/methods.py retry onboard "smaller"')
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp).resolve()
+        tank.HOME, door.KIT, flow.campus, flow.probe = root / "tank", root / "kit", lambda home: root, lambda *_, **__: "none"
+        try:
+            def why(*parts, state="hunting", percent=10, kit=False, attempt=1, cwd=str(root), **more):
+                door.KIT = root if kit else root / "kit"
+                tank.keep("cli", {"percent": percent, "until": "2026-01-01T14:00:00"})
+                page = root / "docs/plan/onboard.md"
+                page.parent.mkdir(parents=True, exist_ok=True)
+                page.write_text(f"Attempt: {attempt}/3\n") if attempt else page.unlink(missing_ok=True)
+                return door.onward(Turn({"hook_event_name": "Stop", "cwd": cwd, "at": "2026-01-01T09:30:00+00:00", "goal": flow.Goal(state, "cut", "false", "", root), **more}, [r for part in (named, *parts) for r in part]))
+            order = call("SendMessage", 6, "Subscribed", to="lead", notify_when_idle=True)
+            peer = [row("user", 1, 'Another Claude session sent a message:\n<cross-session-message from="local_12345678">cut it</cross-session-message>', isMeta=True)]
+            for what, got, want in (
+                    ("open work ends", why(go, edit(5)), "is not done"), ("a talk with no work", why(go), ""), ("held, and nothing made since", why(go, edit(5), held), ""), ("held, and more was made", why(go, edit(5), held, edit(11)), "is not done"),
+                    ("it waits for a session", why(go, edit(5), order), ""), ("who ordered it is a session", why(peer, edit(5)), ""), ("he says stop", why([row("user", 1, "fix the edge, then stop")], edit(5)), ""),
+                    ("he complains that it stopped", why([row("user", 1, "FACEPALM, that was no order to stop")], edit(5)), "is not done"), ("a full tank", why(go, edit(5), percent=95), ""), ("the kit at half", why(go, edit(5), percent=50, kit=True), ""),
+                    ("a campus at half", why(go, edit(5), percent=50), "is not done"), ("a helper", why(go, edit(5), agent_id="a"), ""), ("a goldfish's folder", why(go, edit(5), cwd=f"{root}/.claude/worktrees/x"), ""),
+                    ("a card with no promotion", why(go, card(), state="shadow"), "retry onboard"), ("after a win", why(go, card(), state="won"), "retry onboard"), ("it started again", why(go, card(), again(), state="shadow"), ""),
+                    ("its restart was refused", why(go, card(), again(True), state="shadow"), "retry onboard"), ("the third attempt", why(go, card(), state="shadow", attempt=3), ""), ("no pre-shift here", why(go, card(), state="shadow", attempt=0), ""),
+                    ("a card about something else", why(go, card("¿De qué color?"), state="shadow"), ""), ("a card he did not answer", why(go, card(result="The user did not answer the questions."), state="shadow"), ""),
+                    ("a card a hook refused", why(go, card(bad=True), state="shadow"), ""), ("no card", why(go, edit(5), state="shadow"), ""), ("half the tank with no project", why(go, card(), state="shadow", percent=50), "")):
+                if want not in got if want else got:
+                    faults.append(f"unpushed: {what}: {got[:90]!r}")
+        finally:
+            tank.HOME, door.KIT, flow.campus, flow.probe = was
     return faults
 
 
@@ -3715,7 +3756,7 @@ def shift_scored():
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + finished() + remembered() + graded() + weighed() + strayed() + ticketed() + unread_tank() + half_tank() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + finished() + remembered() + graded() + weighed() + strayed() + ticketed() + unread_tank() + half_tank() + unpushed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:
