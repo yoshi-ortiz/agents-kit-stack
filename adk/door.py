@@ -212,7 +212,7 @@ def small(words):
     brief_me = any(not re.search(REFUSES, line, re.I) and re.search(r"\bbrief me\b", line, re.I) for line in re.split(r"(?<=[.!?;\n])", words))
     lang = (language() or "his language").capitalize()
     return (f"He asks for a brief/projection, not a build: keep (a) Project Brief (quality domain architecture -> spacious, legible HTML artifact + briefUri -> brief.json) separate from (b) Shift Planning (antitrust productivity -> Shift Proposal Card with failing check & cold judge -> shift.json). Read at most 4 top-level spec files, THEN call ystack-wizard open_wizard(campus, briefUri, proposal) and reply in 3 plain lines in {lang} + TLDR (python3 {kit} start brief \"GOLIATH\"). "
-            "Unless he named other contents: how it works, the components to buy, the total cost. If he names the stack, it is judged as a projection. "
+            f"Unless he named other contents: how it works, the components to buy, the total cost. If he names the stack, it is judged as a projection. Before drawing, its bar and what he already said of such pages: python3 {kit.replace('methods.py', 'run.py')} bar projection. "
             "From the kit's own chat a campus page is ordered, not made: its babysitter orders the elephant, whose specialists prove it.") if (orders(PAGE) or brief_me) else ""
 
 

@@ -31,12 +31,12 @@ AT_ONCE = 3  # checks started by one look
 
 
 def rows(root):
-    """{id: row} of this campus, each as its last line leaves it."""
+    """{id: row} of this campus, or of every one with None, each as its last line leaves it."""
     found = {}
     for line in POOL.read_text(errors="ignore").splitlines() if POOL.is_file() else []:
         with contextlib.suppress(ValueError, AttributeError, KeyError):
             row = json.loads(line)
-            if row.get("campus") == str(root):
+            if root is None or row.get("campus") == str(root):
                 found[row["id"]] = {**found.get(row["id"], {}), **row}
     return found
 
@@ -81,6 +81,11 @@ def add(root, kind, text, **more):
 
 def close(root, key, how, **more):
     write({"id": key, "campus": str(root), "closed": how, **more})
+
+
+def answered(root=None):
+    """[(when, the question, what he answered)] in his own words, newest first; the press of a button says nothing beyond its label."""
+    return sorted(((r["at"], r["text"], " ".join(r["his"].split())) for r in rows(root).values() if r.get("text") and r.get("at") and len(str(r.get("his") or "").split()) > 3 and r["his"] not in r.get("labels", [])), reverse=True)
 
 
 def told(row):

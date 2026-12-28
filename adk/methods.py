@@ -34,6 +34,8 @@ ONBOARD = [  # 13-step Shift Onboarding (Steps 1-9) collapsed to 4 disk-evidence
     ("hunt", "elephant", "Steps 7-8: record President quality feedback (lean Nippon / entry-plan bar) and warm pre-shift shadow hunting brief with campus commanders. He sees the hunt before he is asked to grade: at most three shadows, one line each in his language, with what he could open, what leaving it costs and your pick; no topic, id or file name. Evidence is that text, as he got it.", ""),
     ("grade", "him", "Step 9: President giant grading. Ask with a button: `Approve the projection?` or `¿Apruebas la proyección?`. Unpromoted modules loop to step 2 (max 3 attempts, tank < 95 %, delta required). Evidence quotes his yes: `His words: \"...\"`.", "")]
 
+DRAWS = {"page": "brief", "project": "projection"}  # the steps that make a page for him, and its kind in `run.py look`
+
 METHODS = {  # name: (where it comes from, [(step, who, what to do, the publisher's skill)])
     "onboard": ("", ONBOARD),
     "brief": ("", BRIEF),
@@ -170,6 +172,9 @@ def main(argv, cwd="."):
     for n, (step, who, do, skill) in enumerate(METHODS[name][1]):
         if not closed(root, name, n, now.goliath):
             print(f"{name} step {n + 1}, {step} ({who}): {do}\nEvidence: {proof(root, name, n).relative_to(root)}")
+            if step in DRAWS:
+                import run  # it loads the camera
+                print(f"Its bar, the same one its judge holds: {run.bar(DRAWS[step])}")
             if known := next((k for k in tools.skills() if skill and k.split(":")[1] == skill), ""):
                 print(f"The publisher's own: python3 {shlex.quote(str(Path(tools.__file__).resolve()))} read {known}")
             return 0

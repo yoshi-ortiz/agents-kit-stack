@@ -1026,6 +1026,49 @@ def weighed():
     return faults
 
 
+def remembered():
+    """d5282935, 2026-12-24: "that's a sketch wireframe quality. keep orchestrating upstream quality." Four days later five pages came to him at two stars, "rough sketch": what he said of a page reached neither the one who drew the next nor its judge."""
+    import facepalm
+    import grades
+    import methods
+    import pool
+    import run
+    kept_, faults = (grades.HOME, pool.POOL, facepalm.LOG, flow.CAMPUSES, grades.marks.__defaults__), []
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder).resolve()
+        table = grades.Table(home / "grades.csv", grades.Grade)
+        for at, item, who, words in (("2026-12-28T01:23", "brief", "lab", "rough"), ("2026-12-28T01:24", "brief", "lab", "rough sketch, missing editorial hero"), ("2026-12-28T01:25", "card", "adk", "mixing subscriptions")):
+            table.add(grades.Grade(at, item, who, item, "like", "2", "", words))
+        asks = [("a", "\u00bfEsta infograf\u00eda queda?", "kinda, is a sketch blueprint, we need the costs"), ("b", "\u00bfSubo el ajuste?", "yes but only for the small one"), ("c", "\u00bfApruebas la proyecci\u00f3n?", "S\u00ed")]
+        (home / "pool.jsonl").write_text("".join(json.dumps({"id": i, "campus": "/x", "kind": "ask", "text": ask, "his": his, "at": "2026-12-25T00:00:00Z", "closed": "answered"}) + "\n" for i, ask, his in asks))
+        try:
+            grades.HOME, pool.POOL, facepalm.LOG, flow.CAMPUSES = home, home / "pool.jsonl", home / "none.jsonl", home / "campuses.json"
+            grades.marks.__defaults__ = (home, 8)
+            flow.CAMPUSES.write_text(json.dumps([str(home)]))
+            if (got := grades.marks()) != ['brief, 2/5: "rough sketch, missing editorial hero"', '\u00bfEsta infograf\u00eda queda?: "kinda, is a sketch blueprint, we need the costs"']:
+                faults.append(f"remembered: his words on pages are {got}")
+            page, briefs = home / "p.html", []
+            page.write_text("<h1>box</h1>")
+            real, runs, seen = run.Look.judged, run.RUNS, run.rules.JUDGED
+            try:
+                run.Look.judged, run.RUNS, run.rules.JUDGED = lambda self, ticket, *_: briefs.append(ticket) or [], home / "runs", home / "judged.jsonl"
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    run.look(str(page), "", ["claude"], flow.goal(None), "projection")
+                    methods.main(["start", "onboard"], str(home))
+                    first = out.getvalue()
+                    (home / "docs/plan/onboard").mkdir()
+                    (home / "docs/plan/onboard/1-index.md").write_text("Indexed goal, critique, shadows and campus.")
+                    methods.main(["next"], str(home))
+            finally:
+                run.Look.judged, run.RUNS, run.rules.JUDGED = real, runs, seen
+            for who, text, want in (("its judge", briefs[0] if briefs else "", True), ("the one who draws it", out.getvalue()[len(first):], True), ("a step that draws nothing", first, False)):
+                if ("missing editorial hero" in text) != want:
+                    faults.append(f"remembered: {who} {'never reads' if want else 'is told'} what he said of the last page")
+        finally:
+            grades.HOME, pool.POOL, facepalm.LOG, flow.CAMPUSES, grades.marks.__defaults__ = kept_
+    return faults
+
+
 def tasted():
     """404070eb, 2026-12-28: "architectural design and aesthetics taste is still missing": the judge of a brief or a projection was never told to look at its art direction, only the judge of a design was."""
     import run
@@ -3503,7 +3546,7 @@ def shift_scored():
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + remembered() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:

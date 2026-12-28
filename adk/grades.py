@@ -8,6 +8,7 @@ INTERACTIONS ON A CSV FROM A LIGHT ORM" (404070eb, 2026-12-28). It is his privat
 import csv
 import fcntl
 import json
+import re
 import sys
 import time
 from dataclasses import asdict, dataclass, fields
@@ -101,6 +102,20 @@ def costs(known, shift):
     since = min((i["since"] for i in known if i.get("work")), default="")
     made = shift(since + "T00:00:00") if since else []
     return {i["id"]: sum(row[0] or 0 for row in found) for i in known if (found := [row for row in made if row[-1] in i.get("work", ())])}
+
+
+SHOWN = r"\b(?:sketch|blueprint|wireframe|mock-?up|infogra\w+|projection|proyecci[oó]n|maqueta|project brief|aesthetics?|legib\w+|unlegible)\b"
+
+
+def marks(home=HOME, most=8):
+    """What he already said of the pages he was shown, newest first: his comments on the grading page, his answers about one, and his corrections. The one who draws and the one who judges read the same list,
+    so he says a thing once: "keep orchestrating upstream quality" (d5282935, 2026-12-24), and five pages then came to him at two stars with the same fault."""
+    import facepalm
+    import pool
+    said = [(g.at, f"{g.title}{f', {g.stars}/5' if g.stars else ''}", g.comment) for g in Table(home / "grades.csv", Grade).last("item").values() if g.director == "lab" and g.comment]
+    said += [(at, ask, his) for at, ask, his in pool.answered() if re.search(SHOWN, f"{ask} {his}", re.I)]
+    said += [(r["sent"], "his correction", " ".join(r["his"].split())) for r in facepalm.book()[0].values() if r.get("his") and re.search(SHOWN, r["his"], re.I)]
+    return [f'{what}: "{words}"' for _, what, words in sorted(said, reverse=True) if len(words) <= 200][:most]
 
 
 class Page(SimpleHTTPRequestHandler):

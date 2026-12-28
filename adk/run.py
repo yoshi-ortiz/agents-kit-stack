@@ -3,6 +3,7 @@
   python3 adk/run.py [--apps claude,agy] [--tickets 12] [--hide FOLDER]   one ticket, one worker, its check, one commit, again; until the Goliath's check passes
   python3 adk/run.py ticket [--apps NAMES] [--hide FOLDER] < TICKET       that one ticket alone
   python3 adk/run.py look FILE [--as brief|projection|design|infographic|report] [--show "STATE = CONTROL > CONTROL; ..."]   a judge holds a page or a picture for him to the bar of its kind; until it is clear it is not shown
+  python3 adk/run.py bar KIND    that bar, with what he already said of such pages: read it before you draw
   python3 adk/run.py apps                                                 the apps it knows and which are on this machine
   python3 adk/run.py runs                                                 the last ten runs, newest first: folder, tickets committed, how it ended
 It works in a copy, .claude/worktrees/adk-GOAL on the branch adk/GOAL. His folder, main and every remote stay as they are; merging is his or his lead's.
@@ -564,6 +565,15 @@ KINDS = {  # what he is shown: (what it does for him, the craft, the bar). He ca
     "report": ("the owner reads this on his phone and knows in a minute what happened, what is proved and what is not", "none, a short report for the person who pays for the work",
                "the result comes first and in his words, with no term of the trade; each claim says how it was checked, and what is not proved says so; nothing is said twice; it is easy to read on a phone, in the dark and in the light. It is judged as a report only: if it asks him to approve, choose or pay for something, or shows a design, say that as a fault, for that page is a projection or a design"),
 }
+
+
+def bar(kind):
+    """The bar of a page of this kind with what he already said of such pages: `look` gives it to the judge, and `methods.py` to the one who draws."""
+    import grades
+    said = [] if kind == "report" else grades.marks()
+    return KINDS[kind][2] + (". What he already said of pages he was shown, newest first; leave out what speaks of another product, and put first a fault he already named that is here again: " + "; ".join(said) if said else "")
+
+
 PICTURE = r"\.(?:png|jpe?g|webp|gif|svg|pdf)$"
 
 
@@ -584,14 +594,15 @@ def look(file, show, apps, now, kind=""):
     """The verdict on one page or picture, kept by what it holds: `rules.card` lets it be shown only when it is clear."""
     page = Path(file)
     text, run, picture = page.read_bytes(), Look(page, now, apps), bool(re.search(PICTURE, page.name, re.I))
-    outcome, craft, bar = KINDS[kind or ("design" if picture else "projection")]
+    kind = kind or ("design" if picture else "projection")
+    outcome, craft, _ = KINDS[kind]
     if picture:  # nothing to open or press: the judge is given the picture itself
         (run.tree / LOOK).mkdir()
         still = run.tree / LOOK / "1-page.png"
         if subprocess.run(["sips", "-s", "format", "png", str(page), "--out", str(still)], capture_output=True).returncode or not still.is_file():
             raise Stop(f"{page.name} does not open as a picture: save it as a PNG")
         run.pictures = lambda ticket, name: (f"The picture he would see: {LOOK}/{still.name}\n", [])
-    ticket = SHOWN.format(goliath=now.goliath, name=page.name, words=" ".join((flow.rooted(now) or "(nothing kept)").split()), show=show or "nothing", outcome=outcome, craft=craft, bar=bar,
+    ticket = SHOWN.format(goliath=now.goliath, name=page.name, words=" ".join((flow.rooted(now) or "(nothing kept)").split()), show=show or "nothing", outcome=outcome, craft=craft, bar=bar(kind),
                           page="none" if picture else f"python3 -m http.server {{port}} --bind 127.0.0.1 --directory it | /{page.name}")
     faults = run.judged(ticket, "1-page", "(no change to read: it is in `it/`)")
     rules.JUDGED.parent.mkdir(parents=True, exist_ok=True)
@@ -610,6 +621,9 @@ def main(argv, cwd="."):
     args, one, file = list(argv), argv[:1] == ["ticket"], argv[1:2] if argv[:1] == ["look"] else []
     if args == ["apps"]:
         print("\n".join(f"{app}: {shutil.which(PROGRAM.get(app, app)) or 'not on this machine'}" for app in APPS))
+        return 0
+    if args[:1] == ["bar"] and len(args) == 2 and args[1] in KINDS:
+        print(bar(args[1]))
         return 0
     if args == ["runs"]:
         for folder in sorted((d for d in RUNS.glob("*") if d.is_dir()), reverse=True)[:10]:
