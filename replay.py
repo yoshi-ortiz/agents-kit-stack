@@ -1102,7 +1102,7 @@ def summoned():
         try:
             summon.ADK, summon.pool.POOL = home, home / "pool.jsonl"
             (home / "marks.jsonl").write_text(json.dumps({"ts": "2026-01-01T09:00:00Z", "pct": 40.0, "campus": "/w/box"}) + "\n")
-            for name, code, last in (("a", 0, "pass"), ("b", 1, "red"), ("c", None, "running"), ("d", 1, "down")):
+            for name, code, last in (("a", 0, "pass"), ("b", 1, "red"), ("c", None, "running"), ("d", 1, "down"), ("e-look-1", 1, "red")):
                 (home / "runs" / name).mkdir(parents=True)
                 (home / "runs" / name / "run.json").write_text(json.dumps({"root": "/w/box", "steps": [{"result": last}], **({"code": code} if code is not None else {})}))
             lever = {"item": "The box lends books without <staff>.", "question": "¿La construimos?", "yes": "Se arma esta tarde.", "no": "Todo sigue como hoy.", "recommend": "yes"}
@@ -1122,7 +1122,7 @@ def summoned():
             empty = summon.page({**whole, "tank": {**whole["tank"], "percent": None, "logins": []}, "line": [], "departments": [{"campus": "box", "green": 0, "red": 0, "blocked": 0}]}, summon.words())
             bad += ["summoned: a bar drawn from nothing"] * ("<i" in empty.split("<main>")[1])
             unpriced = summon.page(summon.build("/w/box", [lever], [(None, 2500000, "antigravity", "box", "campus lead", "x")]), summon.words())
-            bad += ["summoned: Antigravity's tokens are shown as free"] * ("$0.00" in unpriced or "2.5 M tokens" not in unpriced)
+            bad += ["summoned: Antigravity's tokens are shown as free"] * ("$" in unpriced or unpriced.count("2.5\u00a0M tokens") != 3 or "<i style=width:100.0%>" not in unpriced)
             (home / "summon.json").write_text(json.dumps(whole))
             (home / "summon.html").write_text(drawn_)
             bad += ["summoned: its own card is not known"] * (not summon.own(home / "summon.html"))
@@ -3436,6 +3436,12 @@ def antigravity_cards():
         )) + "\n")
         srows = score_mod.shift("2026-12-27T08:00:00", chats=[tfile])
         expect("score.shift attributes campus over kitchen", [(r[1], r[2], r[3], r[4]) for r in srows], [(6200, "antigravity", "homelab-infra", "campus lead")])
+        # A search pattern or prose around a path is no campus, and one visit does not name the chat (live card of 2026-12-27: "(?:gear", "ystack` (`adk")
+        searched = {"type": "PLANNER_RESPONSE", "source": "MODEL", "created_at": "2026-12-27T09:01:00Z", "input_tokens": 10, "tool_calls": [{"name": "run_command", "args": {"CommandLine": "rg '/Development/(?:gear/)?([^/]+)' /Users/x/Development/ystack/adk /Users/x/Development/ystack` (`adk"}}]}
+        tfile.write_text(json.dumps(searched) + "\n")
+        expect("a pattern names no campus", [(r[3], r[4]) for r in score_mod.shift("2026-12-27T08:00:00", chats=[tfile])], [("ystack", "adk cooker")])
+        tfile.write_text("\n".join(json.dumps(r) for r in ({"type": "USER_INPUT", "content": f"<USER_REQUEST>\n{said}\n</USER_REQUEST>"} for said in ("/ponytail-ponytail full", "/pstack-how fix /tmp/a.py today"))) + "\n" + json.dumps(searched))
+        expect("the work, not the tool, names the row", score_mod.shift("2026-12-27T08:00:00", chats=[tfile])[0][5], "fix /tmp/a.py today")
         # Regression #1: CANCELED PLANNER_RESPONSE before ask_question must not shift GENERIC results
         canceled = {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "CANCELED", "tool_calls": [{"name": "run_command", "args": {"CommandLine": '"ls"'}}]}
         expect("canceled planner turn does not shift ask_question", allowed([canceled, *yes]), True)

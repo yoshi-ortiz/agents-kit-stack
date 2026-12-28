@@ -29,13 +29,14 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["campus", "seat", "login", "chats", "usd", "work"],
+        "required": ["campus", "seat", "login", "chats", "usd", "tokens", "work"],
         "properties": {
           "campus": {"type": "string", "minLength": 1},
           "seat": {"type": "string", "enum": ["babysitter", "adk cooker", "campus lead", "goldfish", "helper"]},
           "login": {"type": "string", "enum": ["desktop", "cli", "antigravity"]},
           "chats": {"type": "integer", "minimum": 1},
           "usd": {"type": "number", "minimum": 0},
+          "tokens": {"type": "integer", "minimum": 0},
           "work": {"type": "string"}
         }
       }

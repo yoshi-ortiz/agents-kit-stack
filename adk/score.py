@@ -144,21 +144,20 @@ def shift(since, chats=None):
             lines = path.read_text(errors="ignore").split("\n")
         except OSError:
             continue
-        tokens, campuses, what = 0, [], (path.parents[2].name[:8] if len(path.parents) > 2 else path.stem[:8])
+        tokens, campuses, what = 0, Counter(), ""
         for line in lines:
             with contextlib.suppress(ValueError):
                 r = json.loads(line)
                 if r.get("type") == "USER_INPUT" and (row_txt := str(r.get("content") or "")):
-                    if what == (path.parents[2].name[:8] if len(path.parents) > 2 else path.stem[:8]):
+                    if not what:  # the first request that says something: "/ponytail full" names a tool, not the work
                         m = re.search(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", row_txt, re.S)
-                        what = " ".join((m[1] if m else row_txt).split())[:60] or what
+                        said = re.sub(r"(?<!\S)/[\w:-]+(?!\S)", "", m[1] if m else row_txt).split()
+                        what = " ".join(said)[:60] if len(said) > 1 else ""
                 if r.get("type") == "PLANNER_RESPONSE":
-                    for m in re.finditer(r"/Development/(?:gear/)?([^/\"'\\]+)", json.dumps(r.get("tool_calls") or [])):
-                        if m[1] not in campuses:
-                            campuses.append(m[1])
+                    campuses.update(re.findall(r"/Development/(?:gear/)?(?!gear\b)(\w[\w.-]*)", json.dumps(r.get("tool_calls") or [])))
                     if str(r.get("created_at") or "") >= since[:19]:
                         tokens += int(r.get("input_tokens") or 0) + int(r.get("cache_read_tokens") or 0) + int(r.get("output_tokens") or 0)
-        campus = next((c for c in campuses if c not in KITCHENS), campuses[0] if campuses else "antigravity")
+        campus = max(campuses, key=lambda c: (campuses[c], c not in KITCHENS), default="antigravity")  # where it worked most; a tie goes to the app
         if tokens:
             found.append((None, tokens, "antigravity", campus, "adk cooker" if campus in KITCHENS else "campus lead", what))
     return sorted(found, key=lambda r: (-(r[0] or 0), -r[1]))
