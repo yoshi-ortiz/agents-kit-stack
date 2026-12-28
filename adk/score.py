@@ -117,7 +117,8 @@ def shift(since, chats=None):
     """[(usd, tokens, login, campus, seat, what)], dearest first: each chat and each helper it called, by the work it was called for."""
     start, found = datetime.fromisoformat(since[:19] + "+00:00").timestamp(), []
     claude_chats = [p for p in chats if p.name != "transcript.jsonl"] if chats is not None else [p for p in Path.home().glob(".claude/projects/*/*.jsonl") if p.stat().st_mtime >= start]
-    for path in claude_chats:
+    seen = set()  # a fork carries a copy of its chat: each answer counts once, in the oldest
+    for path in sorted(claude_chats, key=lambda p: getattr(p.stat(), "st_birthtime", 0)):
         home = title = ""
         login = "cli"  # the app and the command line are signed in to two subscriptions of his
         for file in [path, *sorted(path.with_suffix("").glob("subagents/**/*.jsonl"))]:
@@ -131,7 +132,9 @@ def shift(since, chats=None):
                         login = "desktop"
                     if str(r.get("timestamp") or "") >= since[:19]:
                         rows.append(r)
-            tokens, usd = spent(rows)
+            ids = {(r.get("message") or {}).get("id") for r in rows if r.get("type") == "assistant"} - {None}
+            tokens, usd = spent([r for r in rows if r.get("type") != "assistant" or (r.get("message") or {}).get("id") not in seen])
+            seen |= ids
             if not tokens or home.startswith(("/private/", "/tmp", "/var/")):
                 continue
             what, meta = title or path.stem[:8], file.with_suffix(".meta.json")
@@ -161,6 +164,22 @@ def shift(since, chats=None):
         if tokens:
             found.append((None, tokens, "antigravity", campus, "adk cooker" if campus in KITCHENS else "campus lead", what))
     return sorted(found, key=lambda r: (-(r[0] or 0), -r[1]))
+
+
+def daily(now=None):
+    """[{campus, login, today, ahead}], dearest first: the dollars each project spent since his midnight, and with the usual spend of the last 7 days for the hours left. Two logins are never added."""
+    now = now or datetime.now().astimezone()
+    dawn = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    left = 1 - (now - dawn).total_seconds() / 86400
+
+    def usd(since):
+        spent_ = Counter()
+        for dollars, _, login, campus, *_ in shift(since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")):
+            spent_[campus, login] += dollars or 0
+        return spent_
+    today, week = usd(dawn), usd(dawn - timedelta(days=7))
+    found = [{"campus": campus, "login": login, "today": round(today[campus, login], 2), "ahead": round(today[campus, login] + (dollars - today[campus, login]) / 7 * left, 2)} for (campus, login), dollars in week.items()]
+    return sorted((d for d in found if d["ahead"] >= 1), key=lambda d: (-d["today"], -d["ahead"], d["campus"]))
 
 
 def card(since=""):

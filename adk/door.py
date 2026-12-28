@@ -68,8 +68,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FIRST = "His order first: do it, show it; rules yield when he insists."
 OPEN = facepalm.LOG  # his words, kept out of git
 SHOWN = {  # what he reads, in his language; one with no line here gets English
-    "spanish": {"tank": "Tanque", "shadow": "sin Goliath", "hunt": "ideas sin elegir", "unseen": "lo corregiste, falta arreglarlo", "found": "ya pasa", "none": "aún no pasa", "unreadable": "no se pudo revisar", "running": "revisando", "rootless": "sin palabras tuyas detrás", "late": "Atrasado", "waiting": "por responder"},
-    "english": {"tank": "Tank", "shadow": "no Goliath", "hunt": "ideas not chosen yet", "unseen": "you corrected it, not fixed yet", "found": "passes now", "none": "does not pass yet", "unreadable": "could not be checked", "running": "being checked", "rootless": "no words of yours behind it", "late": "Late", "waiting": "waiting for your answer"}}
+    "spanish": {"tank": "Presupuesto", "goal": "Meta", "shadow": "sin proyecto aprobado", "hunt": "ideas sin elegir", "unseen": "lo corregiste, falta arreglarlo", "found": "ya pasa", "none": "aún no pasa", "unreadable": "no se pudo revisar", "running": "revisando", "rootless": "sin palabras tuyas detrás", "late": "Atrasado", "waiting": "por responder"},
+    "english": {"tank": "Budget", "goal": "Goal", "shadow": "no approved project", "hunt": "ideas not chosen yet", "unseen": "you corrected it, not fixed yet", "found": "passes now", "none": "does not pass yet", "unreadable": "could not be checked", "running": "being checked", "rootless": "no words of yours behind it", "late": "Late", "waiting": "waiting for your answer"}}
 MOVE = {"project": "name a Goliath with a check that fails today", "fix": "repair what he corrected and get a green check",
         "implement": "change code until the check passes", "ship": "send him a picture of it working that he can open",
         "check": "run the check after the last change", "": "nothing is left to do on it"}
@@ -282,6 +282,23 @@ def audit(turn, now, tank, since):
     return said
 
 
+KIT, FULL, CAP = Path(flow.__file__).resolve().parent.parent, Path.home() / ".claude/adk/kit-full", 50  # "50% is ok for the ADK" (65bde27b, 2026-12-28)
+
+
+def kit_share(tank, reset):
+    """The percent of this tank that went to the kit's own chats, by their dollars in the desktop login."""
+    import score
+    rows = [(usd or 0, where) for usd, _, login, where, *_ in score.shift((day(reset) - timedelta(hours=5)).strftime("%Y-%m-%dT%H:%M:%SZ")) if login == "desktop"]
+    return tank * sum(usd for usd, where in rows if where == KIT.name) / (sum(usd for usd, _ in rows) or 1)
+
+
+def capped(turn):
+    """Past his limit the kit starts no new helper in this tank; what is open can still be finished and committed."""
+    if turn.goldfish or turn.tool != "Agent" or flow.campus(turn.home.split(WORKTREE)[0]) != KIT or not FULL.is_file():
+        return ""
+    return f"The kit took its {CAP} % of this tank: write what is left in the pool, and leave the rest to his projects." if minutes(turn.at, FULL.read_text()) > 0 else ""
+
+
 EVERY, UNREAD = 20, "The tank was not read in"  # minutes: 91 % went in 178 minutes, 10 % in 20 (2026-12-28)
 
 
@@ -334,7 +351,7 @@ def look(event):
                 if read[1] and now.state in flow.OPEN and (flow.due(now) or ("x",))[0] == "":  # he gave none: the shift ends when the tank does
                     flow.write(now.root, now.goliath, day(read[1]).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "due")
                 late = flow.late(now)
-                line = (f"{his['late']} {late:.0f} h · " if late else "") + f"Goliath: {' '.join(now.goliath.split())} · {his['unseen' if unseen else found]}"
+                line = (f"{his['late']} {late:.0f} h · " if late else "") + f"{his['goal']}: {' '.join(now.goliath.split())} · {his['unseen' if unseen else found]}"
             with contextlib.suppress(Exception):
                 pool.sweep(now.root)
             open_ = len(pool.waiting(now.root, "ask"))
@@ -346,6 +363,10 @@ def look(event):
             elif mine and flow.half(now):
                 context += " Half of its time is gone and its check is red: order the smallest piece he can open now."
             bare = now.state in flow.OPEN and not flow.rooted(now)
+            if now.root == KIT and tank >= CAP and read[1] and (share := kit_share(tank, read[1])) >= CAP:
+                FULL.write_text(read[1])
+                line += f" · kit {share:.0f} %"
+                context += f" The kit itself took {share:.0f} % of this tank, and his limit is {CAP} %: finish and commit what is open, start no other repair, and give the rest to his projects."
             if open_:
                 line += f" · {open_} {his['waiting']}"
                 context += " " + pool.brief(now.root)
@@ -582,7 +603,7 @@ def main(event):
                     mark_fired(event, "summon")
                     print(json.dumps(block_payload(event, f"[summon] {why}"), ensure_ascii=False))
                     return 0
-        found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("tank", held) if when == "PreToolUse" and (held := unread(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else first(turn, faults)
+        found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("tank", held) if when == "PreToolUse" and (held := capped(turn) or unread(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else first(turn, faults)
         if ending and turn.torn:
             faults.append(f"{turn.torn} line{'s' * (turn.torn > 1)} of this chat cannot be read, and {'were' if turn.torn > 1 else 'was'} skipped")
         if not found:

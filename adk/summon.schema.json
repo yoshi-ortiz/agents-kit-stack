@@ -3,7 +3,7 @@
   "title": "Summon: what the owner gets when a session calls him",
   "type": "object",
   "additionalProperties": false,
-  "required": ["campus", "tank", "line", "departments", "levers"],
+  "required": ["campus", "tank", "line", "departments", "levers", "days"],
   "properties": {
     "campus": {"type": "string", "minLength": 1},
     "tank": {
@@ -55,9 +55,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["giant", "gives", "usd", "tank", "saves", "proof", "best"],
+        "required": ["giant", "area", "gives", "usd", "tank", "saves", "proof", "best"],
         "properties": {
           "giant": {"type": "string", "minLength": 8},
+          "area": {"type": "string", "minLength": 2},
           "gives": {"type": "string", "minLength": 20},
           "usd": {"type": "array", "minItems": 2, "items": {"type": "number", "minimum": 0}},
           "tank": {"type": "array", "minItems": 2, "items": {"type": "number", "minimum": 0}},
@@ -65,6 +66,15 @@
           "proof": {"type": "string", "minLength": 20},
           "best": {"type": "boolean"}
         }
+      }
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["campus", "login", "today", "ahead"],
+        "properties": {"campus": {"type": "string", "minLength": 1}, "login": {"type": "string", "enum": ["desktop", "cli"]}, "today": {"type": "number", "minimum": 0}, "ahead": {"type": "number", "minimum": 0}}
       }
     },
     "levers": {

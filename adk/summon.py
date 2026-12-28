@@ -2,7 +2,7 @@
 
   python3 adk/summon.py CAMPUS '{"item": "what it is", "question": "¿...?", "yes": "what a yes changes", "no": "what a no leaves", "recommend": "yes"}' ...
 
-To promote a giant to Goliath, add one JSON more for each candidate: {"giant": "its name", "gives": "what he gets", "usd": [low, high], "tank": [low, high], "saves": dollars a week or null when nobody measured it, "proof": "where the figures come from", "best": true for your pick}.
+To promote a giant to Goliath, add one JSON more for each candidate: {"giant": "its name", "gives": "what he gets", "usd": [low, high], "tank": [low, high], "area": "the project it is for", "saves": dollars a day or null when nobody measured it, "proof": "where the figures come from", "best": true for your pick}.
 It writes summon.json and summon.html in ~/.claude/adk/state/CAMPUS and says what to call next. A summon that lacks a part of summon.schema.json is refused."""
 import html
 import json
@@ -22,12 +22,12 @@ ADK = Path.home() / ".claude/adk"
 SCHEMA = Path(__file__).with_name("summon.schema.json")
 SEATS = ("babysitter", "adk cooker", "campus lead", "goldfish", "helper")
 WORDS = {
-    "spanish": {"title": "Tarjeta de turno", "from": "Desde la marca de las {}", "part": "Cada barra es su parte del total.", "share": "Cada barra es su parte del gasto de su cuenta.", "tank": "Tanque y gasto", "at": "del tanque de la app de escritorio, en esa marca", "stop": "Tope {} %", "spent": "{}, desde esa marca", "line": "Gasto por línea de mando", "departments": "Tickets por campus", "levers": "Tu decisión en {}", "giants": "Inversión por gigante", "invest": "Inversión estimada", "fuel": "Del tanque de 5 horas", "saves": "Ahorro máximo por semana", "back": "Se paga, como pronto", "weeks": "semanas", "week": "semana", "unknown": "Sin medir", "steps": "Son estimaciones a precio de lista, no cobros aparte. Se invierte de 10 % en 10 % del tanque: sin avance que puedas ver, se detiene.", "green": "Verdes", "red": "Rojos", "blocked": "Parados",
-                "yes": "Sí", "no": "No", "best": "Recomendado", "press": "Contesta con los botones del chat.", "where": "Campus", "none": "Nada desde la última marca", "desktop": "App de escritorio", "cli": "Línea de comandos", "antigravity": "Antigravity", "cost": "Gasto", "chats": "Chats", "note": "Dólares a precio de lista. Cada cuenta tiene su propio tanque.",
-                "babysitter": "Babysitter", "adk cooker": "Cocinero del kit", "campus lead": "Líder de campus", "goldfish": "Goldfish", "helper": "Ayudante"},
-    "": {"title": "Shift card", "from": "Since the {} mark", "part": "Each bar is its part of the total.", "share": "Each bar is its part of what its account spent.", "tank": "Tank and spend", "at": "of the desktop app's tank, at that mark", "stop": "Stop at {} %", "spent": "{}, since that mark", "line": "Spend by line of command", "departments": "Tickets by campus", "levers": "Your decision in {}", "giants": "Investment by giant", "invest": "Estimated investment", "fuel": "Of a 5-hour tank", "saves": "Most it saves a week", "back": "Pays back, at best", "weeks": "weeks", "week": "week", "unknown": "Not measured", "steps": "Estimates at list price, not extra charges. It is invested 10 % of the tank at a time: with no progress you can see, it stops.", "green": "Green", "red": "Red", "blocked": "Blocked",
-         "yes": "Yes", "no": "No", "best": "Recommended", "press": "Answer with the buttons in the chat.", "where": "Campus", "none": "Nothing since the last mark", "desktop": "Desktop app", "cli": "Command line", "antigravity": "Antigravity", "cost": "Spent", "chats": "Chats", "note": "US dollars at list price. Each login has its own tank.",
-         "babysitter": "Babysitter", "adk cooker": "Kit cooker", "campus lead": "Campus lead", "goldfish": "Goldfish", "helper": "Helper"}}
+    "spanish": {"days": "Gasto y retorno por proyecto", "today": "Hoy", "ahead": "Proyección del día", "roi": "Retorno a 30 días", "per": "{} por $1", "dayly": "La proyección suma lo de hoy y lo usual de los últimos 7 días para las horas que faltan. El retorno es el máximo de sus propuestas de abajo; sin propuesta medida, dice «Sin medir». Los proyectos de menos de $1 al día no aparecen.", "title": "Resumen del turno", "from": "Desde la revisión de las {}", "part": "Cada barra es su parte del total.", "share": "Cada barra es su parte del gasto de su cuenta.", "tank": "Presupuesto del turno", "at": "del presupuesto de 5 horas de la app de escritorio, en esa revisión", "stop": "Tope {} %", "spent": "{}, desde esa revisión", "line": "Gasto por equipo", "departments": "Tareas por proyecto", "levers": "Tu decisión en {}", "giants": "Propuestas por aprobar", "invest": "Inversión estimada", "fuel": "Del presupuesto de 5 horas", "saves": "Ahorro máximo por día", "back": "Se paga, como pronto", "weeks": "días", "week": "día", "unknown": "Sin medir", "steps": "Son estimaciones a precio de lista, no cobros aparte. Se gasta por partes: sin avance que puedas ver, se detiene.", "green": "Terminadas", "red": "Con fallas", "blocked": "Detenidas",
+                "yes": "Sí", "no": "No", "best": "Recomendado", "press": "Contesta con los botones del chat.", "where": "Proyecto", "none": "Nada desde la última revisión", "desktop": "App de escritorio", "cli": "Línea de comandos", "antigravity": "Antigravity", "cost": "Gasto", "chats": "Chats", "note": "Dólares a precio de lista. Cada cuenta tiene su propio presupuesto.",
+                "babysitter": "Supervisión", "adk cooker": "Mejora de herramientas", "campus lead": "Líder de proyecto", "goldfish": "Especialista", "helper": "Apoyo"},
+    "": {"days": "Spend and return by project", "today": "Today", "ahead": "Projected for the day", "roi": "30-day return", "per": "{} per $1", "dayly": "The projection adds to today what the last 7 days usually spend in the hours left. The return is the most its proposals below give; with none measured it says so. Projects under $1 a day are left out.", "title": "Shift summary", "from": "Since the {} review", "part": "Each bar is its part of the total.", "share": "Each bar is its part of what its account spent.", "tank": "Shift budget", "at": "of the desktop app's 5-hour budget, at that review", "stop": "Stop at {} %", "spent": "{}, since that review", "line": "Spend by team", "departments": "Tasks by project", "levers": "Your decision in {}", "giants": "Proposals to approve", "invest": "Estimated investment", "fuel": "Of the 5-hour budget", "saves": "Most it saves a day", "back": "Pays back, at best", "weeks": "days", "week": "day", "unknown": "Not measured", "steps": "Estimates at list price, not separate charges. It is spent in parts: with no progress you can see, it stops.", "green": "Done", "red": "Failed", "blocked": "Stopped",
+         "yes": "Yes", "no": "No", "best": "Recommended", "press": "Answer with the buttons in the chat.", "where": "Project", "none": "Nothing since the last review", "desktop": "Desktop app", "cli": "Command line", "antigravity": "Antigravity", "cost": "Spent", "chats": "Chats", "note": "Dollars at list price. Each account has its own budget.",
+         "babysitter": "Supervision", "adk cooker": "Tool improvement", "campus lead": "Project lead", "goldfish": "Specialist", "helper": "Support"}}
 STOP = 95  # percent of the tank: he wants work until here
 KINDS = {"object": dict, "array": list, "string": str, "integer": int, "number": (int, float), "boolean": bool, "null": type(None)}
 
@@ -83,7 +83,7 @@ def tickets(since):
     return found
 
 
-def build(campus, levers, rows=None, giants=()):
+def build(campus, levers, rows=None, giants=(), days=None):
     mark = last_mark()
     since = mark.get("ts") or f"{datetime.now(timezone.utc) - timedelta(hours=5):%Y-%m-%dT%H:%M:%SZ}"
     logins, line = {}, {}
@@ -94,7 +94,7 @@ def build(campus, levers, rows=None, giants=()):
         one["usd"], one["tokens"], one["chats"], one["work"] = round(one["usd"] + (usd or 0), 2), one["tokens"] + tokens, one["chats"] + 1, one["work"] or what
     return {"campus": Path(campus).name, "tank": {"since": since, "percent": mark.get("pct"), "logins": list(logins.values())},
             "line": sorted(line.values(), key=lambda s: (s["campus"], SEATS.index(s["seat"]))),
-            "departments": [{"campus": Path(root).name, "green": n["green"], "red": n["red"], "blocked": n["blocked"]} for root, n in sorted(tickets(since).items())], "levers": levers, "giants": list(giants)}
+            "departments": [{"campus": Path(root).name, "green": n["green"], "red": n["red"], "blocked": n["blocked"]} for root, n in sorted(tickets(since).items())], "levers": levers, "giants": list(giants), "days": score.daily() if days is None and rows is None else list(days or ())}
 
 
 def words():
@@ -109,23 +109,48 @@ main{max-width:1080px;margin:0 auto;padding:32px 16px 48px;display:grid;gap:16px
 section{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:24px;min-width:0}h2{font-size:18px;line-height:1.3;margin:0 0 16px}.note{color:var(--soft);font-size:14px;margin:16px 0 0}
 .lever+.lever{margin-top:24px;padding-top:24px;border-top:1px solid var(--rule)}.lever strong{display:block;font-size:34px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}.lever p{margin:12px 0 16px}
 .lever dl{margin:0;display:grid;gap:12px}.lever dl div{border:1px solid var(--rule);border-radius:8px;padding:12px 16px}.lever dl .best{border-color:var(--pick);background:color-mix(in srgb,var(--pick) 8%,var(--card))}dt{font-weight:600}dd{margin:4px 0 0}dt em,h3 em{background:var(--pick);color:var(--card);border-radius:4px;padding:2px 8px;font-style:normal;font-size:14px;line-height:1.3;margin-left:8px}
-.giants>div{display:grid;gap:12px;padding-top:8px}article{position:relative;border:1px solid var(--rule);border-radius:8px;padding:16px;min-width:0}article.best{border-color:var(--pick);background:color-mix(in srgb,var(--pick) 8%,var(--card))}h3{font-size:18px;line-height:1.3;margin:0}h3 em{position:absolute;top:-12px;left:8px;font-weight:600}article p{margin:8px 0 16px}article dl{margin:0;display:grid;gap:12px}article dt{font-weight:400;font-size:14px;color:var(--soft)}article dd{margin:0 0 8px;font-size:20px;font-weight:600;line-height:1.3}article .line{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--rule);padding-top:12px}article .line dd{font-size:16px;margin:0;text-align:right}.bars .high{background:color-mix(in srgb,var(--bar) 45%,var(--track))}.bars .save{background:var(--ok)}
+.giants>div{display:grid;gap:12px;padding-top:8px}article{position:relative;border:1px solid var(--rule);border-radius:8px;padding:16px;min-width:0}article.best{border-color:var(--pick);background:color-mix(in srgb,var(--pick) 8%,var(--card))}h3{font-size:18px;line-height:1.3;margin:0}h3 em{position:absolute;top:-12px;left:8px;font-weight:600}article p{margin:8px 0 16px}article dl{margin:0;display:grid;gap:12px}article dt{font-weight:400;font-size:14px;color:var(--soft)}article dd{margin:0 0 8px;font-size:20px;font-weight:600;line-height:1.3}article .line{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--rule);padding-top:12px}article .line dd{font-size:16px;margin:0;white-space:nowrap;text-align:right}.bars .high{background:color-mix(in srgb,var(--bar) 45%,var(--track))}.bars .save{background:var(--ok)}
 .kpi{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0}.kpi b{font-size:20px;line-height:1.2}.lead b{font-size:28px;letter-spacing:-.01em}.kpi+.note,.spend{margin-top:24px}.spend{display:grid;gap:16px}.spend b,.spend small{flex-basis:100%}.spend small{margin-top:4px;color:var(--soft);font-size:14px}
 .gauge{position:relative;height:12px;margin:12px 0 8px;border-radius:4px;background:var(--track)}.gauge i{display:block;height:100%;border-radius:4px;background:var(--bar)}.gauge i.near{background:var(--wait)}.gauge i.over{background:var(--bad)}.gauge span{position:absolute;top:-4px;height:20px;border-left:2px solid var(--ink)}.stop{margin:0;padding-right:5%;text-align:right;color:var(--soft);font-size:14px}
 table{width:100%;border-collapse:collapse}td,th{padding:0;text-align:left;vertical-align:top}th{padding-bottom:12px;font-size:14px;font-weight:400;color:var(--soft);vertical-align:bottom}th b{display:block;font-size:20px;line-height:1.2}th b:not(.zero){color:var(--ink)}td b{font-weight:600}td small{display:block;margin-bottom:8px;color:var(--soft);font-size:14px;text-wrap:pretty}.n{text-align:right;padding-left:16px;white-space:nowrap}.zero{color:var(--soft)}
-tbody tr:first-child td{padding-top:16px}tbody tr:first-child td{border-top:1px solid var(--rule)}tbody tr+tr td{padding:4px 0 16px}.login th{vertical-align:top;padding:16px 0 12px;border-top:2px solid var(--soft);font-size:16px;color:var(--ink);font-weight:600}.login:first-child th{padding-top:0;border:0}.login small{display:block;font-size:14px;font-weight:400;color:var(--soft)}.login .n{padding-left:16px}tbody:last-child tr+tr td{padding-bottom:0}
+tbody tr:first-child td{padding-top:16px}tbody tr:first-child td{border-top:1px solid var(--rule)}tbody tr+tr td{padding:4px 0 16px}.login th{vertical-align:top;padding:16px 0 12px;border-top:2px solid var(--soft);font-size:16px;color:var(--ink);font-weight:600}.login:first-child th{padding-top:0;border:0}.login small{display:block;font-size:14px;font-weight:400;color:var(--soft)}.login .n{padding-left:16px}tbody:last-child tr+tr td{padding-bottom:0}.days tbody td{padding-bottom:16px}.days thead th,.days td:last-child{white-space:normal}.days .n{padding-left:12px}.days .login:not(:nth-child(2)) th{padding-top:16px;border-top:2px solid var(--soft)}
 .bars{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--track)}.bars i{min-width:4px;background:var(--bar)}.bars i:last-child{border-radius:0 4px 4px 0}.bars i:only-child{border-radius:4px}.bars i+i{box-shadow:-2px 0 var(--card)}.key{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}.bars .green,.key.green{background:var(--ok)}.bars .blocked,.key.blocked{background:var(--wait)}.bars .red,.key.red{background:var(--bad)}
 @media(max-width:859px){.col{display:contents}.col+.col section:first-child{order:1}.col section{order:2}.col+.col section+section{order:3}}
-@media(min-width:860px){main{grid-template-columns:3fr 2fr}header,.ask,.giants{grid-column:1/-1}.giants>div{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.lever dl{grid-template-columns:1fr 1fr}.col{display:grid;gap:16px;align-content:start}}"""
+@media(min-width:860px){main{grid-template-columns:3fr 2fr}header,.ask,.days,.giants{grid-column:1/-1}.giants>div{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.lever dl{grid-template-columns:1fr 1fr}.col{display:grid;gap:16px;align-content:start}}"""
 
 
 def plain(title):
     """The name of a chat without its emojis or the ids of other chats, at most 70 letters."""
+    title = re.sub(r"^\W*[A-Z]{4,}\b:?\s+(?=\S)", "", title)  # the kit's own label: BABYSITTER:, FOUND
     return " ".join(re.sub(r"\b[0-9a-f]{8}-[0-9a-f-]+|[^\w\s.,:;()/$%&'\"¿?¡!+-]", "", title).split())[:70]
 
 
+def returned(giants):
+    """(least, most) dollars that come back in 30 days for each one put in, by these proposals together, or None with none measured."""
+    known = [g for g in giants if g["saves"] is not None and g["usd"][0] > 0]
+    back = 30 * sum(g["saves"] for g in known)
+    return known and (back / sum(g["usd"][1] for g in known), back / sum(g["usd"][0] for g in known)) or None
+
+
+def daily(card, w):
+    """What each project spent today, what the day will come to, and what its proposals give back: "day expense is the projection needed and project departments roi projections" (65bde27b, 2026-12-28)."""
+    days = [*card.get("days", ())]
+    days += [{"campus": area, "login": "desktop", "today": 0, "ahead": 0} for area in sorted({g["area"] for g in card["giants"]} - {d["campus"] for d in days})]
+    body, told = "", set()
+    for login in dict.fromkeys(d["login"] for d in days):  # each account under its own total
+        mine = [d for d in days if d["login"] == login]
+        body += f"<tbody class=login><tr><th>{w[login]}</th>{''.join(f'<th class=n>${sum(d[k] for d in mine):,.2f}</th>' for k in ('today', 'ahead'))}<th></th></tr></tbody>"
+        for d in mine:
+            back = None if d["campus"] in told else returned([g for g in card["giants"] if g["area"] == d["campus"]])
+            told.add(d["campus"])
+            body += (f"<tbody><tr><td><b>{html.escape(d['campus'])}</b></td><td class=n>${d['today']:,.2f}</td><td class=n>${d['ahead']:,.2f}</td>"
+                     f"<td class=n>{w['per'].format(f'${back[0]:.1f}–{back[1]:.1f}') if back else w['unknown']}</td></tr></tbody>")
+    return (f"<section class=days><h2>{w['days']}</h2><table><thead><tr><th>{w['where']}</th><th class=n>{w['today']}</th><th class=n>{w['ahead']}</th><th class=n>{w['roi']}</th></tr></thead>"
+            f"{body}</table><p class=note>{w['dayly']}</p></section>") if body else ""
+
+
 def invest(giants, w):
-    """What each candidate would cost beside the most it saves in a week, all on one scale; '' with no candidate."""
+    """What each candidate would cost beside the most it saves in a day, all on one scale; '' with no candidate."""
     e, whole = lambda text: html.escape(str(text)), lambda n: f"{n:,.0f}"
     span = lambda pair, unit="{}": unit.format(whole(pair[0]) if whole(pair[0]) == whole(pair[1]) else f"{whole(pair[0])} a {whole(pair[1])}" if w is WORDS["spanish"] else f"{whole(pair[0])} to {whole(pair[1])}")
     most = max([1, *(n for g in giants for n in (g["usd"][1], g["saves"] or 0))])
@@ -133,10 +158,10 @@ def invest(giants, w):
     drawn = ""
     for g in giants:
         weeks = [max(1, math.ceil(n / g["saves"])) for n in g["usd"]] if g["saves"] else None
-        drawn += (f"<article{' class=best' if g['best'] else ''}><h3>{e(g['giant'])}{' <em>' + w['best'] + '</em>' if g['best'] else ''}</h3><p>{e(g['gives'])}</p><dl>"
+        drawn += (f"<article{' class=best' if g['best'] else ''}><h3><small>{e(g['area'])}</small><br>{e(g['giant'])}{' <em>' + w['best'] + '</em>' if g['best'] else ''}</h3><p>{e(g['gives'])}</p><dl>"
                   f"<div><dt>{w['invest']}</dt><dd>{span(g['usd'], '${}')}</dd>{bar(('low', g['usd'][0]), ('high', g['usd'][1] - g['usd'][0]))}</div>"
-                  f"<div><dt>{w['saves']}</dt><dd>{'$' + whole(g['saves']) if g['saves'] is not None else w['unknown']}</dd>{bar(('save', g['saves'] or 0))}</div>"
-                  f"<div class=line><dt>{w['fuel']}</dt><dd>{span(g['tank'], '{} %')}</dd></div>"
+                  f"<div><dt>{w['saves']}</dt><dd>{'$' + format(g['saves'], ',.2f') if g['saves'] is not None else w['unknown']}</dd>{bar(('save', g['saves'] or 0))}</div>"
+                  f"<div class=line><dt>{w['fuel']}</dt><dd>{span(g['tank'], '{} %')}</dd></div>"
                   f"<div class=line><dt>{w['back']}</dt><dd>{span(weeks) + ' ' + w['week' if weeks[1] == 1 else 'weeks'] if weeks else w['unknown']}</dd></div></dl><p class=note>{e(g['proof'])}</p></article>")
     return f"<section class=giants><h2>{w['giants']}</h2><div>{drawn}</div><p class=note>{w['steps']}</p></section>" if drawn else ""
 
@@ -167,7 +192,7 @@ def page(card, w):
     at = f"{datetime.fromisoformat(card['tank']['since'][:19] + '+00:00').astimezone():%H:%M}"
     gauge = f"<div class='kpi lead'><b>{round(full)} %</b> {w['at']}</div><div class=gauge><i class={'over' if full >= STOP else 'near' if full >= STOP - 10 else 'far'} style={wide(min(full, 100), 100)}></i><span style=left:{STOP}%></span></div><p class=stop>{w['stop'].format(STOP)}</p>" if full is not None else ""
     return (f"<!doctype html><html lang={'es' if w is WORDS['spanish'] else 'en'}><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>{w['title']}</title><style>{STYLE}</style><main>"
-            f"<header><h1>{w['title']}</h1><p>{w['from'].format(at)}</p></header><section class=ask><h2>{w['levers'].format(e(card['campus']))}</h2>{levers}<p class=note>{w['press']}</p></section>{invest(card.get('giants', ()), w)}<div class=col>"
+            f"<header><h1>{w['title']}</h1><p>{w['from'].format(at)}</p></header><section class=ask><h2>{w['levers'].format(e(card['campus']))}</h2>{levers}<p class=note>{w['press']}</p></section>{daily(card, w)}{invest(card.get('giants', ()), w)}<div class=col>"
             f"<section><h2>{w['line']}</h2>" + (f"<table>{line}</table><p class=note>{w['share']}</p>" if line else none) + "</section></div>"
             f"<div class=col><section><h2>{w['tank']}</h2>{gauge}<div class=spend>{spend}</div>{'' if spend else none}<p class=note>{w['note']}</p></section>"
             f"<section><h2>{w['departments']}</h2>" + (f"<table><thead><tr><th>{w['where']}</th>{total}</tr></thead>{done}</table><p class=note>{w['part']}</p>" if done else none) + "</section></div></main></html>\n")
@@ -207,6 +232,9 @@ def main(argv):
     levers, giants = [x for x in given if "giant" not in x], [x for x in given if "giant" in x]
     if wrong := [f for i, one in enumerate(levers) for f in faults(one, read(SCHEMA)["properties"]["levers"]["items"], f"lever {i + 1}")]:
         print("refused: " + "; ".join(wrong))
+        return 2
+    if found := flow.INSIDE.search(json.dumps([[v for k, v in x.items() if isinstance(v, str)] for x in given], ensure_ascii=False)):
+        print(f"refused: {found[0]!r} is a word of the kit: say project, proposal, goal or specialist, in his language")
         return 2
     card, w, folder = build(root, levers, giants=giants), words(), ADK / "state" / root.name
     if wrong := faults(card, read(SCHEMA)):

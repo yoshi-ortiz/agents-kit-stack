@@ -729,6 +729,8 @@ def tongue(turn):
     """Three short lines in his language: works, missing, one question if his; no jargon."""
     other, sign = NEIGHBOUR.get(language(), ("", ""))
     said = re.sub(QUOTED, "", turn.words if turn.tool else "\n".join(re.findall(r"^\W*TLDR.*", turn.words, re.M | re.S)))
+    if not turn.goldfish and (found := flow.INSIDE.search(said)):
+        return f"{found[0]!r} is a word of the kit, and any reader must understand this. Say project, proposal, goal, specialist, supervision or project lead, in his language, and approve for promote."
     if other and not turn.goldfish and len(re.findall(sign, said, re.I)) > 1:
         return f"This is {other}, and he reads {language().capitalize()}: write that part again in his language, and nothing else."
 

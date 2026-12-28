@@ -686,6 +686,25 @@ def unread_tank():
     return faults
 
 
+def kit_cap():
+    """"50% is ok for the ADK" (65bde27b, 2026-12-28): the kit took 58 % of a tank. Past half it starts no new helper until the tank is new."""
+    import door
+    kept, faults = (door.FULL, door.KIT, flow.campus), []
+    with tempfile.TemporaryDirectory() as temp:
+        try:
+            door.FULL, door.KIT, flow.campus = Path(temp) / "full", Path(temp), lambda home: Path(home)
+            for name, home, tool, full, held in (("no limit reached", temp, "Agent", "", False), ("past half", temp, "Agent", "2026-12-28T06:30:00.12+00:00", True), ("its open work", temp, "Edit", "2026-12-28T06:30:00Z", False),
+                                                 ("a new tank", temp, "Agent", "2026-12-28T04:30:00Z", False), ("his projects", "/w/box", "Agent", "2026-12-28T06:30:00Z", False)):
+                door.FULL.unlink(missing_ok=True)
+                if full:
+                    door.FULL.write_text(full)
+                if bool(door.capped(Turn({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {}, "cwd": home, "at": "2026-12-28T05:00:00Z"}, []))) != held:
+                    faults.append(f"kit cap: {name}: held is not {held}")
+        finally:
+            door.FULL, door.KIT, flow.campus = kept
+    return faults
+
+
 def looked():
     """The 10 % look, his grade and his correction, through the hook itself: a copy of the kit, a throwaway home and campus."""
     faults = []
@@ -722,18 +741,18 @@ def looked():
         say = lambda words: hook("UserPromptSubmit", prompt=words)
 
         expect("outside a campus", look(50, away), ("", ""))
-        expect("no language set", look(50)[0], "Tank 50 % \u00b7 no Goliath")
+        expect("no language set", look(50)[0], "Budget 50 % \u00b7 no approved project")
         (temp / ".claude/rules").mkdir()
         rule = temp / ".claude/rules/ora.md"
         rule.write_text("OWNER_LANGUAGE: Finnish\n")
         shutil.rmtree(root / "rail")
-        expect("a language the kit has no lines for", look(50)[0], "Tank 50 % \u00b7 no Goliath")
+        expect("a language the kit has no lines for", look(50)[0], "Budget 50 % \u00b7 no approved project")
         rule.write_text("## ora\n\nOWNER_LANGUAGE: Spanish (Mexico)\n")
         shutil.rmtree(root / "rail")
         line, context = look(50)
-        expect("the shadow", (line, rows()), ("Tanque 50 % \u00b7 sin Goliath", [("50", "shadow")]))
+        expect("the shadow", (line, rows()), ("Presupuesto 50 % \u00b7 sin proyecto aprobado", [("50", "shadow")]))
         subprocess.run([sys.executable, str(temp / "kit/adk/pool.py"), "shadow", "tests", "they fail with no chats"], cwd=root, env={**os.environ, "HOME": str(temp)}, capture_output=True)
-        expect("the hunt reaches his line", look(60)[0], "Tanque 60 % \u00b7 sin Goliath \u00b7 1 ideas sin elegir")  # "pre-shift shadow hunting is not present or unlegible if ran" (2026-12-28)
+        expect("the hunt reaches his line", look(60)[0], "Presupuesto 60 % \u00b7 sin proyecto aprobado \u00b7 1 ideas sin elegir")  # "pre-shift shadow hunting is not present or unlegible if ran" (2026-12-28)
         (temp / ".claude/adk/pool.jsonl").unlink()
         shutil.rmtree(root / "rail")
         look(50)
@@ -775,7 +794,7 @@ def looked():
         (temp / ".claude/adk").mkdir(parents=True, exist_ok=True)
         (temp / ".claude/adk/roots.json").write_text(json.dumps({str(root): ["cut", "cut the blue sheet"]}))
         line, context = look(39)
-        expect("39", (line, rows()[1:]), ("Tanque 39 % \u00b7 Goliath: cut \u00b7 a\u00fan no pasa", [("39", "red")]))
+        expect("39", (line, rows()[1:]), ("Presupuesto 39 % \u00b7 Meta: cut \u00b7 a\u00fan no pasa", [("39", "red")]))
         expect("the step", "implement" in context)
         expect("a confirmed one says so", 'His words ask for this Goliath: "cut the blue sheet"' in context and "build nothing" not in context)
         look(50, shape=str)
@@ -818,7 +837,7 @@ def looked():
         top = json.loads((temp / ".claude/adk/marks.jsonl").read_text().splitlines()[-1])["pareto"][0]
         expect("the facepalms are ranked and logged", (f"Facepalm Pareto: 1. {top[0]}, {top[1]} times" in context, top[0], top[1] >= 1), (True, "not classified", True))
         expect("a look on a corrected one", (line, rows()[before:], state()),
-               ("Tanque 20 % \u00b7 Goliath: cut \u00b7 lo corregiste, falta arreglarlo", [("20", "reopened")], "reopened"))
+               ("Presupuesto 20 % \u00b7 Meta: cut \u00b7 lo corregiste, falta arreglarlo", [("20", "reopened")], "reopened"))
         expect("the check does not see it", "does not see what he corrected" in context)
         cli = lambda *argv: subprocess.run([sys.executable, str(temp / "kit/adk/flow.py"), *argv], cwd=root, env={**os.environ, "HOME": str(temp)}, capture_output=True, text=True).stdout
         expect("check on a corrected one", ("does not see what he corrected" in cli("check"), state()), (True, "reopened"))
@@ -834,7 +853,7 @@ def looked():
         expect("a check that cannot run", (look(50)[0].endswith("no se pudo revisar"), rows()[-1]), (True, ("50", "unreadable")))
         record = root / "rail/shifts.csv"
         record.write_bytes(b"\xff\xfe broken")
-        expect("a broken record", look(60)[0], "Tanque 60 % \u00b7 no se pudo revisar")
+        expect("a broken record", look(60)[0], "Presupuesto 60 % \u00b7 no se pudo revisar")
         start(), say("facepalm"), say("win")
         record.write_text(",".join(flow.COLUMNS) + "\nt,s,10,cu")
         flow.log(root, "cut", "false", "red")
@@ -1231,11 +1250,16 @@ def summoned():
             bad += ["summoned: a bar drawn from nothing"] * ("<i" in empty.split("<main>")[1])
             unpriced = summon.page(summon.build("/w/box", [lever], [(None, 2500000, "antigravity", "box", "campus lead", "x")]), summon.words())
             bad += ["summoned: Antigravity's tokens are shown as free"] * ("$" in unpriced or unpriced.count("2.5\u00a0M tokens") != 3 or "<i style=width:100.0%>" not in unpriced)
-            giant = {"giant": "He never repeats an order", "gives": "Each order is done as it was given.", "usd": [9, 17], "tank": [20, 56], "saves": 11, "proof": "13 times in a week, at <list> price.", "best": True}
+            giant = {"giant": "He never repeats an order", "area": "box", "gives": "Each order is done as it was given.", "usd": [9, 17], "tank": [20, 56], "saves": 11, "proof": "13 times in a week, at <list> price.", "best": True}
             asks = summon.build("/w/box", [lever], rows, [giant, {**giant, "saves": None, "best": False}])
             bad += [f"summoned: a giant with its investment: {f}" for f in summon.faults(asks, schema)] + [f"summoned: a giant without {part} passes" for part in giant if not summon.faults({**asks, "giants": [{k: v for k, v in giant.items() if k != part}]}, schema)]
             sold = summon.invest(asks["giants"], summon.WORDS[""])
-            bad += [f"summoned: the investment does not say {want}" for want in ("$9 to 17", "20 to 56 %", "1 to 2 weeks", "Not measured", "&lt;list&gt;", "class=save style=width:64.7%") if want not in sold]
+            bad += [f"summoned: the investment does not say {want}" for want in ("$9 to 17", "20 to 56\u00a0%", "1 to 2 days", "Not measured", "&lt;list&gt;", "class=save style=width:64.7%") if want not in sold]
+            day = summon.daily({**asks, "days": [{"campus": "box", "login": "desktop", "today": 4, "ahead": 6.5}, {"campus": "den", "login": "cli", "today": 1, "ahead": 2}]}, summon.WORDS[""])  # "day expense is the projection needed and project departments roi projections" (2026-12-28)
+            bad += [f"summoned: the day does not say {want}" for want in ("$4.00", "$6.50", "$1.00", "$2.00", "$19.4–36.7 per $1", "Not measured") if want not in day]
+            bad += ["summoned: the day adds two accounts"] * ("$5.00" in day or "$8.50" in day)
+            bad += ["summoned: a word of the kit on the card"] * bool(flow.INSIDE.search(re.sub(r"<style>.*?</style>|<[^>]*>", " ", summon.page(asks, summon.WORDS["spanish"]).replace("giant:", ""), flags=re.S)))
+            bad += ["summoned: the kit's words pass in a question"] * (not flow.INSIDE.search("¿Qué gigante asciendo a Goliat?"))
             bad += ["summoned: an investment drawn from nothing"] * bool(summon.invest([], summon.WORDS[""]))
             (home / "summon.json").write_text(json.dumps(whole))
             (home / "summon.html").write_text(drawn_)
@@ -1288,6 +1312,8 @@ def shift_card():
         for name, cwd, title in (("a", "/w/shop", "FOUND lead"), ("b", "/w/shop", "🐕 BABYSITTER: shop"), ("c", "/w/ystack", "kit"), ("d", "/w/shop/.claude/worktrees/x", "one ticket")):
             chats.append(Path(folder, name + ".jsonl"))
             chats[-1].write_text(json.dumps({"type": "custom-title", "customTitle": title}) + "\n" + row(name, cwd) + row("old", cwd).replace("12-28", "12-20"))
+        chats.append(Path(folder, "e.jsonl"))
+        chats[-1].write_text(row("c", "/w/ystack"))  # a fork's copy of c: the card said $36.89 of a tank for the kit, with copies in it (65bde27b, 2026-12-28)
         sub = Path(folder, "a/subagents")
         sub.mkdir(parents=True)
         (sub / "h.jsonl").write_text(row("h", "/w/shop"))
@@ -3662,7 +3688,7 @@ def shift_scored():
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + finished() + remembered() + graded() + weighed() + strayed() + ticketed() + unread_tank() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + finished() + remembered() + graded() + weighed() + strayed() + ticketed() + unread_tank() + kit_cap() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:
