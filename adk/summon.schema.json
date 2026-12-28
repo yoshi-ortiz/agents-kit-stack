@@ -19,7 +19,7 @@
             "type": "object",
             "additionalProperties": false,
             "required": ["login", "usd", "tokens"],
-            "properties": {"login": {"type": "string", "enum": ["desktop", "cli"]}, "usd": {"type": "number", "minimum": 0}, "tokens": {"type": "integer", "minimum": 0}}
+            "properties": {"login": {"type": "string", "enum": ["desktop", "cli", "antigravity"]}, "usd": {"type": "number", "minimum": 0}, "tokens": {"type": "integer", "minimum": 0}}
           }
         }
       }
@@ -33,7 +33,7 @@
         "properties": {
           "campus": {"type": "string", "minLength": 1},
           "seat": {"type": "string", "enum": ["babysitter", "adk cooker", "campus lead", "goldfish", "helper"]},
-          "login": {"type": "string", "enum": ["desktop", "cli"]},
+          "login": {"type": "string", "enum": ["desktop", "cli", "antigravity"]},
           "chats": {"type": "integer", "minimum": 1},
           "usd": {"type": "number", "minimum": 0},
           "work": {"type": "string"}

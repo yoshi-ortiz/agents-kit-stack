@@ -116,7 +116,8 @@ def seat(home, title):
 def shift(since, chats=None):
     """[(usd, tokens, login, campus, seat, what)], dearest first: each chat and each helper it called, by the work it was called for."""
     start, found = datetime.fromisoformat(since[:19] + "+00:00").timestamp(), []
-    for path in chats or [p for p in Path.home().glob(".claude/projects/*/*.jsonl") if p.stat().st_mtime >= start]:
+    claude_chats = [p for p in chats if p.name != "transcript.jsonl"] if chats is not None else [p for p in Path.home().glob(".claude/projects/*/*.jsonl") if p.stat().st_mtime >= start]
+    for path in claude_chats:
         home = title = ""
         login = "cli"  # the app and the command line are signed in to two subscriptions of his
         for file in [path, *sorted(path.with_suffix("").glob("subagents/**/*.jsonl"))]:
@@ -137,7 +138,30 @@ def shift(since, chats=None):
             if file != path:
                 what = json.loads(meta.read_text()).get("description", "") if meta.exists() else ""
             found.append((usd, tokens, login, Path(home.split("/.claude/worktrees/")[0]).name, seat(home, title) if file == path else "helper", what))
-    return sorted(found, key=lambda r: -(r[0] or 0))
+    agy_chats = [p for p in chats if p.name == "transcript.jsonl"] if chats is not None else [p for p in Path.home().glob(".gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl") if p.stat().st_mtime >= start]
+    for path in agy_chats:
+        try:
+            lines = path.read_text(errors="ignore").split("\n")
+        except OSError:
+            continue
+        tokens, campuses, what = 0, [], (path.parents[2].name[:8] if len(path.parents) > 2 else path.stem[:8])
+        for line in lines:
+            with contextlib.suppress(ValueError):
+                r = json.loads(line)
+                if r.get("type") == "USER_INPUT" and (row_txt := str(r.get("content") or "")):
+                    if what == (path.parents[2].name[:8] if len(path.parents) > 2 else path.stem[:8]):
+                        m = re.search(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", row_txt, re.S)
+                        what = " ".join((m[1] if m else row_txt).split())[:60] or what
+                if r.get("type") == "PLANNER_RESPONSE":
+                    for m in re.finditer(r"/Development/(?:gear/)?([^/\"'\\]+)", json.dumps(r.get("tool_calls") or [])):
+                        if m[1] not in campuses:
+                            campuses.append(m[1])
+                    if str(r.get("created_at") or "") >= since[:19]:
+                        tokens += int(r.get("input_tokens") or 0) + int(r.get("cache_read_tokens") or 0) + int(r.get("output_tokens") or 0)
+        campus = next((c for c in campuses if c not in KITCHENS), campuses[0] if campuses else "antigravity")
+        if tokens:
+            found.append((None, tokens, "antigravity", campus, "adk cooker" if campus in KITCHENS else "campus lead", what))
+    return sorted(found, key=lambda r: (-(r[0] or 0), -r[1]))
 
 
 def card(since=""):
@@ -149,7 +173,7 @@ def card(since=""):
         whole, seats = sum(r[0] or 0 for r in mine), Counter()
         for usd, _, _, campus, who, _ in mine:
             seats[campus, who] += usd or 0
-        print(f"Claude {login}: ${whole:.2f}")
+        print(f"{'Antigravity' if login == 'antigravity' else f'Claude {login}'}: ${whole:.2f}")
         for (campus, who), usd in seats.most_common():
             print(f"  {usd / (whole or 1):>4.0%} {usd:>6.2f} usd  {campus[:24]:25}{who}")
         print("  dearest pieces of work")

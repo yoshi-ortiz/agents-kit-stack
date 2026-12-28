@@ -30,16 +30,25 @@ GUIDE = Path(__file__).resolve().parents[1] / "spec/BABYSITTING.md"
 
 def fault(why, raw):
     """The kit itself failed. What cannot be undone waits; everything else goes on, and he is told."""
+    agy = False
     try:
         event = json.loads(raw)
-        when, given = event.get("hook_event_name"), json.dumps(event.get("tool_input")) if event.get("tool_name") == "Bash" else ""  # an edit may be the repair
+        agy = any(k in event for k in ("hookEventName", "toolCall", "conversationId", "lastUserInput")) and "hook_event_name" not in event
+        when = event.get("hook_event_name") or event.get("hookEventName")
+        tc = event.get("toolCall") if isinstance(event.get("toolCall"), dict) else {}
+        tname = event.get("tool_name") or tc.get("name")
+        given = json.dumps(event.get("tool_input") or tc.get("args")) if tname in ("Bash", "run_command") else ""  # an edit may be the repair
     except (ValueError, AttributeError):
         when, given = "PreToolUse" if "PreToolUse" in raw else "", raw
     said = f"The kit failed and checked nothing here: {type(why).__name__}: {str(why)[:200]}"
     if when == "PreToolUse" and re.search(LANDS, given):
-        print(f"[kit] {said}. A push or a merge waits until it works: python3 {Path(__file__).resolve().with_name('install.py')} doctor", file=sys.stderr)
+        msg = f"[kit] {said}. A push or a merge waits until it works: python3 {Path(__file__).resolve().with_name('install.py')} doctor"
+        if agy:
+            print(json.dumps({"decision": "deny", "reason": msg}, ensure_ascii=False))
+            return 0
+        print(msg, file=sys.stderr)
         return 2
-    print(json.dumps({"systemMessage": said}))
+    print("{}" if agy else json.dumps({"systemMessage": said}))
     return 0
 
 
@@ -49,7 +58,7 @@ try:
     import mail
     import pool
     from rules import EXCEPTION, MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, here, hint, items, language, poll, shelf, stale, stray, there, took
-    from turn import CORRECTS, NOTE, START, Turn, asked, bare, day, five_hours, typed, week
+    from turn import CORRECTS, NOTE, START, Turn, agy_call, asked, bare, day, five_hours, typed, week
 except Exception as broken:  # one file of the kit does not load
     if __name__ != "__main__" or sys.argv[1:]:
         raise
@@ -122,7 +131,7 @@ def refusals(turn, faults=None):
 
 def first(turn, faults):
     """What refuses this call: the first rule that does, or for a start every one at once. Told one at a time, a start took three turns (404070eb, 2026-12-27)."""
-    found = list(refusals(turn, faults)) if turn.tool in START else [*filter(None, [next(refusals(turn, faults), None)])]
+    found = list(refusals(turn, faults)) if turn.tool in (*START, "Agent") else [*filter(None, [next(refusals(turn, faults), None)])]
     if len(found) < 2:
         return found[0] if found else None
     last = "ticket" if "ticket" in dict(found) else ""  # it says what a ticket holds: nobody else repeats it
@@ -394,24 +403,7 @@ def normalize(event):
     if not event.get("prompt") and event.get("lastUserInput"):
         event["prompt"] = event["lastUserInput"]
     if not event.get("tool_name") and isinstance(tc := event.get("toolCall"), dict):
-        raw_name, args = str(tc.get("name") or ""), tc.get("args") if isinstance(tc.get("args"), dict) else {}
-        if raw_name == "run_command":
-            event["tool_name"], event["tool_input"] = "Bash", {**args, "command": args.get("CommandLine") or args.get("command") or ""}
-        elif raw_name in ("write_file", "write_to_file"):
-            event["tool_name"], event["tool_input"] = "Write", {**args, "file_path": args.get("Path") or args.get("TargetFile") or args.get("file_path") or ""}
-        elif raw_name in ("edit_file", "replace_file_content", "multi_replace_file_content"):
-            event["tool_name"], event["tool_input"] = "Edit", {**args, "file_path": args.get("Path") or args.get("TargetFile") or args.get("file_path") or ""}
-        elif raw_name == "call_mcp_tool":  # its input comes as text
-            given = args.get("Arguments")
-            with contextlib.suppress(ValueError):
-                given = json.loads(given) if isinstance(given, str) else given
-            event["tool_name"], event["tool_input"] = str(args.get("ToolName") or raw_name), given if isinstance(given, dict) else {}
-        elif raw_name == "ask_question":
-            event["tool_name"], event["tool_input"] = "AskUserQuestion", args
-        elif raw_name == "invoke_subagent":
-            event["tool_name"], event["tool_input"] = "Agent", {**args, "prompt": args.get("Prompt") or args.get("prompt") or "", "model": args.get("Model") or args.get("model") or ""}
-        else:
-            event["tool_name"], event["tool_input"] = raw_name, args
+        event["tool_name"], event["tool_input"] = agy_call(tc.get("name"), tc.get("args"))
         if tc.get("id") and not event.get("tool_use_id"):
             event["tool_use_id"] = tc["id"]
     if not event.get("last_assistant_message") and (reply := last_planner_reply(event)):
@@ -435,7 +427,7 @@ def _turn_count(tp):
         except ValueError:
             continue
         rtype = row.get("type")
-        if rtype == "USER_INPUT" or (rtype == "SYSTEM_MESSAGE" and "injected by a PostInvocation hook" not in str(row.get("content") or "")):
+        if (rtype == "USER_INPUT" and row.get("source") in (None, "USER_EXPLICIT")) or (rtype == "SYSTEM_MESSAGE" and row.get("source") == "SYSTEM"):
             count += 1
     return count
 
@@ -448,7 +440,7 @@ def _gate_file(event, gate, state_dir=None):
 
 def already_fired(event, gate, state_dir=None):
     """True when this Stop/PostInvocation gate must not fire again for the current turn."""
-    if event.get("stop_hook_active"):
+    if event.get("stop_hook_active") or event.get("continuationActive"):
         return True
     if not is_antigravity(event) or (turn := _turn_count(event.get("transcript_path", ""))) < 0:
         return False
@@ -527,12 +519,13 @@ def main(event):
                 print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": his}}]} if agy else {"hookSpecificOutput": {"hookEventName": when, "additionalContext": his}}, ensure_ascii=False))
                 return 0
         with contextlib.suppress(Exception):
-            if not agy and items(event.get("prompt") or "") and NOTE.match(words):
+            if items(event.get("prompt") or "") and NOTE.match(words):
                 before = Turn(event).past
-                if before and before[-1].text == event["prompt"]:
+                if before and (before[-1].text == event["prompt"] or before[-1].who == "note" and items(before[-1].text) == items(event["prompt"])):
                     before = before[:-1]
                 if stale(event["prompt"], before):
-                    print(json.dumps({"hookSpecificOutput": {"hookEventName": when, "additionalContext": f"{EXCEPTION}. Unless you find something broken, finished or his to decide, write him nothing: no text, no recap, no TLDR. Keep what will wake you, and end."}}))
+                    msg = f"{EXCEPTION}. Unless you find something broken, finished or his to decide, write him nothing: no text, no recap, no TLDR. Keep what will wake you, and end."
+                    print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": msg}}]} if agy else {"hookSpecificOutput": {"hookEventName": when, "additionalContext": msg}}, ensure_ascii=False))
                     return 0
         if not NOTE.match(words):
             said = [corrected_now(event, typed(words))] if (corrected := CORRECTS.search(typed(words))) else []
@@ -554,7 +547,10 @@ def main(event):
         elif agy:
             print("{}")
     elif when == "PostToolUse":
-        look(event)
+        if agy:
+            print("{}")
+        else:
+            look(event)
     else:
         turn, news, words, faults = Turn(event), "", "", []
         with contextlib.suppress(Exception):  # a letter that cannot be kept or read never stops the work

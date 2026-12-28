@@ -3378,7 +3378,7 @@ def antigravity_cards():
     import flow
     import pool
     import rules
-    from turn import Turn
+    from turn import NOTE, Turn
     faults = []
     expect = lambda what, got, want: faults.append(f"ask_question: {what}: {got!r}, not {want!r}") if got != want else None
     push = {"tool_name": "Bash", "tool_input": {"command": "git push origin main"}, "cwd": "."}
@@ -3401,6 +3401,70 @@ def antigravity_cards():
         pool.harvest(Turn({}, yes), root)
         expect("the filed question closes", pool.waiting(root, "ask"), [])
         pool.POOL = was
+    import door
+    import score as score_mod
+    full = [
+        {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": "2026-12-27T09:00:00Z", "content": "<USER_REQUEST>\nfix it\n</USER_REQUEST>"},
+        {"type": "PLANNER_RESPONSE", "source": "MODEL", "created_at": "2026-12-27T09:00:01Z", "content": "checking", "tool_calls": [
+            {"name": "read_file", "args": {"Path": '"/tmp/a.py"'}},
+            {"name": "send_message", "args": {"Recipient": '"peer-1"', "Message": '"run check"'}},
+            {"name": "call_mcp_tool", "args": {"ToolName": '"open_wizard"', "Arguments": '{"campus":"homelab-infra"}'}},
+        ]},
+        {"type": "GENERIC", "source": "MODEL", "content": "ok"},
+        {"type": "GENERIC", "source": "MODEL", "content": "sent"},
+        {"type": "GENERIC", "source": "MODEL", "content": "opened"},
+        {"type": "SYSTEM_MESSAGE", "source": "SYSTEM", "created_at": "2026-12-27T09:00:05Z", "content": "[Message] timestamp=2026-12-27T09:00:05Z sender=task-1 priority=HIGH content=still running"},
+    ]
+    parsed = steps(full)
+    expect("agy parses him/say/calls/note", [(s.who, s.tool) for s in parsed], [("him", ""), ("say", ""), ("call", "Read"), ("call", "SendMessage"), ("call", "open_wizard"), ("note", "")])
+    expect("agy unwraps tool args", (parsed[2].given.get("file_path"), parsed[3].given.get("to"), parsed[4].given.get("campus")), ("/tmp/a.py", "peer-1", "homelab-infra"))
+    norm = door.normalize({"hookEventName": "PreToolUse", "toolCall": {"name": "call_mcp_tool", "args": {"ToolName": "open_wizard", "Arguments": {"campus": "ystack"}}}})
+    expect("door.normalize maps call_mcp_tool", (norm["tool_name"], norm["tool_input"].get("campus")), ("open_wizard", "ystack"))
+    expect("agy stale notice detected", rules.stale("[Message] timestamp=2026-12-27T09:00:09Z sender=task-1 priority=HIGH content=still running", parsed), True)
+    with tempfile.TemporaryDirectory() as tmp:
+        tdir = Path(tmp) / "abc12345" / ".system_generated" / "logs"
+        tdir.mkdir(parents=True)
+        tfile = tdir / "transcript.jsonl"
+        tfile.write_text("\n".join(json.dumps(r) for r in (
+            {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": "2026-12-27T09:00:00Z", "content": "<USER_REQUEST>\nfix agy parity\n</USER_REQUEST>"},
+            {"type": "PLANNER_RESPONSE", "source": "MODEL", "created_at": "2026-12-27T09:00:05Z", "input_tokens": 1000, "cache_read_tokens": 5000, "output_tokens": 200, "tool_calls": [
+                {"name": "run_command", "args": {"CommandLine": '"python3 /Users/x/Development/ystack/adk/pool.py"'}},
+                {"name": "read_file", "args": {"Path": '"/Users/x/Development/gear/homelab-infra/ROADMAP.md"'}},
+            ]},
+        )) + "\n")
+        srows = score_mod.shift("2026-12-27T08:00:00", chats=[tfile])
+        expect("score.shift attributes campus over kitchen", [(r[1], r[2], r[3], r[4]) for r in srows], [(6200, "antigravity", "homelab-infra", "campus lead")])
+        # Regression #1: CANCELED PLANNER_RESPONSE before ask_question must not shift GENERIC results
+        canceled = {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "CANCELED", "tool_calls": [{"name": "run_command", "args": {"CommandLine": '"ls"'}}]}
+        expect("canceled planner turn does not shift ask_question", allowed([canceled, *yes]), True)
+        # Regression #4: fault() denies git push origin main on Antigravity PreToolUse
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            fcode = door.fault(RuntimeError("boom"), json.dumps({"hookEventName": "PreToolUse", "toolCall": {"name": "run_command", "args": {"CommandLine": "git push origin main"}}}))
+        expect("fault denies main push on agy", (fcode, json.loads(buf.getvalue()).get("decision")), (0, "deny"))
+        # Regression #5: card() catches unjudged open_wizard briefUri
+        unjudged = Path(tmp) / "unjudged.html"
+        unjudged.write_text("<h1>draft</h1>")
+        ow_ev = door.normalize({"hookEventName": "PreToolUse", "cwd": tmp, "toolCall": {"name": "call_mcp_tool", "args": {"ToolName": "open_wizard", "Arguments": json.dumps({"briefUri": str(unjudged)})}}})
+        expect("card blocks unjudged open_wizard briefUri", "unjudged.html" in dict(refusals(Turn(ow_ev, []))).get("card", ""), True)
+        # Regression #6: user message pasting [Message] is not matched as NOTE
+        expect("pasted [Message] not matched as NOTE", bool(NOTE.match("Why did this happen?\n[Message] timestamp=2026-12-27T09:00:00Z sender=t1 content=no changes")), False)
+        expect("wrapped SYSTEM_MESSAGE [Message] matched as NOTE", bool(NOTE.match("The following is a <SYSTEM_MESSAGE>\n<SYSTEM_MESSAGE>\n[Message] timestamp=2026-12-27T09:00:00Z sender=t1 content=ok")), True)
+        # Regression #7: Stop respects continuationActive
+        expect("already_fired honors continuationActive", door.already_fired({"hookEventName": "Stop", "continuationActive": True}, "summon"), True)
+        # Regression #8: summon.build + summon.page handle antigravity login
+        import summon
+        lever = {"item": "The box lends books without staff.", "question": "¿La construimos?", "yes": "Se arma esta tarde.", "no": "Todo sigue como hoy.", "recommend": "yes"}
+        scard = summon.build("/w/box", [lever], [(None, 6200, "antigravity", "homelab-infra", "campus lead", "brief")])
+        expect("summon schema accepts antigravity", summon.faults(scard, summon.read(summon.SCHEMA)), [])
+        expect("summon page renders antigravity", "Antigravity" in summon.page(scard, summon.words()), True)
+        # Regression #9: Turn.memory reads Antigravity PLANNER_RESPONSE tokens
+        mem_rows = [
+            {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": "2026-12-27T09:00:00Z", "content": "<USER_REQUEST>\ngo\n</USER_REQUEST>"},
+            {"type": "PLANNER_RESPONSE", "source": "MODEL", "created_at": "2026-12-27T09:00:01Z", "input_tokens": 50000, "cache_read_tokens": 100000},
+            {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": "2026-12-27T09:01:00Z", "content": "<USER_REQUEST>\nnext\n</USER_REQUEST>"},
+        ]
+        expect("Turn.memory reads agy tokens", Turn({}, mem_rows).memory, 150000)
     return faults
 
 

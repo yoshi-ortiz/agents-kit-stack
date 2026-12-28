@@ -7,6 +7,7 @@ To update, pull: every project reads this folder. Run install again when doctor 
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -20,8 +21,9 @@ AGY_HOOKS = Path.home() / ".gemini/config/hooks.json"
 
 
 def _agy_block():
-    """Antigravity hooks.json spec (docs/hooks.md): flat for SessionStart/PreInvocation/Stop, grouped for PreToolUse."""
-    cmd = json.loads(door.settings())["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+    """Antigravity hooks.json spec (docs/hooks.md): flat for SessionStart/PreInvocation/Stop, grouped for PreToolUse; valid protojson fallback if door.py is gone."""
+    door_path = shlex.quote(str(Path(door.__file__).resolve()))
+    cmd = f"if [ -f {door_path} ]; then python3 {door_path}; else echo '{{}}'; fi"
     handler = [{"type": "command", "command": cmd, "timeout": 20}]
     return {"SessionStart": handler, "PreInvocation": handler, "PreToolUse": [{"matcher": "*", "hooks": handler}], "Stop": handler}
 

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from functools import cached_property
 from pathlib import Path
 
-NOTE = re.compile(r"(?:Another Claude session sent a message:)?\s*(?:<(cross-session-message|agent-message|side-sessions-event|task-notification|system-reminder|local-command|command-name|ci-monitor)|\[Cross-session (\w+) notice\]|(Background \(from the session that started this one\)))")
+NOTE = re.compile(r"(?:Another Claude session sent a message:)?\s*(?:<(cross-session-message|agent-message|side-sessions-event|task-notification|system-reminder|local-command|command-name|ci-monitor)|\[Cross-session (\w+) notice\]|(Background \(from the session that started this one\))|(?:The following is a <SYSTEM_MESSAGE>[^\n]*\n\s*)?(?:<SYSTEM_MESSAGE>\s*\n\s*)?(\[Message\]\s+timestamp=\S+\s+sender=))")
 WORKER = r"\b(?:you|agents?|adk|kit|claude|ceo|cto|execs?|managers?|babysitter|leads?|labs?|elephants?|goldfish|campus|command|my edits|they)\b"
 CORRECTS = re.compile(  # "supposed to" is his complaint only about who does the work, or about what was not done: "the map is supposed to show rivers" is an order
     rf"face\s?palm\b|already told you|you're not \w+ing|you're blocking|wrong again|\byou (?:just )?(?:ignored|broke)\b|{WORKER}(?:\W+\w+){{0,3}}?\W+(?:supposed|meant) to\b|\b(?:was|were) (?:\w+ )?(?:supposed|meant) to\b"
@@ -51,23 +51,78 @@ def asked(given):
     return given.get("ask") or " ".join(q.get("question", "") for q in given.get("questions") or [])
 
 
+def _unwrap(val):
+    if isinstance(val, str):
+        s = val.strip()
+        if len(s) >= 2 and (s[0], s[-1]) in (('"', '"'), ('{', '}'), ('[', ']')):
+            try:
+                return json.loads(s)
+            except ValueError:
+                return val
+    return val
+
+
+def agy_call(name, args):
+    """Normalize an Antigravity tool call name and args to the canonical tool shape used by rules.py."""
+    raw = str(name or "")
+    given = {k: _unwrap(v) for k, v in (args.items() if isinstance(args, dict) else ())}
+    if raw == "run_command":
+        return "Bash", {**given, "command": given.get("CommandLine") or given.get("command") or ""}
+    if raw in ("write_file", "write_to_file"):
+        return "Write", {**given, "file_path": given.get("Path") or given.get("TargetFile") or given.get("file_path") or "", "content": given.get("Content") or given.get("CodeContent") or given.get("content") or ""}
+    if raw in ("edit_file", "replace_file_content", "multi_replace_file_content"):
+        edits = given.get("Edits") or given.get("ReplacementChunks") or ()
+        new_str = given.get("Replacement") or given.get("ReplacementContent") or given.get("new_string") or (
+            "\n".join(str(e.get("Replacement") or e.get("ReplacementContent") or "") for e in edits if isinstance(e, dict)) if isinstance(edits, list) else "")
+        return "Edit", {**given, "file_path": given.get("Path") or given.get("TargetFile") or given.get("file_path") or "", "new_string": new_str}
+    if raw in ("read_file", "view_file"):
+        return "Read", {**given, "file_path": given.get("Path") or given.get("AbsolutePath") or given.get("file_path") or ""}
+    if raw == "ask_question":
+        return "AskUserQuestion", given
+    if raw == "invoke_subagent":
+        kind = "Explore" if str(given.get("TypeName") or "").lower() == "research" else str(given.get("TypeName") or given.get("subagent_type") or "")
+        return "Agent", {**given, "prompt": given.get("Prompt") or given.get("prompt") or "", "model": given.get("Model") or given.get("model") or "", **({"subagent_type": kind} if kind else {})}
+    if raw == "send_message":
+        return "SendMessage", {**given, "to": given.get("Recipient") or given.get("to") or "", "message": given.get("Message") or given.get("message") or ""}
+    if raw == "call_mcp_tool":
+        inner = given.get("Arguments")
+        return str(given.get("ToolName") or raw), (inner if isinstance(inner, dict) else {})
+    return raw, given
+
+
 def antigravity(row, out):
-    """A row of an Antigravity transcript. Only cards, and what he types after one, become steps: a later message outranks his press."""
+    """A row of an Antigravity transcript normalized to canonical Steps (him, note, say, call, result)."""
     kind, content, at = row["type"], str(row.get("content") or ""), row.get("created_at", "")
     card = next((s for s in reversed(out) if s.tool == "AskUserQuestion"), None)
-    if kind == "PLANNER_RESPONSE":
-        out.extend(Step("call", tool="AskUserQuestion", given=c.get("args") or {}, at=at) for c in row.get("tool_calls") or [] if c.get("name") == "ask_question")
-    elif kind == "USER_INPUT" and card and row.get("source") == "USER_EXPLICIT":
+    if kind == "PLANNER_RESPONSE" and row.get("source") == "MODEL":
+        if row.get("status") == "CANCELED":
+            return  # canceled planner turns emit no GENERIC results; adding their tool_calls shifts every later result
+        if content.strip():
+            out.append(Step("say", content, at=at))
+        for c in row.get("tool_calls") or []:
+            tool, given = agy_call(c.get("name"), c.get("args"))
+            out.append(Step("call", tool=tool, given=given, at=at))
+    elif kind == "USER_INPUT" and row.get("source") == "USER_EXPLICIT":
         found = re.search(r"<USER_REQUEST>(.*?)</USER_REQUEST>", content, re.S)
-        card.result = card.result or "not answered"
+        if card and not card.result:
+            card.result = "not answered"
         out.append(Step("him", (found[1] if found else content).strip(), at=at))
-    elif kind == "GENERIC" and card and not card.result and row.get("source") == "MODEL" and re.match(r"(?:(?:Created At|Completed At|Duration): .*\n)*A1: ", content):  # no other tool's output starts so
-        card.result, asks = content, card.given.get("questions") or []
-        for n, said in re.findall(r"^A(\d+): (.*)", content, re.M):
-            if 0 < int(n) <= len(asks):
-                said, q = " ".join(said.lower().split()), asks[int(n) - 1]
-                chosen = said in (" ".join(str(o).lower().split()) for o in q.get("options") or [])
-                card.picks.append((said, q.get("question", "") if chosen else ""))
+    elif kind == "SYSTEM_MESSAGE" and row.get("source") == "SYSTEM" and NOTE.match(content):
+        out.append(Step("note", content, at=at))
+    elif kind == "GENERIC" and row.get("source") == "MODEL":
+        pending = next((s for s in out if s.who == "call" and not s.result), None)
+        if not pending:
+            return
+        pending.result = content or "ok"
+        pending.error = row.get("status") in ("ERROR", "CANCELED") or row.get("exit_code") not in (None, 0)
+        if pending.tool == "AskUserQuestion" and re.match(r"(?:(?:Created At|Completed At|Duration): .*\n)*A1: ", content):
+            asks = pending.given.get("questions") or []
+            for n, said in re.findall(r"^A(\d+): (.*)", content, re.M):
+                if 0 < int(n) <= len(asks) and isinstance(asks[int(n) - 1], dict):
+                    said, q = " ".join(said.lower().split()), asks[int(n) - 1]
+                    opts = [o.get("label", "") if isinstance(o, dict) else str(o) for o in q.get("options") or []]
+                    chosen = said in (" ".join(o.lower().split()) for o in opts)
+                    pending.picks.append((said, q.get("question", "") if chosen else ""))
 
 
 def steps(rows):
@@ -77,7 +132,7 @@ def steps(rows):
         kind, note = row.get("type"), row.get("attachment") or {}
         if row.get("isSidechain") or row.get("isCompactSummary"):  # a summary the app writes is not his voice
             continue
-        if kind in ("USER_INPUT", "PLANNER_RESPONSE", "GENERIC"):
+        if kind in ("USER_INPUT", "PLANNER_RESPONSE", "GENERIC", "SYSTEM_MESSAGE"):
             antigravity(row, out)
             continue
         if kind not in ("user", "assistant", "system", "attachment"):  # the app also files copies of what it sent (`api-request-blob`): a refused start came back as a new one
@@ -139,8 +194,12 @@ class Turn:
     def memory(self):
         """Tokens this session already carried when this turn began; it reads them again at every step."""
         began = self.past[self.opened].at if self.past else ""
-        used = next((u for r in reversed(self.rows) if r.get("type") == "assistant" and r.get("timestamp", "") <= began and (u := (r.get("message") or {}).get("usage"))), {})
-        return sum(used.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+        for r in reversed(self.rows):
+            if r.get("type") == "assistant" and r.get("timestamp", "") <= began and (u := (r.get("message") or {}).get("usage")):
+                return sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+            if r.get("type") == "PLANNER_RESPONSE" and r.get("source") == "MODEL" and (not began or r.get("created_at", "") <= began):
+                return int(r.get("input_tokens") or 0) + int(r.get("cache_read_tokens") or 0)
+        return 0
 
     @cached_property
     def past(self):
@@ -160,7 +219,7 @@ class Turn:
     def opens(self, step):
         """His message or a report."""
         tag = NOTE.match(step.text) if step.who == "note" else None
-        return step.who == "him" or bool(tag) and (tag[2] == "idle" or tag[3] or tag[1] in ("cross-session-message", "agent-message")
+        return step.who == "him" or bool(tag) and (tag[2] == "idle" or tag[3] or tag[4] or tag[1] in ("cross-session-message", "agent-message")
                                                    or tag[1] == "task-notification" and any(a.tool == "Agent" and ends(a, step.text) for a in self.past))
 
     @property

@@ -550,7 +550,15 @@ def poll(turn):
 
 def bare_card(given):
     """What a question card leaves unsaid of the four facts: what the item is, what each answer changes, and which one is recommended; or ''."""
-    for q in given.get("questions") or []:
+    qs = given.get("questions") or []
+    if isinstance(qs, str):
+        try:
+            qs = json.loads(qs)
+        except ValueError:
+            return ""
+    for q in qs if isinstance(qs, list) else ():
+        if not isinstance(q, dict):
+            continue
         options = [o if isinstance(o, dict) else dict(zip(("label", "description"), [*re.split(r"\s*[:\u2014]\s+", str(o), maxsplit=1), ""])) for o in q.get("options") or []]
         about = [part for part in re.split(r"(?<=[.!?:\n])\s+", str(q.get("question", ""))) if not part.rstrip().endswith("?")]
         lacks = ["what the item is, in a sentence before the question"] * (not any(len(part.split()) > 3 for part in about))
@@ -577,7 +585,8 @@ def summon(turn):
 
 NOTICE = re.compile(r'\[Cross-session idle notice\] "(?P<who>[^"]*)".*?reports: \u00ab(?P<said>.*?)\u00bb'
                     r'|The session "(?P<title>[^"]*)"[^\n]{0,200}?finished a turn.*?It reported[^:]*: "(?P<report>.*?)"\s*Read it'
-                    r"|<task-id>(?P<task>[^<]*)</task-id>.*?<status>(?P<status>[^<]*)</status>", re.S)
+                    r"|<task-id>(?P<task>[^<]*)</task-id>.*?<status>(?P<status>[^<]*)</status>"
+                    r"|\[Message\]\s+timestamp=\S+\s+sender=(?P<agy_who>\S+)[^\n]*?content=(?P<agy_what>.*?)(?:\n</SYSTEM_MESSAGE>|$)", re.S)
 SAME = r"\b(?:sin (?:cambios|novedad(?:es)?)|no hay (?:novedad(?:es)?|cambios)|nada (?:nuevo|cambi[oó])|no cambia nada|no changes?|nothing (?:new|has changed|changed))\b"
 NEWS = "[\U0001f534❓✅]"  # broken, his to decide, or done: a line he wants even when a notice brought it
 EXCEPTION = "This notice brings nothing new"
