@@ -1123,6 +1123,12 @@ def summoned():
             bad += ["summoned: a bar drawn from nothing"] * ("<i" in empty.split("<main>")[1])
             unpriced = summon.page(summon.build("/w/box", [lever], [(None, 2500000, "antigravity", "box", "campus lead", "x")]), summon.words())
             bad += ["summoned: Antigravity's tokens are shown as free"] * ("$" in unpriced or unpriced.count("2.5\u00a0M tokens") != 3 or "<i style=width:100.0%>" not in unpriced)
+            giant = {"giant": "He never repeats an order", "gives": "Each order is done as it was given.", "usd": [9, 17], "tank": [20, 56], "saves": 11, "proof": "13 times in a week, at <list> price.", "best": True}
+            asks = summon.build("/w/box", [lever], rows, [giant, {**giant, "saves": None, "best": False}])
+            bad += [f"summoned: a giant with its investment: {f}" for f in summon.faults(asks, schema)] + [f"summoned: a giant without {part} passes" for part in giant if not summon.faults({**asks, "giants": [{k: v for k, v in giant.items() if k != part}]}, schema)]
+            sold = summon.invest(asks["giants"], summon.WORDS[""])
+            bad += [f"summoned: the investment does not say {want}" for want in ("$9 to 17", "20 to 56 %", "1 to 2 weeks", "Not measured", "&lt;list&gt;", "class=save style=width:64.7%") if want not in sold]
+            bad += ["summoned: an investment drawn from nothing"] * bool(summon.invest([], summon.WORDS[""]))
             (home / "summon.json").write_text(json.dumps(whole))
             (home / "summon.html").write_text(drawn_)
             bad += ["summoned: its own card is not known"] * (not summon.own(home / "summon.html"))
