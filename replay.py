@@ -1069,6 +1069,41 @@ def remembered():
     return faults
 
 
+def finished():
+    """cd0b61b7, 2026-12-28T03:17: "El revisor de dise\u00f1o rechaz\u00f3 dos borradores ... pero no revis\u00f3 la versi\u00f3n final" closed the turn, and he had to write again; 13 of 19 pages judged ended refused."""
+    import rules
+    real, faults = rules.JUDGED, []
+    row = lambda kind, content, at="09:00:00": {"type": kind, "timestamp": f"2026-01-01T{at}Z", "message": {"content": content}}
+    with tempfile.TemporaryDirectory() as folder:
+        page = Path(folder).resolve() / "tarjeta.html"
+        page.write_text("<h1>v2</h1>")
+
+        def held(verdicts_, words="Falta poco.", tool="wrap_up", more=(), command=f"python3 /k/adk/run.py look {page} --as projection"):
+            rules.JUDGED.write_text("".join(json.dumps({"page": rules.mark(text.encode()), "file": str(page), "clear": clear, "at": f"2026-01-01T{at}Z"}) + "\n" for text, clear, at in verdicts_))
+            rows = [row("user", "improve the card"), row("assistant", [{"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": command}}], "09:01:00"), *more]
+            event = {"hook_event_name": "PreToolUse" if tool else "Stop", "tool_name": tool, "tool_input": {"recap": words}, "cwd": folder, "goal": flow.goal(None), "at": "2026-01-01T09:30:00Z", **({} if tool else {"last_assistant_message": words})}
+            return "he does not have to ask for it again" in dict(refusals(Turn(event, rows))).get("card", "")
+        now, old = "<h1>v2</h1>", "<h1>v1</h1>"
+        agent = [row("assistant", [{"type": "tool_use", "id": "g", "name": "Agent", "input": {"prompt": "fix it"}}]), row("user", [{"type": "tool_result", "tool_use_id": "g", "content": "Async agent launched successfully. agentId: a1"}])]
+        try:
+            rules.JUDGED = Path(folder) / "judged.jsonl"
+            for what, got, want in (
+                    ("refused once and left", held([(now, False, "09:02:00")]), True),
+                    ("changed after two rounds, never judged again", held([("a", False, "09:02:00"), (old, False, "09:03:00")], "Hay fallas de letra."), True),
+                    ("two rounds and its faults hidden", held([(old, False, "09:02:00"), (now, False, "09:03:00")]), True),
+                    ("two rounds and its faults told", held([(old, False, "09:02:00"), (now, False, "09:03:00")], "Le quedan dos fallas: letra chica y poco contraste."), False),
+                    ("clear in the end", held([(old, False, "09:02:00"), (now, True, "09:03:00")]), False),
+                    ("refused before his last message", held([(now, False, "08:02:00")]), False),
+                    ("a goldfish is on it", held([(now, False, "09:02:00")], more=agent), False),
+                    ("no page judged here", held([(now, False, "09:02:00")], command="ls"), False),
+                    ("an ending holds nothing", held([(now, False, "09:02:00")], tool=""), False)):
+                if got != want:
+                    faults.append(f"finished: {what}: {'let through' if want else 'refused'}")
+        finally:
+            rules.JUDGED = real
+    return faults
+
+
 def tasted():
     """404070eb, 2026-12-28: "architectural design and aesthetics taste is still missing": the judge of a brief or a projection was never told to look at its art direction, only the judge of a design was."""
     import run
@@ -3546,7 +3581,7 @@ def shift_scored():
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + remembered() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + plugged() + shift_card() + tasted() + finished() + remembered() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:

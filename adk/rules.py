@@ -430,6 +430,16 @@ def reviewed(path, said=""):
     return any(r["clear"] for r in mine) or bool(mine) and len(rounds) > 1 and bool(re.search(r"\bfaults?\b|\bfallas?\b|\bdefectos?\b", said, re.I))
 
 
+def dropped(turn):
+    """The page a judge refused since his last message, that nobody finished, or ''. "keep orchestrating upstream quality" (d5282935, 2026-12-24): 13 of 19 pages were left at their refusal, 9 after one round, until he wrote again."""
+    him = next((s.at for s in turn.since_him if s.who == "him"), "")[:19]
+    looks = " ".join(str(s.given.get("command")) for s in turn.since_him if s.tool == "Bash" and re.search(r"run\.py\S* look ", str(s.given.get("command"))))
+    if not him or not looks or turn.running or any(map(turn.wakes, turn.since_him)):  # somebody is on it, and wakes this chat
+        return ""
+    last = [r for r in verdicts() if r.get("file") and r.get("at", "")[:19] >= him and Path(r["file"]).name in looks][-1:]  # shortcut: only the last one judged, since a new picture of the same page has another name (ef04ca0d)
+    return next((r["file"] for r in last if not r["clear"] and Path(r["file"]).is_file() and not reviewed(Path(r["file"]), turn.words)), "")
+
+
 def unseen(turn):
     """The page, or the picture of a design, that this puts before him and no judge cleared, or ''. Whoever made it."""
     given, shown = turn.given, []
@@ -480,6 +490,9 @@ def card(turn):
                     "--as design (a picture of a screen or a thing), infographic (what he gets, in one picture), projection (what he is to approve, whole) or report (what happened), and --show \"STATE = CONTROL > CONTROL\" for a page. Raise what it finds, and show that same file when it is clear.")
         if turn.tool not in ("", *REPLY.split("|")):
             return ""
+        if turn.tool and not turn.goldfish and (page := dropped(turn)):
+            return (f"The judge refused {Path(page).name} and this goes back to him with it unfinished: he does not have to ask for it again. Fix what the judge named and run the same `run.py look {shlex.quote(page)}` on it now. "
+                    "After two rounds it may go as the judge last saw it, with its faults named in one line.")
     if turn.tool in START:
         if re.search(r"Owner['\u2019]s words:[*_`\s]*[\"\u201c\u00ab]", f"{turn.given.get('prompt', '')}\n{turn.given.get('background', '')}\n{turn.given.get('remaining_plan', '')}", re.I) and not claimed(turn):
             return unquoted_order(turn) + template(here(turn))  # a quote is checked whoever opened the turn, and on a hand-off too

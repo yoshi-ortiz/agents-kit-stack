@@ -183,6 +183,7 @@ A text line becomes a rule only with a real turn of his (Q24).
 | The check is repeated, not believed | `goal`, for the Goliath's |
 | A cold review of the projection | `card`: no page reaches him before `run.py look` clears it |
 | What he said of one page reaches the next | `run.py bar`: who draws it and who judges it read the same words |
+| A refused page is finished without his push | `card`: nothing goes back to him with it left at one round |
 | Two failures, then a smaller ticket | `ticket` |
 | The papers have every field | `ticket`, for tickets |
 | The 10 % look, its spend, his yes and the ranked facepalms | `door.py`, on `get_usage` |

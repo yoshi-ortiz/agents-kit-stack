@@ -609,7 +609,7 @@ def look(file, show, apps, now, kind=""):
     with rules.JUDGED.open("a") as out:
         out.write(json.dumps({"page": rules.mark(text), "file": str(page.resolve()), "clear": not faults, "run": str(run.folder), "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}) + "\n")
     run.save(ended="clear" if not faults else "faults", code=int(bool(faults)))
-    print("\n".join(["it may be shown to him"] if not faults else ["he does not see it yet:", *faults]) + f"\npictures and verdict: {run.folder}")
+    print("\n".join(["it may be shown to him"] if not faults else ["he does not see it yet:", *faults, "Fix these and judge the same file again now: he is not the one who asks for the next round."]) + f"\npictures and verdict: {run.folder}")
     return int(bool(faults))
 
 
