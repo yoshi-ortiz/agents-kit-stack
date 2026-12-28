@@ -20,12 +20,13 @@ ADK = Path.home() / ".claude/adk"
 SCHEMA = Path(__file__).with_name("summon.schema.json")
 SEATS = ("babysitter", "adk cooker", "campus lead", "goldfish", "helper")
 WORDS = {
-    "spanish": {"title": "Tarjeta de turno", "tank": "Gasto desde la última marca", "at": "Tanque al {} %", "line": "Línea de mando activa", "departments": "Tickets por departamento", "levers": "Tu decisión", "green": "Verdes", "red": "Rojos", "blocked": "Parados",
-                "yes": "Sí", "no": "No", "best": "Recomendado", "press": "Contesta con los botones del chat.", "seat": "Quién y en qué", "where": "Campus", "none": "Nada desde la última marca", "desktop": "App de escritorio", "cli": "Línea de comandos", "chats": "Chats", "note": "Dólares a precio de lista. Cada cuenta tiene su propio tanque.",
+    "spanish": {"title": "Tarjeta de turno", "tank": "Tanque y gasto", "at": "usado en la marca de las {}", "stop": "Tope {} %", "spent": "gastado desde entonces", "line": "Gasto por línea de mando", "departments": "Tickets por departamento", "levers": "Tu decisión en {}", "green": "Verdes", "red": "Rojos", "blocked": "Parados",
+                "yes": "Sí", "no": "No", "best": "Recomendado", "press": "Contesta con los botones del chat.", "seat": "Quién y en qué", "where": "Campus", "none": "Nada desde la última marca", "desktop": "App de escritorio", "cli": "Línea de comandos", "chats": "Chats", "note": "Dólares a precio de lista. Cada cuenta tiene su propio tanque. Cada barra es su parte del total.",
                 "babysitter": "Babysitter", "adk cooker": "Cocinero del kit", "campus lead": "Líder de campus", "goldfish": "Goldfish", "helper": "Ayudante"},
-    "": {"title": "Shift card", "tank": "Spend since the last mark", "at": "Tank at {} %", "line": "Active line of command", "departments": "Tickets by department", "levers": "Your decision", "green": "Green", "red": "Red", "blocked": "Blocked",
-         "yes": "Yes", "no": "No", "best": "Recommended", "press": "Answer with the buttons in the chat.", "seat": "Who, and on what", "where": "Campus", "none": "Nothing since the last mark", "desktop": "Desktop app", "cli": "Command line", "chats": "Chats", "note": "US dollars at list price. Each login has its own tank.",
+    "": {"title": "Shift card", "tank": "Tank and spend", "at": "used at the {} mark", "stop": "Stop at {} %", "spent": "spent since then", "line": "Spend by line of command", "departments": "Tickets by department", "levers": "Your decision in {}", "green": "Green", "red": "Red", "blocked": "Blocked",
+         "yes": "Yes", "no": "No", "best": "Recommended", "press": "Answer with the buttons in the chat.", "seat": "Who, and on what", "where": "Campus", "none": "Nothing since the last mark", "desktop": "Desktop app", "cli": "Command line", "chats": "Chats", "note": "US dollars at list price. Each login has its own tank. Each bar is its part of the total.",
          "babysitter": "Babysitter", "adk cooker": "Kit cooker", "campus lead": "Campus lead", "goldfish": "Goldfish", "helper": "Helper"}}
+STOP = 95  # percent of the tank: he wants work until here
 KINDS = {"object": dict, "array": list, "string": str, "integer": int, "number": (int, float), "null": type(None)}
 
 
@@ -99,17 +100,19 @@ def words():
     return WORDS.get(language(), WORDS[""])
 
 
-STYLE = """:root{color-scheme:light dark;--bg:#f6f5f1;--ink:#1d1f1c;--soft:#5d625a;--rule:#d9d7cf;--card:#fff;--green:#1f7a4d;--red:#b3372b;--amber:#8a5a00}
-@media(prefers-color-scheme:dark){:root{--bg:#141614;--ink:#eceee8;--soft:#a4aaa0;--rule:#30342f;--card:#1c1f1c;--green:#6fce9b;--red:#f08a7e;--amber:#e3b458}}
+STYLE = """:root{color-scheme:light dark;--bg:#f6f5f1;--ink:#1d1f1c;--soft:#5d625a;--rule:#d9d7cf;--card:#fff;--green:#1f7a4d;--bar:#2a78d6;--track:#d5d2c8;--ok:#0aac23;--wait:#fbb315;--bad:#dc3c3d}
+@media(prefers-color-scheme:dark){:root{--bg:#141614;--ink:#eceee8;--soft:#a4aaa0;--rule:#3b403a;--card:#1c1f1c;--green:#6fce9b;--bar:#3987e5;--track:#454a43}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:1080px;margin:0 auto;padding:32px 16px 48px;display:grid;gap:16px}h1{font-size:24px;line-height:1.2;margin:0}header p{margin:4px 0 0;color:var(--soft)}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 48px;display:grid;gap:16px}h1{font-size:18px;line-height:1.3;margin:0}header p{margin:4px 0 0;color:var(--soft)}
 section{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:24px;min-width:0}h2{font-size:18px;line-height:1.3;margin:0 0 16px}.note{color:var(--soft);font-size:14px;margin:16px 0 0}
-.lever+.lever{margin-top:24px;padding-top:24px;border-top:1px solid var(--rule)}.lever strong{display:block;font-size:28px;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}.lever p{margin:12px 0 16px}
-.lever dl{margin:0;display:grid;gap:12px}.lever dl div{border-left:3px solid var(--rule);padding:4px 0 4px 16px}.lever dl .best{border-color:var(--green)}dt{font-weight:600}dd{margin:0}dt em{color:var(--green);font-style:normal;font-size:14px;margin-left:8px}
-.gauge{height:8px;border-radius:4px;background:var(--rule);overflow:hidden;margin:0 0 8px}.gauge i{display:block;height:100%;background:var(--ink)}.spend{display:flex;flex-wrap:wrap;gap:16px 40px;margin-top:24px}.spend b{display:block;font-size:22px;line-height:1.3}.spend span{color:var(--soft);font-size:14px}
-table{width:100%;border-collapse:collapse}td,th{padding:12px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}tr:last-child td{border:0;padding-bottom:0}th{font-size:14px;font-weight:400;color:var(--soft);padding-top:0}td b{font-weight:600}td small{display:block;color:var(--soft);font-size:14px;text-wrap:pretty}.n{text-align:right;padding-left:16px;white-space:nowrap}
-.green{color:var(--green);font-weight:600}.red{color:var(--red);font-weight:600}.blocked{color:var(--amber);font-weight:600}.zero{color:var(--soft)}
-@media(min-width:860px){main{grid-template-columns:3fr 2fr}header{grid-column:1/-1}}"""
+.lever+.lever{margin-top:24px;padding-top:24px;border-top:1px solid var(--rule)}.lever strong{display:block;font-size:34px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}.lever p{margin:12px 0 16px}
+.lever dl{margin:0;display:grid;gap:12px}.lever dl div{border:1px solid var(--rule);border-radius:8px;padding:12px 16px}.lever dl .best{border-color:var(--green)}dt{font-weight:600}dd{margin:0}dt em{background:var(--green);color:var(--card);border-radius:4px;padding:2px 8px;font-style:normal;font-size:14px;line-height:1.3;margin-left:8px}
+.kpi{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0}.kpi b{font-size:24px;line-height:1.2;letter-spacing:-.01em}.kpi+.note,.spend{margin-top:24px}.spend{display:flex;flex-wrap:wrap;gap:16px 40px}.spend small{flex-basis:100%;margin-top:4px;color:var(--soft);font-size:14px}
+.gauge{position:relative;height:12px;margin:12px 0 48px;border-radius:4px;background:var(--track)}.gauge i{display:block;height:100%;border-radius:4px;background:var(--bar)}.gauge i.near{background:var(--wait)}.gauge i.over{background:var(--bad)}.gauge span{position:absolute;top:-4px;height:20px;border-left:2px solid var(--ink)}.gauge em{position:absolute;top:22px;right:-4px;font-style:normal;font-size:14px;line-height:1.3;white-space:nowrap;color:var(--soft)}
+table{width:100%;border-collapse:collapse}td,th{padding:0;text-align:left;vertical-align:top}th{font-size:14px;font-weight:400;color:var(--soft);vertical-align:bottom}th b{display:block;font-size:24px;line-height:1.2}th b:not(.zero){color:var(--ink)}td b{font-weight:600}td small{display:block;color:var(--soft);font-size:14px;text-wrap:pretty}.n{text-align:right;padding-left:16px;white-space:nowrap}.zero{color:var(--soft)}
+tbody tr:first-child td{padding-top:16px}tbody+tbody tr:first-child td{border-top:1px solid var(--rule)}tbody tr+tr td{padding:8px 0 16px}tbody:last-child tr+tr td{padding-bottom:0}
+.bars{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--track)}.bars i{min-width:4px;background:var(--bar)}.bars i:last-child{border-radius:0 4px 4px 0}.bars i+i{box-shadow:-2px 0 var(--card)}.key{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}.bars .green,.key.green{background:var(--ok)}.bars .blocked,.key.blocked{background:var(--wait)}.bars .red,.key.red{background:var(--bad)}
+@media(min-width:860px){main{grid-template-columns:3fr 2fr}header{grid-column:1/-1}section:last-child{align-self:start}}"""
 
 
 def plain(title):
@@ -123,17 +126,24 @@ def page(card, w):
     choice = lambda v, k: f"<div{' class=best' if v['recommend'] == k else ''}><dt>{w[k]}{' <em>' + w['best'] + '</em>' if v['recommend'] == k else ''}</dt><dd>{e(v[k])}</dd></div>"
     levers = "".join(f"<div class=lever><strong>{e(v['question'])}</strong><p>{e(v['item'])}</p><dl>{choice(v, 'yes')}{choice(v, 'no')}</dl></div>" for v in card["levers"])
     none = f"<p class=note>{w['none']}</p>"
-    spend = "".join(f"<div><b>${x['usd']:,.2f}</b><span>{w[x['login']]}</span></div>" for x in card["tank"]["logins"])
-    line = "".join(f"<tr><td><b>{w[s['seat']]}</b>, {e(s['campus'])}{', ' + w[s['login']].lower() if len(card['tank']['logins']) > 1 else ''}<small>{e(plain(s['work']))}</small></td><td class=n>{s['chats']}</td><td class=n>${s['usd']:,.2f}</td></tr>" for s in card["line"])
-    cell = lambda d, k: f"<td class='n {k if d[k] else 'zero'}'>{d[k]}</td>"
-    done = "".join(f"<tr><td>{e(d['campus'])}</td>{''.join(cell(d, k) for k in ('green', 'red', 'blocked'))}</tr>" for d in card["departments"])
+    wide = lambda n, most: f"width:{100 * n / most:.1f}%"
+    spend = "".join(f"<div class=kpi><b>${x['usd']:,.2f}</b> {w['spent']}<small>{w[x['login']]}</small></div>" for x in card["tank"]["logins"])
+    spent = {x["login"]: x["usd"] or 1 for x in card["tank"]["logins"]}  # a bar is the part of its own total: two logins are never added
+    line = "".join(f"<tbody><tr><td><b>{w[s['seat']]}</b>, {e(s['campus'])}{', ' + w[s['login']].lower() if len(card['tank']['logins']) > 1 else ''}<small>{e(plain(s['work']))}</small></td><td class=n>{s['chats']}</td><td class=n>${s['usd']:,.2f}</td></tr>"
+                   f"<tr><td colspan=3><div class=bars aria-hidden=true>{f'<i style={wide(s['usd'], spent[s['login']])}></i>' if s['usd'] else ''}</div></td></tr></tbody>" for s in sorted(card["line"], key=lambda s: -s["usd"]))
+    states = "green", "blocked", "red"  # green and red never touch: some eyes do not tell them apart
+    count = {k: sum(d[k] for d in card["departments"]) for k in states}
+    done = "".join(f"<tbody><tr><td><b>{e(d['campus'])}</b></td>{''.join(f'<td class=\"n{'' if d[k] else ' zero'}\">{d[k]}</td>' for k in states)}</tr>"
+                   f"<tr><td colspan=4><div class=bars aria-hidden=true>{''.join(f'<i class={k} style={wide(d[k], sum(count.values()))}></i>' for k in states if d[k])}</div></td></tr></tbody>" for d in card["departments"])
+    total = "".join(f"<th class=n><b{'' if count[k] else ' class=zero'}>{count[k]}</b><span class='key {k}'></span>{w[k]}</th>" for k in states)
     full = card["tank"]["percent"]
-    gauge = f"<div class=gauge><i style='width:{min(100, round(full))}%'></i></div><b>{w['at'].format(round(full))}</b>" if full is not None else ""
+    at = f"{datetime.fromisoformat(card['tank']['since'][:19] + '+00:00').astimezone():%H:%M}"
+    gauge = f"<div class=kpi><b>{round(full)} %</b> {w['at'].format(at)}</div><div class=gauge><i class={'over' if full >= STOP else 'near' if full >= STOP - 10 else 'far'} style={wide(min(full, 100), 100)}></i><span style=left:{STOP}%><em>{w['stop'].format(STOP)}</em></span></div>" if full is not None else ""
     return (f"<!doctype html><html lang={'es' if w is WORDS['spanish'] else 'en'}><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>{w['title']}</title><style>{STYLE}</style><main>"
-            f"<header><h1>{w['title']}</h1><p>{e(card['campus'])}</p></header><section><h2>{w['levers']}</h2>{levers}<p class=note>{w['press']}</p></section>"
+            f"<header><h1>{w['title']}</h1></header><section><h2>{w['levers'].format(e(card['campus']))}</h2>{levers}<p class=note>{w['press']}</p></section>"
             f"<section><h2>{w['tank']}</h2>{gauge}<div class=spend>{spend}</div>{'' if spend else none}<p class=note>{w['note']}</p></section>"
-            f"<section><h2>{w['line']}</h2>" + (f"<table><tr><th>{w['seat']}</th><th class=n>{w['chats']}</th><th class=n>USD</th></tr>{line}</table>" if line else none) + "</section>"
-            f"<section><h2>{w['departments']}</h2>" + (f"<table><tr><th>{w['where']}</th>{''.join(f'<th class=n>{w[k]}</th>' for k in ('green', 'red', 'blocked'))}</tr>{done}</table>" if done else none) + "</section></main></html>\n")
+            f"<section><h2>{w['line']}</h2>" + (f"<table><thead><tr><th>{w['seat']}</th><th class=n>{w['chats']}</th><th class=n>USD</th></tr></thead>{line}</table>" if line else none) + "</section>"
+            f"<section><h2>{w['departments']}</h2>" + (f"<table><thead><tr><th>{w['where']}</th>{total}</tr></thead>{done}</table>" if done else none) + "</section></main></html>\n")
 
 
 def own(path):
