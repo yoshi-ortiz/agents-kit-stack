@@ -48,7 +48,7 @@ try:
     import flow
     import mail
     import pool
-    from rules import EXCEPTION, MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, here, hint, items, language, shelf, stale, stray, there, took
+    from rules import EXCEPTION, MOVE as MOVE_TICKET, REFUSES, RULES, SPAN, TEMPLATE, WORKTREE, here, hint, items, language, poll, shelf, stale, stray, there, took
     from turn import CORRECTS, NOTE, START, Turn, asked, bare, day, five_hours, typed, week
 except Exception as broken:  # one file of the kit does not load
     if __name__ != "__main__" or sys.argv[1:]:
@@ -470,6 +470,8 @@ def mark_fired(event, gate, state_dir=None):
 
 def block_payload(event, reason):
     """Format a blocking Stop / PostInvocation hook response in the calling host's schema."""
+    if is_antigravity(event) and event.get("hook_event_name") == "Stop":
+        return {"decision": "continue", "reason": reason}  # its word for "do not end yet"
     if is_antigravity(event):
         return {"injectSteps": [{"systemMessage": {"systemMessage": reason}}], "terminationBehavior": "force_continue"}
     return {"decision": "block", "reason": reason}
@@ -562,6 +564,12 @@ def main(event):
                 news = mail.take(turn)
                 words = "" if news or turn.goldfish else mail.heard("\n".join(s.text for s in turn.now if s.who == "note"), event.get("session_id", ""))
         ending = when in ("Stop", "PostInvocation")
+        if when == "Stop" and not already_fired(event, "summon"):  # the one rule that holds an ending: without buttons he has nothing to press (404070eb, 2026-12-28)
+            with contextlib.suppress(Exception):
+                if poll(turn) and (why := next((why for name, why in refusals(turn, []) if name == "summon"), "")):
+                    mark_fired(event, "summon")
+                    print(json.dumps(block_payload(event, f"[summon] {why}"), ensure_ascii=False))
+                    return 0
         found = None if ending else ("mail", news) if news else ("main", held) if when == "PreToolUse" and (held := shelf(turn)) else ("stray", held) if when == "PreToolUse" and (held := stray(turn)) else ("check", held) if when == "PreToolUse" and turn.tool == "Bash" and (held := unproved(turn)) else first(turn, faults)
         if ending and turn.torn:
             faults.append(f"{turn.torn} line{'s' * (turn.torn > 1)} of this chat cannot be read, and {'were' if turn.torn > 1 else 'was'} skipped")

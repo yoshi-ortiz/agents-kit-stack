@@ -146,6 +146,7 @@ lead,f4d6345a,2026-12-22T21:13,shadowhunter plan backlog winning,both were meant
 card,a62e80db,2026-12-25T02:14,orchestration,meant to spend projections,
 narrow,d5282935,2026-12-24T19:33,figure-it-out,too many transcripts,d5282935
 pick,a62e80db,2026-12-25T08:20,orchestrate goldfish,opposite direction,a62e80db
+summon,404070eb,2026-12-28T00:37,Something went wrong,you're not briefing me,404070eb
 pick,03f681ed,2026-12-26T07:40,resultados,trivial project foundational,03f681ed
 card,d5282935,2026-12-24T20:40,apágalo,wireframe quality,d5282935
 card,6ac80f44,2026-12-24T21:03,,slop app,6ac80f44@2026-12-24T21:03

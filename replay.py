@@ -1066,6 +1066,72 @@ def hushed():
     return [f"hushed: {what}" for what, got, want in cases if got != want]
 
 
+def summoned():
+    """404070eb: "faltan tus cuatro respuestas, por ejemplo `1a 2a 3a 4a`" (row 1828), then "¿Abandono ...? Sí / No" (row 2227): "you're not briefing me if this is an upgrade, i don't know what you mean"."""
+    import door
+    import summon
+    row = lambda kind, content: {"type": kind, "timestamp": "2026-01-01T09:00:00Z", "message": {"content": content}}
+    call = lambda name, **given: row("assistant", [{"type": "tool_use", "id": name, "name": name, "input": given}])
+    asked_ = "👉 ¿Abandono the box? Sí / No"
+
+    def held(words="", *rows, tool="", title="", **given):
+        event = {"hook_event_name": "PreToolUse" if tool else "Stop", "tool_name": tool, "tool_input": given, "cwd": "/w/x", "goal": flow.goal(None), "at": "2026-01-01T09:00:30Z", **({"last_assistant_message": words} if words else {})}
+        return dict(refusals(Turn(event, [{"type": "custom-title", "customTitle": title}, row("user", "go"), *rows]))).get("summon", "")
+
+    def card(question="The box lends books without staff. ¿La construimos?", **change):
+        options = [{"label": "Sí (recomendado)", "description": "Se arma esta tarde."}, {"label": "No", "description": "Todo sigue como hoy."}]
+        return {"questions": [{"question": question, "options": [{**o, **change} for o in options]}]}
+    ran = call("Bash", command="python3 /k/adk/summon.py /w/x '{}'")
+    cases = [("a yes or no typed", held(asked_), "type his decision"), ("in English", held("Should it stay? **Yes / No**"), "type his decision"), ("a code to type", held("❓ faltan tus respuestas, por ejemplo `1a 2a`"), "type his decision"),
+             ("a poll in the closing box", held(tool="wrap_up", recap="Listo.", ask="¿Lo borro? Sí / No"), "type his decision"), ("the same poll beside buttons", held(asked_, call("wrap_up", recap="Listo.", ask="¿Lo borro?", actions=[{"label": "Sí"}])), ""),
+             ("a poll that is only quoted", held('You wrote "¿Lo borro? Sí / No" yesterday.'), ""), ("steps that are numbered", held("Steps 1a and 2a are done."), ""), ("a plain question", held("¿Qué color prefieres?"), ""),
+             ("a whole card", held(tool="AskUserQuestion", **card()), ""), ("a card with no item", held(tool="AskUserQuestion", **card("¿La construimos?")), "what the item is"),
+             ("options with no effect", held(tool="AskUserQuestion", **card(description="")), "changes"), ("no pick", held(tool="AskUserQuestion", **card(label="Ok")), "recommended"),
+             ("an Antigravity card", held(tool="AskUserQuestion", questions=[{"question": "The box lends books alone. ¿La construimos?", "options": ["Sí (recomendado): se arma esta tarde", "No: todo sigue como hoy"]}]), ""),
+             ("a Babysitter with no shift card", held(tool="AskUserQuestion", title="BABYSITTER: box", **card()), "shift card"), ("with it", held("", ran, tool="AskUserQuestion", title="BABYSITTER: box", **card()), "")]
+    bad = [f"summoned: {what}: {got[:80]!r}" for what, got, want in cases if (want not in got if want else got)]
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder)
+        (home / "c.jsonl").write_text(json.dumps(row("user", "go")) + "\n")
+        stop = lambda **more: subprocess.run([sys.executable, door.__file__], input=json.dumps({"cwd": folder, "last_assistant_message": asked_, "session_id": "c", **more}), capture_output=True, text=True, env={**os.environ, "HOME": folder}).stdout
+        claude = {"hook_event_name": "Stop", "transcript_path": str(home / "c.jsonl")}
+        bad += ["summoned: a poll ends the turn"] * ('"decision": "block"' not in stop(**claude)) + ["summoned: it is held twice"] * ("block" in stop(**claude, stop_hook_active=True))
+        agy = door.block_payload({"hookEventName": "Stop", "hook_event_name": "Stop", "transcriptPath": "x"}, "why")
+        bad += ["summoned: Antigravity's Stop does not know this answer"] * (agy != {"decision": "continue", "reason": "why"})
+        kept_ = summon.ADK, summon.pool.POOL, summon.flow.ROOTS
+        try:
+            summon.ADK, summon.pool.POOL = home, home / "pool.jsonl"
+            (home / "marks.jsonl").write_text(json.dumps({"ts": "2026-01-01T09:00:00Z", "pct": 40.0, "campus": "/w/box"}) + "\n")
+            for name, code, last in (("a", 0, "pass"), ("b", 1, "red"), ("c", None, "running"), ("d", 1, "down")):
+                (home / "runs" / name).mkdir(parents=True)
+                (home / "runs" / name / "run.json").write_text(json.dumps({"root": "/w/box", "steps": [{"result": last}], **({"code": code} if code is not None else {})}))
+            lever = {"item": "The box lends books without <staff>.", "question": "¿La construimos?", "yes": "Se arma esta tarde.", "no": "Todo sigue como hoy.", "recommend": "yes"}
+            rows = [(2.0, 10, "desktop", "box", "babysitter", "x"), (1.0, 5, "cli", "box", "goldfish", "y"), (None, 5, "cli", "box", "goldfish", "z")]
+            whole, schema = summon.build("/w/box", [lever], rows), summon.read(summon.SCHEMA)
+            bad += [f"summoned: a whole card: {f}" for f in summon.faults(whole, schema)]
+            for part in ("tank", "line", "departments", "levers"):
+                bad += [f"summoned: a card without {part} passes"] * (not summon.faults({k: v for k, v in whole.items() if k != part}, schema))
+            bad += [f"summoned: a lever without {part} passes" for part in lever if not summon.faults({**whole, "levers": [{k: v for k, v in lever.items() if k != part}]}, schema)]
+            bad += ["summoned: a call with no decision passes"] * (not summon.faults({**whole, "levers": []}, schema))
+            bad += [f"summoned: departments {whole['departments']}"] * (whole["departments"] != [{"campus": "box", "green": 1, "red": 1, "blocked": 2}])
+            bad += ["summoned: two subscriptions are added"] * ([(x["login"], x["usd"]) for x in whole["tank"]["logins"]] != [("desktop", 2.0), ("cli", 1.0)])
+            drawn_ = summon.page(whole, summon.words())
+            bad += ["summoned: the page lets markup in"] * ("<staff>" in drawn_)
+            (home / "summon.json").write_text(json.dumps(whole))
+            (home / "summon.html").write_text(drawn_)
+            bad += ["summoned: its own card is not known"] * (not summon.own(home / "summon.html"))
+            (home / "summon.html").write_text(drawn_ + "<p>more")
+            bad += ["summoned: a card touched by hand passes as its own"] * summon.own(home / "summon.html")
+            bad += ["summoned: its own question is refused"] * bool(held(tool="AskUserQuestion", **summon.questions(whole, summon.words())))
+        finally:
+            summon.ADK, summon.pool.POOL, summon.flow.ROOTS = kept_
+        bad += ["summoned: the wrong host"] * ([summon.host(e) for e in ({}, {"CLAUDECODE": "1"}, {"CLAUDECODE": "1", "CLAUDE_CODE_ENTRYPOINT": "claude-desktop"})] != ["wizard", "page", "maybe"])
+    if kept("404070eb"):
+        real = {at[:16] for start, end in (("2026-12-27T23:12:00", "2026-12-27T23:13"), ("2026-12-28T00:37:20", "2026-12-28T00:46")) for at, turn in moments(chat("404070eb"), start, end) if turn.event["hook_event_name"] == "Stop" and "type his decision" in dict(refusals(turn)).get("summon", "")}
+        bad += [f"summoned: his real chat: {sorted(real)}"] * (len(real) != 2)
+    return bad
+
+
 def held_real(rows):
     last = [s for s in steps(rows) if s.who == "say"][-1].text
     return "repetido" in last and "brings nothing new" in dict(refusals(Turn({"hook_event_name": "Stop", "cwd": str(ROOT), "goal": flow.goal(None), "at": rows[-1]["timestamp"], "last_assistant_message": last}, rows))).get("watch", "")
@@ -3333,7 +3399,7 @@ def shift_scored():
 
 def main(day, everything):
     his = any(kept(c["played"] or c["session"]) for c in CASES)  # none at all is another machine; one missing on his stops the replay
-    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + shift_card() + tasted() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
+    names, faults = {check.__name__ for *_, check in RULES}, promises() + reviewed() + priced() + grown() + flowed() + goaled() + shell_words() + nested() + ranked() + offseat() + seats() + once_read() + briefed_again() + hushed() + summoned() + shift_card() + tasted() + graded() + weighed() + strayed() + ticketed() + looked() + onboarded() + across() + moved() + sized() + rated() + popped() + spoken() + briefed() + researched() + packed() + messenger() + insisted() + logged() + mailed() + woken() + openly() + patient() + relayed() + lowered() + (scored() + shift_scored() + antigravity_cards() + once() + carried() + quoted() + started() + seated() + visible() + drawn() if his else [])
     faults += [f"{name}: a rule with no case" for name in names - {c["case"] for c in CASES}]
     late = ran = 0
     with tempfile.TemporaryDirectory() as temp:

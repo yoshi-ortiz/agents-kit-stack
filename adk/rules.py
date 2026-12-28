@@ -448,9 +448,12 @@ def unseen(turn):
     else:  # a link in what he reads, or his chat calling finished a design it has just opened
         shown = [f for link in re.findall(r"\]\(([^)\n]+)\)", turn.words) if draft(f := unquote(link).removeprefix("file://")) or re.search(OPENS_ALONE, f, re.I) and "://" not in f]
         shown += [f for s in turn.now if s.tool == "Read" and draft(f := str(s.given.get("file_path")))] if re.search(FINISHED, turn.words, re.I) else []
+    from summon import own
     clear = {r["page"] for r in verdicts() if r["clear"]}
     for one in shown:
         path = Path(turn.home, one).expanduser() if isinstance(one, str) else None
+        if path and own(path):
+            continue
         if path and re.search(SOLID, path.name, re.I):  # a judge reads pictures: the model is cleared by its own still, beside it
             stills = [s for s in path.parent.glob("*") if s.stem == path.stem and re.search(r"\.(?:png|jpe?g|webp)$", s.name, re.I)]
             if not any(mark(s.read_bytes()) in clear for s in stills):
@@ -525,6 +528,49 @@ def pick(turn):
     kit = turn.lab and re.search(rf"{BAR}|{REPAIR}", turn.ask, re.I) and not re.search(r"abandon|\bdrop|\bborr|elimin|delet|p[uú]blic|enciend|activ|apag|settings|ajustes", turn.ask, re.I)  # giving up a goal, deleting, publishing and his app's settings are his; "stop asking me for trivial project foundational principles!" (03f681ed, 2026-12-26)
     if turn.ask and (kit or re.search(SEAT, turn.ask, re.I) or re.search(MAYBE, turn.ask, re.I) and re.search(f"{MINE}|{ORDERS}" if crew else MINE, turn.ask, re.I)) and not re.search(HIS, turn.ask, re.I):
         return f"This is yours to decide, not his: {turn.ask!r}. Decide it, order it, and bring him the result." + (" What he wants of the ADK is written in spec/: read it there." if kit else "")
+
+
+ANSWERS = r"respuesta|respond|contest|elig[ea]|escog|answer|repl(?:y|ies)\b|choose|pick\b|\?"
+NUMBERED = r"\b1\s?[a-e]\b[\s,·/]+2\s?[a-e]\b"  # `1a 2a 3a 4a`: he is asked to type a code
+YES_NO = r"(?:\?[^\w\n]*|\b(?:respond|contest|answer|reply)\w*[^\n?]{0,40}?)\b(?:s[ií]|yes|y)\s*(?:/|\||,?\s(?:o|or)\b)\s*no?\b"
+BEST = r"\b(?:recommended|recomendad[oa]|recomiendo)\b"
+
+
+def poll(turn):
+    """The decision this text asks him to type, or '': one shown as buttons in this turn is no poll."""
+    shown = lambda tool, given: tool == "AskUserQuestion" or tool == "wrap_up" and bool(asked(given) and (given.get("actions") or given.get("steps")))
+    if turn.goldfish or WORKTREE in turn.home or shown(turn.tool, turn.given) or any(shown(s.tool, s.given) and not s.error for s in turn.now):
+        return ""
+    found = re.search(YES_NO, re.sub(QUOTED, "", turn.words), re.I)
+    typed_ = next((m for line in turn.words.splitlines() if re.search(ANSWERS, line, re.I) and (m := re.search(NUMBERED, line, re.I))), None)
+    return (found or typed_)[0].strip(" ?*") if found or typed_ else ""
+
+
+def bare_card(given):
+    """What a question card leaves unsaid of the four facts: what the item is, what each answer changes, and which one is recommended; or ''."""
+    for q in given.get("questions") or []:
+        options = [o if isinstance(o, dict) else dict(zip(("label", "description"), [*re.split(r"\s*[:\u2014]\s+", str(o), maxsplit=1), ""])) for o in q.get("options") or []]
+        about = [part for part in re.split(r"(?<=[.!?:\n])\s+", str(q.get("question", ""))) if not part.rstrip().endswith("?")]
+        lacks = ["what the item is, in a sentence before the question"] * (not any(len(part.split()) > 3 for part in about))
+        lacks += [f"what {o.get('label')!r} changes" for o in options if len(str(o.get("description", "")).split()) < 3]
+        lacks += ["one option marked as recommended"] * (sum(bool(re.search(BEST, f"{o.get('label')} {o.get('description')}", re.I)) for o in options) != 1)
+        if lacks:
+            return "; ".join(lacks)
+    return ""
+
+
+@rule(REPLY, ends=True)
+def summon(turn):
+    """Ask with buttons."""
+    kit = shlex.quote(str(Path(__file__).resolve().with_name("summon.py")))
+    if found := poll(turn):
+        return f"You ask him to type his decision: {found!r}. Ask it with AskUserQuestion: what the item is, what a yes changes, what a no leaves, and one recommendation. python3 {kit} CAMPUS LEVER writes the shift card and that question. Do not repeat the text he has read."
+    if turn.goldfish or WORKTREE in turn.home:
+        return ""
+    if turn.tool == "AskUserQuestion" and (lacks := bare_card(turn.given)):
+        return f"He cannot decide from this card. It lacks, in his words: {lacks}."
+    if turn.ask and sitter(turn) and not any(not s.error and (s.tool == "open_wizard" or s.tool == "Bash" and re.search(r"\bsummon\.py\b", str(s.given.get("command")))) for s in turn.since_him):
+        return f"A decision comes with the shift card: spend, line of command, tickets. Run python3 {kit} CAMPUS LEVER, show what it writes, then ask."
 
 
 NOTICE = re.compile(r'\[Cross-session idle notice\] "(?P<who>[^"]*)".*?reports: \u00ab(?P<said>.*?)\u00bb'
