@@ -1030,7 +1030,7 @@ def seats():
         got = {cwd: door.seat({"cwd": cwd}) for cwd in ("/w/campus", str(ROOT), "/w/campus/.claude/worktrees/t1", "/w/none")}
     finally:
         flow.campus = kept_campus
-    faults = [f"seats: {cwd} is told {got[cwd]!r}" for cwd, want in zip(got, ("campus-lead.md", "adk-cooker.md", "goldfish.md", "")) if (want not in got[cwd] if want else got[cwd])]
+    faults = [f"seats: {cwd} is told {got[cwd]!r}" for cwd, want in zip(got, ("campus-lead.md", "goldfish.md" if "/.claude/worktrees/" in str(ROOT) else "adk-cooker.md", "goldfish.md", "")) if (want not in got[cwd] if want else got[cwd])]
     named = {Path(f) for text in got.values() for f in re.findall(r"/\S+\.md", text)} | {ROOT / "spec/seats/golden-lab.md"}
     for file in named:
         faults += [f"seats: {file} is not there"] if not file.is_file() else [f"seats: {file.name} points at {link}, which is not there" for link in re.findall(r"\.\./[\w./-]+", file.read_text()) if not (file.parent / link).exists()]
